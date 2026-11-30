@@ -4,6 +4,7 @@ export type SafetyInspectionConfigScope = 'group' | 'model' | 'material';
 export type SafetyInspectionIntervalUnit = 'day' | 'month' | 'quarter';
 
 export interface SafetyInspectionTypeConfigOverride {
+  isOverridden?: boolean;
   nameOverride: string | null;
   checklist: SafetyInspectionChecklistGroup[] | null;
   checklistMode: 'replace' | 'append';
@@ -40,6 +41,7 @@ export interface SaveSafetyInspectionTypeConfigInput {
   startsOn: string | null;
   recalculate: boolean;
   expectedPreviewToken: string | null;
+  isOverridden?: boolean;
 }
 
 export interface SafetyInspectionSchedulePreviewItem {

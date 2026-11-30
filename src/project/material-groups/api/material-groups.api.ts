@@ -1,3 +1,4 @@
+import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
 import type {
   MaterialGroup,
@@ -60,50 +61,83 @@ export async function loadMaterialGroupById(
 }
 
 export async function createMaterialGroup(
+  id: string,
   values: MaterialGroupFormValues,
+  inspectionConfigs: SaveSafetyInspectionTypeConfigInput[],
 ): Promise<void> {
-  assertSupabaseConfigured();
-  const payload: {
-    code?: string;
-    name: string;
-    parent_id: string | null;
-    description: string | null;
-    specifications: MaterialGroupFormValues['specifications'];
-    safety_inspection_checklist: MaterialGroupFormValues['safetyInspectionChecklist'];
-  } = {
-    name: values.name.trim(),
-    parent_id:
-      values.parentId === ROOT_MATERIAL_GROUP_PARENT ? null : values.parentId,
-    description: values.description.trim() || null,
-    specifications: values.specifications,
-    safety_inspection_checklist: values.safetyInspectionChecklist,
-  };
-  if (values.codeMode === 'manual') payload.code = values.code.trim();
-  await request(supabaseApi.post('/material_groups', payload));
+  await saveMaterialGroupWithSafetyInspectionConfigs(
+    'create',
+    id,
+    values,
+    inspectionConfigs,
+  );
 }
 
 export async function updateMaterialGroup(
   id: string,
   values: MaterialGroupFormValues,
+  inspectionConfigs: SaveSafetyInspectionTypeConfigInput[],
+): Promise<void> {
+  await saveMaterialGroupWithSafetyInspectionConfigs(
+    'update',
+    id,
+    values,
+    inspectionConfigs,
+  );
+}
+
+async function saveMaterialGroupWithSafetyInspectionConfigs(
+  operation: 'create' | 'update',
+  id: string,
+  values: MaterialGroupFormValues,
+  inspectionConfigs: SaveSafetyInspectionTypeConfigInput[],
 ): Promise<void> {
   assertSupabaseConfigured();
   await request(
-    supabaseApi.patch(
-      '/material_groups',
+    supabaseApi.post(
+      '/rpc/save_material_group_with_safety_inspection_configs',
       {
-        code: values.code.trim(),
-        name: values.name.trim(),
-        parent_id:
+        p_operation: operation,
+        p_group_id: id,
+        p_code:
+          operation === 'create' && values.codeMode === 'auto'
+            ? null
+            : values.code.trim(),
+        p_name: values.name.trim(),
+        p_parent_id:
           values.parentId === ROOT_MATERIAL_GROUP_PARENT
             ? null
             : values.parentId,
-        description: values.description.trim() || null,
-        specifications: values.specifications,
-        safety_inspection_checklist: values.safetyInspectionChecklist,
-      },
-      {
-        ...queryParams({ id: `eq.${id}` }),
-        headers: { Prefer: 'return=minimal' },
+        p_description: values.description.trim() || null,
+        p_specifications: values.specifications,
+        p_safety_inspection_checklist: values.safetyInspectionChecklist,
+        p_inspection_configs: inspectionConfigs.map(
+          ({
+            typeId,
+            name,
+            checklist,
+            checklistMode,
+            intervalValue,
+            intervalUnit,
+            enabled,
+            startsOn,
+            recalculate,
+            expectedPreviewToken,
+            isOverridden,
+          }) => ({
+            typeId,
+            name,
+            checklist,
+            checklistMode,
+            intervalValue,
+            intervalUnit,
+            enabled,
+            startsOn,
+            recalculate,
+            expectedPreviewToken,
+            isOverridden,
+          }),
+        ),
       },
     ),
   );

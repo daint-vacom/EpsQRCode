@@ -1,3 +1,5 @@
+import { materialDashboardKeys } from '@/project/dashboard/hooks/use-material-dashboard';
+import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import { materialKeys } from '@/project/materials/hooks/use-materials';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/providers/user-provider';
@@ -74,13 +76,29 @@ export function useCreateMaterialModelMutation() {
       values,
       images,
       publicDisplaySettings,
+      inspectionConfigs,
     }: {
       values: MaterialModelFormValues;
       images: MaterialModelImageDraft[];
       publicDisplaySettings: MaterialPublicDisplaySettings;
-    }) => createMaterialModel(values, images, publicDisplaySettings),
+      inspectionConfigs: SaveSafetyInspectionTypeConfigInput[];
+    }) =>
+      createMaterialModel(
+        values,
+        images,
+        publicDisplaySettings,
+        inspectionConfigs,
+      ),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: materialModelKeys.all }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: materialModelKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: ['project', 'material-safety-inspections'],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: materialDashboardKeys.all,
+        }),
+      ]),
   });
 }
 
@@ -105,12 +123,14 @@ export function useUpdateMaterialModelMutation() {
       images,
       previousImages,
       publicDisplaySettings,
+      inspectionConfigs,
     }: {
       id: string;
       values: MaterialModelFormValues;
       images: MaterialModelImageDraft[];
       previousImages: MaterialModelImage[];
       publicDisplaySettings: MaterialPublicDisplaySettings;
+      inspectionConfigs: SaveSafetyInspectionTypeConfigInput[];
     }) =>
       updateMaterialModel(
         id,
@@ -118,11 +138,18 @@ export function useUpdateMaterialModelMutation() {
         images,
         previousImages,
         publicDisplaySettings,
+        inspectionConfigs,
       ),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: materialModelKeys.all }),
         queryClient.invalidateQueries({ queryKey: materialKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: ['project', 'material-safety-inspections'],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: materialDashboardKeys.all,
+        }),
       ]);
     },
   });

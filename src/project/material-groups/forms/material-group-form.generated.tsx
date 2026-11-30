@@ -12,6 +12,7 @@ import { CodeInputField } from '@/project/code-generation/components/code-input-
 import type { MaterialModelFormValues } from '@/project/material-models/model/material-model';
 import { MaterialSpecificationsTable } from '@/project/material-models/table/material-specifications-table';
 import { SafetyInspectionTypeConfigs } from '@/project/material-safety-inspections/components/safety-inspection-type-configs';
+import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ClipboardCheck, Info, SlidersHorizontal } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -107,6 +108,9 @@ interface MaterialGroupFormProps {
   codePattern: string;
   resetKey: string;
   inspectionScopeId?: string;
+  onInspectionDraftsChange?: (
+    drafts: SaveSafetyInspectionTypeConfigInput[],
+  ) => void;
   parentIdOptions: SelectOption<MaterialGroup>[];
 }
 
@@ -118,6 +122,7 @@ export function MaterialGroupForm({
   codePattern,
   resetKey,
   inspectionScopeId,
+  onInspectionDraftsChange,
   parentIdOptions,
 }: MaterialGroupFormProps) {
   const intl = useIntl();
@@ -308,6 +313,9 @@ export function MaterialGroupForm({
               <SafetyInspectionTypeConfigs
                 scopeKind="group"
                 scopeId={inspectionScopeId}
+                scopeExists={mode === 'edit'}
+                deferSave
+                onDraftsChange={onInspectionDraftsChange}
               />
             ) : (
               <p className="text-sm text-muted-foreground">
@@ -334,6 +342,9 @@ interface MaterialGroupFormDialogProps {
   codePattern: string;
   resetKey: string;
   inspectionScopeId?: string;
+  onInspectionDraftsChange?: (
+    drafts: SaveSafetyInspectionTypeConfigInput[],
+  ) => void;
   parentIdOptions: SelectOption<MaterialGroup>[];
 }
 
@@ -348,6 +359,7 @@ export function MaterialGroupFormDialog({
   codePattern,
   resetKey,
   inspectionScopeId,
+  onInspectionDraftsChange,
   parentIdOptions,
 }: MaterialGroupFormDialogProps) {
   const intl = useIntl();
@@ -411,6 +423,7 @@ export function MaterialGroupFormDialog({
               codePattern={codePattern}
               resetKey={resetKey}
               inspectionScopeId={inspectionScopeId}
+              onInspectionDraftsChange={onInspectionDraftsChange}
               parentIdOptions={parentIdOptions}
             />
           </DialogBody>

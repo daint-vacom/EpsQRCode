@@ -99,6 +99,12 @@ export const PROJECT_MENU_GROUPS: MenuGroupConfig[] = [
         path: ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES,
       },
       {
+        label: 'Mẫu bảng kiểm an toàn',
+        labelMessageId: 'project.navigation.safetyChecklistTemplates',
+        icon: PROJECT_FEATURE_ICONS.safetyChecklistTemplates,
+        path: ROUTES.PROJECT.SAFETY_INSPECTION_CHECKLIST_TEMPLATES,
+      },
+      {
         label: 'Thông số kỹ thuật',
         labelMessageId: 'project.navigation.materialSpecifications',
         icon: PROJECT_FEATURE_ICONS.materialSpecifications,

@@ -1,6 +1,7 @@
 import { MATERIAL_MODEL_IMAGES_BUCKET } from '@/project/material-models/api/material-models.api';
 import { DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS } from '@/project/material-models/model/material-model';
 import type { MaterialPublicDisplaySettings } from '@/project/material-models/model/material-model';
+import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import {
   createSignedStorageUrl,
   removeStorageObjects,
@@ -287,6 +288,7 @@ export async function saveMaterial(
   previousImages: MaterialImage[],
   publicDisplaySettings: MaterialPublicDisplaySettings = DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
   publicSpecificationSettings: Record<string, boolean> = {},
+  inspectionConfigs: SaveSafetyInspectionTypeConfigInput[] = [],
 ): Promise<string> {
   assertSupabaseConfigured();
   const uploadedPaths: string[] = [];
@@ -318,25 +320,50 @@ export async function saveMaterial(
     }
 
     const savedId = await request<string>(
-      supabaseApi.post('/rpc/save_material_with_inspection_settings', {
-        p_id: id,
-        p_expected_version: expectedVersion,
-        p_values: {
-          ...values,
-          specificationOverrideLabels: values.specificationOverrideLabels ?? {},
-          hiddenSpecificationIds: values.hiddenSpecificationIds ?? [],
-          images: imagePayload,
+      supabaseApi.post(
+        '/rpc/save_material_with_safety_inspection_type_configs',
+        {
+          p_id: id,
+          p_expected_version: expectedVersion,
+          p_values: {
+            ...values,
+            specificationOverrideLabels:
+              values.specificationOverrideLabels ?? {},
+            hiddenSpecificationIds: values.hiddenSpecificationIds ?? [],
+            images: imagePayload,
+          },
+          p_public_display_settings: publicDisplaySettings,
+          p_public_specification_settings: publicSpecificationSettings,
+          p_linked_codes: normalizeLinkedCodes(values.linkedCodes ?? []),
+          p_inspection_configs: inspectionConfigs.map(
+            ({
+              typeId,
+              name,
+              checklist,
+              checklistMode,
+              intervalValue,
+              intervalUnit,
+              enabled,
+              startsOn,
+              recalculate,
+              expectedPreviewToken,
+              isOverridden,
+            }) => ({
+              typeId,
+              name,
+              checklist,
+              checklistMode,
+              intervalValue,
+              intervalUnit,
+              enabled,
+              startsOn,
+              recalculate,
+              expectedPreviewToken,
+              isOverridden,
+            }),
+          ),
         },
-        p_public_display_settings: publicDisplaySettings,
-        p_public_specification_settings: publicSpecificationSettings,
-      }),
-    );
-
-    await request(
-      supabaseApi.post('/rpc/set_material_linked_codes', {
-        p_id: savedId,
-        p_linked_codes: normalizeLinkedCodes(values.linkedCodes ?? []),
-      }),
+      ),
     );
 
     const retainedPaths = new Set(

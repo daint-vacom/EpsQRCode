@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useCodeGenerationPatternsQuery } from '@/project/code-generation/hooks/use-code-generation-patterns';
 import { DEFAULT_CODE_GENERATION_PATTERNS } from '@/project/code-generation/model/code-pattern-example';
+import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import { useMaterialGroupMaterialCountsQuery } from '@/project/materials/hooks/use-materials';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { Plus } from 'lucide-react';
@@ -38,6 +39,7 @@ import {
 import {
   ROOT_MATERIAL_GROUP_PARENT,
   type MaterialGroup,
+  type MaterialGroupFormValues,
 } from '../model/material-group';
 import { MATERIAL_GROUP_PERMISSION_CODES } from '../model/material-group-permissions';
 import {
@@ -87,6 +89,13 @@ export function MaterialGroupsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<MaterialGroup | null>(null);
+  const [createGroupId, setCreateGroupId] = useState<string | null>(null);
+  const [createInspectionConfigs, setCreateInspectionConfigs] = useState<
+    SaveSafetyInspectionTypeConfigInput[]
+  >([]);
+  const [editInspectionConfigs, setEditInspectionConfigs] = useState<
+    SaveSafetyInspectionTypeConfigInput[]
+  >([]);
   const [deletingGroup, setDeletingGroup] = useState<MaterialGroup | null>(
     null,
   );
@@ -180,22 +189,23 @@ export function MaterialGroupsPage() {
   const openEdit = (group: MaterialGroup) => {
     if (!canManage) return;
     setEditingGroup(group);
+    setEditInspectionConfigs([]);
     editForm.reset(mapMaterialGroupToFormValues(group));
     setEditOpen(true);
   };
 
   const openCreate = (parentId: string | null = null) => {
     if (!canManage) return;
+    setCreateGroupId(crypto.randomUUID());
+    setCreateInspectionConfigs([]);
     createForm.setValue('parentId', parentId ?? ROOT_MATERIAL_GROUP_PARENT, {
       shouldDirty: false,
     });
     setCreateOpen(true);
   };
 
-  const handleCreate = (
-    values: Parameters<typeof createMutation.mutate>[0],
-  ) => {
-    if (!canManage) return;
+  const handleCreate = (values: MaterialGroupFormValues) => {
+    if (!canManage || !createGroupId) return;
     if (values.codeMode === 'manual' && !values.code.trim()) {
       createForm.setError('code', {
         type: 'manual',
@@ -205,23 +215,32 @@ export function MaterialGroupsPage() {
       });
       return;
     }
-    createMutation.mutate(values, {
-      onSuccess: () => {
-        toast.success(
-          intl.formatMessage({ id: 'materialGroups.toasts.created' }),
-        );
-        setCreateOpen(false);
+    createMutation.mutate(
+      {
+        id: createGroupId,
+        values,
+        inspectionConfigs: createInspectionConfigs,
       },
-      onError: (error) => toast.error(getApiErrorMessage(error)),
-    });
+      {
+        onSuccess: () => {
+          toast.success(
+            intl.formatMessage({ id: 'materialGroups.toasts.created' }),
+          );
+          setCreateOpen(false);
+        },
+        onError: (error) => toast.error(getApiErrorMessage(error)),
+      },
+    );
   };
 
-  const handleUpdate = (
-    values: Parameters<typeof updateMutation.mutate>[0]['values'],
-  ) => {
+  const handleUpdate = (values: MaterialGroupFormValues) => {
     if (!canManage || !editingGroup) return;
     updateMutation.mutate(
-      { id: editingGroup.id, values },
+      {
+        id: editingGroup.id,
+        values,
+        inspectionConfigs: editInspectionConfigs,
+      },
       {
         onSuccess: () => {
           toast.success(
@@ -378,6 +397,8 @@ export function MaterialGroupsPage() {
         title={intl.formatMessage({ id: 'materialGroups.dialogs.createTitle' })}
         codePattern={codePattern}
         resetKey="create"
+        inspectionScopeId={createGroupId ?? undefined}
+        onInspectionDraftsChange={setCreateInspectionConfigs}
         parentIdOptions={createParentIdOptions}
       />
       <MaterialGroupFormDialog
@@ -391,6 +412,7 @@ export function MaterialGroupsPage() {
         codePattern={codePattern}
         resetKey={editingGroup?.id ?? 'edit'}
         inspectionScopeId={editingGroup?.id}
+        onInspectionDraftsChange={setEditInspectionConfigs}
         parentIdOptions={editParentIdOptions}
       />
       <ConfirmDialog

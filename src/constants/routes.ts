@@ -37,6 +37,7 @@ export const ROUTES = {
     MATERIAL_SAFETY_INSPECTION_DETAIL: '/vat-tu/:id/kiem-dinh/:inspectionId',
     MATERIALS_REQUIRING_INSPECTION: '/vat-tu/can-kiem-tra',
     SAFETY_INSPECTIONS: '/phieu-kiem-tra-an-toan',
+    SAFETY_INSPECTION_CHECKLIST_TEMPLATES: '/mau-bang-kiem-an-toan',
     MATERIAL_LABEL_TEMPLATES: '/mau-tem-nhan',
     MATERIAL_LABEL_TEMPLATE_CREATE: '/mau-tem-nhan/tao-moi',
     MATERIAL_LABEL_TEMPLATE_EDIT: '/mau-tem-nhan/:id/chinh-sua',

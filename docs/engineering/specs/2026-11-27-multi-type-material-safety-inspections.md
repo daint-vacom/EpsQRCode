@@ -9,10 +9,10 @@ Một vật tư có thể có nhiều loại kiểm tra đồng thời. Mỗi lo
 | Cấp | Thao tác |
 |---|---|
 | Nhóm vật tư | Tạo nhiều loại mặc định, cấu hình bảng kiểm và lịch cho từng loại. |
-| Mẫu vật tư | Kế thừa từ nhóm, sửa bảng kiểm hoặc lịch của từng loại, tắt loại kế thừa, tạo loại riêng. |
-| Vật tư | Kế thừa từ mẫu, chỉnh chu kỳ hoặc hạn đầu tiên, tắt loại kế thừa, tạo loại riêng kèm bảng kiểm. Nội dung bảng kiểm kế thừa được quản lý ở cấp định nghĩa hoặc cấp mẫu. |
+| Mẫu vật tư | Mặc định kế thừa toàn bộ cấu hình từng loại từ nhóm. Có thể bật ghi đè để tùy chỉnh toàn bộ loại kiểm tra hoặc thêm loại riêng. |
+| Vật tư | Mặc định kế thừa toàn bộ cấu hình từng loại từ mẫu. Có thể bật ghi đè để tùy chỉnh toàn bộ loại kiểm tra hoặc thêm loại riêng. Hạn đầu tiên vẫn được quản lý riêng trên từng vật tư. |
 
-Mỗi loại có ID ổn định. Sửa tên, bảng kiểm hoặc chu kỳ giữ nguyên ID. Loại mới có ID mới dù trùng tên. Hợp nhất cấu hình theo ID với ưu tiên vật tư, mẫu, rồi nhóm. Nếu có cây nhóm, nhóm gần mẫu nhất được ưu tiên. Trường không được ghi đè tiếp tục kế thừa. Loại tắt hoặc lưu trữ ngừng xuất hiện trong danh sách cần kiểm tra và vẫn có lịch sử. Hiển thị nguồn và cho phép trả về cấu hình kế thừa khi phù hợp.
+Mỗi loại có ID ổn định. Sửa tên, bảng kiểm hoặc chu kỳ giữ nguyên ID. Loại mới có ID mới dù trùng tên. Hợp nhất cấu hình theo ID với ưu tiên vật tư, mẫu, rồi nhóm. Nếu có cây nhóm, nhóm gần mẫu nhất được ưu tiên. Ghi đè áp dụng đồng thời cho tên, bảng kiểm, chu kỳ và trạng thái của cả loại; không ghi đè từng trường riêng. Khi tắt ghi đè, cấp dưới đọc cấu hình mới nhất từ cấp cha. Không lưu bản sao cấu hình ở cấp dưới khi đang kế thừa. Loại tắt hoặc lưu trữ ngừng xuất hiện trong danh sách cần kiểm tra và vẫn có lịch sử.
 
 ## Quy tắc hạn
 
@@ -26,15 +26,15 @@ Mỗi loại có ID ổn định. Sửa tên, bảng kiểm hoặc chu kỳ gi�
 
 ## Màn hình
 
-- Tab **Kiểm tra an toàn** ở nhóm, mẫu và vật tư hiển thị các loại, chu kỳ và nguồn. Ở vật tư hiển thị thêm hạn, trạng thái và thao tác lập phiếu. Dùng trình chỉnh bảng kiểm hiện có cho loại được phép sửa.
-- Các loại gắn với hồ sơ đã lưu. Trong màn hình tạo mới, tab hướng dẫn lưu nhóm, mẫu hoặc vật tư trước khi thêm cấu hình riêng. Bản nháp nhập kho hiển thị cấu hình kế thừa từ mẫu. Các vật tư tạo từ phiếu nhập nhận lịch kế thừa khi được ghi nhận.
+- Tab **Kiểm tra an toàn** ở nhóm, mẫu và vật tư hiển thị các loại, chu kỳ và nguồn. Ở mẫu, cảnh báo nêu cấu hình đang được kế thừa từ nhóm; ở vật tư, cảnh báo nêu cấu hình đang được kế thừa từ mẫu. Một checkbox bật/tắt ghi đè toàn bộ cấu hình loại kiểm tra. Ở vật tư hiển thị thêm hạn riêng, trạng thái và thao tác lập phiếu. Dùng trình chỉnh bảng kiểm hiện có.
+- Tạo/sửa nhóm, mẫu và vật tư lưu thông tin chung cùng cấu hình kiểm tra trong một thao tác lưu. Khi tạo mẫu hoặc vật tư, hiển thị sẵn các loại được kế thừa từ cấp cha để người dùng có thể bật ghi đè trước khi lưu. Bản nháp nhập kho hiển thị cấu hình kế thừa từ mẫu. Các vật tư tạo từ phiếu nhập nhận lịch kế thừa khi được ghi nhận.
 - **Vật tư cần kiểm tra** hiển thị một dòng cho mỗi cặp vật tư và loại. Giữ tìm kiếm, bộ lọc, phân trang, trạng thái tải/lỗi và các hành động hiện có. Hành động trên dòng truyền đúng loại sang màn lập phiếu. Nếu vào từ chi tiết vật tư, cho chọn loại đang áp dụng, tự chọn khi chỉ có một loại.
 - Danh sách và lịch sử phiếu có cột/bộ lọc loại kiểm tra. Chi tiết và bản nháp hiển thị bảng kiểm đã lưu tại thời điểm lập phiếu. Các điểm hiển thị trạng thái tổng hợp theo vật tư dùng hạn gần nhất và trạng thái cần xử lý nhất. Thống kê theo lịch phân biệt số lượt kiểm tra với số vật tư.
 - Dùng workflow và registry builder cho các bề mặt được hỗ trợ. Giữ DataGrid và các renderer nghiệp vụ sẵn có, toolbar xuyên suốt các trạng thái, và cập nhật hai bộ thông điệp.
 
 ## Dữ liệu và quyền
 
-- Lưu định nghĩa loại, cấu hình kế thừa/ghi đè và lịch hiệu lực theo vật tư. Phiếu lưu ID loại, tên và nội dung phiên bản bảng kiểm tại lúc lập. Khóa duy nhất theo vật tư và loại cho lịch, cập nhật hạn nguyên tử với hoàn tất phiếu, bảo vệ trước lưu lặp và hoàn tất đồng thời.
+- Lưu cờ ghi đè theo loại kiểm tra. Với cấu hình đang kế thừa, các trường snapshot tên, bảng kiểm, chu kỳ và trạng thái để null; resolver lấy dữ liệu hiện hành từ cấp cha. Với cấu hình ghi đè, lưu snapshot đầy đủ của cả loại. Chuẩn hóa các ghi đè từng phần cũ thành snapshot đầy đủ. Phiếu lưu ID loại, tên và nội dung phiên bản bảng kiểm tại lúc lập. Khóa duy nhất theo vật tư và loại cho lịch, cập nhật hạn nguyên tử với hoàn tất phiếu, bảo vệ trước lưu lặp và hoàn tất đồng thời.
 - Migration chuyển chuỗi cấu hình cũ thành loại **Kiểm tra an toàn** tương ứng với phạm vi hiện có, nối phiếu cũ với loại và giữ nguyên bảng kiểm đã lưu, chu kỳ có hiệu lực, hạn, kết quả và bản nháp. Giữ khác biệt do snapshot hoặc ghi đè nếu dữ liệu thực tế có chênh lệch. Frontend dùng hợp đồng mới.
 - API/RPC áp dụng quyền hiện có cho đọc, sửa cấu hình, xem trước phạm vi và lập phiếu. Tính hạn, lọc, đếm và phân trang ở server. Tách thao tác xem trước khỏi thao tác lưu. Kiểm tra các đường đọc liên quan gồm hàng đợi kiểm tra, chi tiết vật tư, dashboard và cảnh báo nếu đang dùng cấu hình một lịch.
 

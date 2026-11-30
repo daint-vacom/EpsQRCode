@@ -94,6 +94,7 @@ export const en: Record<string, string> = {
   'project.navigation.materialsRequiringInspection':
     'Materials requiring safety inspection',
   'project.navigation.safetyInspections': 'Safety inspections',
+  'project.navigation.safetyChecklistTemplates': 'Safety checklist templates',
   'project.navigation.comingSoon': 'Coming soon',
   'project.navigation.reports': 'Reports',
   'project.navigation.warehouseStock': 'Warehouse stock',
@@ -181,6 +182,7 @@ export const en: Record<string, string> = {
   'materialModels.fields.skipInitialInspection': 'Skip initial inspection',
   'materialModels.fields.useGroupSafetyInspectionChecklist':
     'Use the material group inspection checklist',
+  'materialModels.tabs.inspection': 'Safety checks',
   'materialModels.specifications.colorLabel': 'Color name',
   'materialModels.specifications.selection.selectAll':
     'Select all technical specifications',

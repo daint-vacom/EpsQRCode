@@ -11,6 +11,7 @@ import {
 import type { MaterialPublicDisplaySettings } from '@/project/material-models/model/material-model';
 import { MaterialSpecificationsTable } from '@/project/material-models/table/material-specifications-table';
 import { SafetyInspectionTypeConfigs } from '@/project/material-safety-inspections/components/safety-inspection-type-configs';
+import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import {
   Boxes,
   ClipboardCheck,
@@ -80,6 +81,10 @@ export function MaterialEditorPage() {
     string[]
   >([]);
   const [activeTab, setActiveTab] = useState('general');
+  const [inspectionScopeId] = useState(() => crypto.randomUUID());
+  const [inspectionConfigs, setInspectionConfigs] = useState<
+    SaveSafetyInspectionTypeConfigInput[]
+  >([]);
   const materialQuery = useMaterialQuery(
     id,
     !isPermissionsPending && isEdit && canView,
@@ -329,6 +334,7 @@ export function MaterialEditorPage() {
         previousImages: editingMaterial?.images ?? [],
         publicDisplaySettings,
         publicSpecificationSettings,
+        inspectionConfigs,
       },
       {
         onSuccess: (savedId) => {
@@ -619,18 +625,19 @@ export function MaterialEditorPage() {
               value="inspection"
               className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain"
             >
-              {editingMaterial ? (
-                <SafetyInspectionTypeConfigs
-                  scopeKind="material"
-                  scopeId={editingMaterial.id}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {intl.formatMessage({
-                    id: 'project.materials.safetyInspection.config.saveEntityFirst',
-                  })}
-                </p>
-              )}
+              <Card className="flex min-h-[32rem] min-w-0 flex-1 flex-col overflow-hidden">
+                <CardContent className="min-h-0 flex-1 p-5">
+                  <SafetyInspectionTypeConfigs
+                    scopeKind="material"
+                    scopeId={editingMaterial?.id ?? inspectionScopeId}
+                    scopeExists={Boolean(editingMaterial)}
+                    inheritedScopeKind="model"
+                    inheritedScopeId={selectedModelId || null}
+                    deferSave
+                    onDraftsChange={setInspectionConfigs}
+                  />
+                </CardContent>
+              </Card>
             </TabsContent>
           </Tabs>
         </form>

@@ -57,6 +57,7 @@ export const vi: Record<string, string> = {
   'project.navigation.qrTracking': 'Theo dõi mã QR',
   'project.navigation.materialsRequiringInspection': 'Vật tư cần kiểm tra',
   'project.navigation.safetyInspections': 'Phiếu kiểm tra an toàn',
+  'project.navigation.safetyChecklistTemplates': 'Mẫu bảng kiểm an toàn',
   'project.navigation.comingSoon': 'Sắp có',
   'project.navigation.reports': 'Báo cáo',
   'project.navigation.handovers': 'Phiếu bàn giao',
@@ -219,7 +220,7 @@ export const vi: Record<string, string> = {
     'Dùng bảng kiểm tra của nhóm',
   'materialModels.tabs.general': 'Thông tin chung',
   'materialModels.tabs.technical': 'Thông số kỹ thuật',
-  'materialModels.tabs.inspection': 'Bảng kiểm tra',
+  'materialModels.tabs.inspection': 'Kiểm tra an toàn',
   'materialModels.specifications.empty': 'Chưa có thông số kỹ thuật.',
   'materialModels.specifications.name': 'Tên thông số',
   'materialModels.specifications.chooseFromCatalog':

@@ -1,4 +1,6 @@
 import { materialModelKeys } from '@/project/material-models/hooks/use-material-models';
+import { safetyInspectionTypeConfigKeys } from '@/project/material-safety-inspections/hooks/use-safety-inspection-type-configs';
+import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import { materialKeys } from '@/project/materials/hooks/use-materials';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/providers/user-provider';
@@ -74,10 +76,18 @@ export function useMaterialGroupQuery(id: string, enabled = true) {
 export function useCreateMaterialGroupMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (values: MaterialGroupFormValues) =>
-      createMaterialGroup(values),
+    mutationFn: (input: {
+      id: string;
+      values: MaterialGroupFormValues;
+      inspectionConfigs: SaveSafetyInspectionTypeConfigInput[];
+    }) => createMaterialGroup(input.id, input.values, input.inspectionConfigs),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: materialGroupKeys.all }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: materialGroupKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: safetyInspectionTypeConfigKeys.all,
+        }),
+      ]),
   });
 }
 
@@ -87,15 +97,20 @@ export function useUpdateMaterialGroupMutation() {
     mutationFn: ({
       id,
       values,
+      inspectionConfigs,
     }: {
       id: string;
       values: MaterialGroupFormValues;
-    }) => updateMaterialGroup(id, values),
+      inspectionConfigs: SaveSafetyInspectionTypeConfigInput[];
+    }) => updateMaterialGroup(id, values, inspectionConfigs),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: materialGroupKeys.all }),
         queryClient.invalidateQueries({ queryKey: materialModelKeys.all }),
         queryClient.invalidateQueries({ queryKey: materialKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: safetyInspectionTypeConfigKeys.all,
+        }),
       ]);
     },
   });

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { vi as messagesVi } from '@/i18n/messages/vi';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -76,74 +75,6 @@ vi.mock('../hooks/use-safety-inspection-type-configs', () => ({
   }),
 }));
 
-vi.mock('./safety-inspection-type-config-table', () => ({
-  SafetyInspectionTypeConfigTable: ({
-    onEdit,
-  }: {
-    onEdit?: (item: unknown) => void;
-  }) => (
-    <button
-      type="button"
-      onClick={() =>
-        onEdit?.({
-          typeId: 'type-1',
-          typeName: 'Kiểm tra định kỳ',
-          checklist: [
-            {
-              id: 'g1',
-              name: 'Nhóm',
-              criteria: [{ id: 'c1', content: 'Kiểm tra' }],
-            },
-          ],
-          intervalValue: 1,
-          intervalUnit: 'month',
-          enabled: true,
-          startsOn: '2026-10-01',
-          sourceKind: 'group',
-          sourceId: 'scope-1',
-          hasParent: true,
-          directConfig: {
-            nameOverride: null,
-            checklist: null,
-            checklistMode: 'replace',
-            intervalValue: 1,
-            intervalUnit: 'month',
-            enabled: true,
-            startsOn: '2026-10-01',
-          },
-        })
-      }
-    >
-      Edit type
-    </button>
-  ),
-}));
-
-vi.mock('./safety-inspection-type-config-dialog.generated', () => ({
-  SafetyInspectionTypeConfigDialog: ({
-    open,
-    children,
-    onCancel,
-    onSave,
-  }: {
-    open: boolean;
-    children: ReactNode;
-    onCancel: () => void;
-    onSave: () => void;
-  }) =>
-    open ? (
-      <div role="dialog">
-        {children}
-        <button type="button" onClick={onCancel}>
-          Cancel config
-        </button>
-        <button type="button" onClick={onSave}>
-          Save config
-        </button>
-      </div>
-    ) : null,
-}));
-
 function renderEditor() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -162,7 +93,6 @@ describe('SafetyInspectionTypeConfigs schedule preview', () => {
     const user = userEvent.setup();
     renderEditor();
 
-    await user.click(screen.getByRole('button', { name: 'Edit type' }));
     const recalculateLabel =
       'Tính lại hạn hiện tại cho các vật tư áp dụng chu kỳ này';
     const recalculate = screen.getByRole('checkbox', {
@@ -177,7 +107,7 @@ describe('SafetyInspectionTypeConfigs schedule preview', () => {
       screen.getByText('Xem trước hạn mới của 1 vật tư'),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Save config' }));
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
     await waitFor(() =>
       expect(mocks.save).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -187,11 +117,9 @@ describe('SafetyInspectionTypeConfigs schedule preview', () => {
         }),
       ),
     );
-
-    await user.click(screen.getByRole('button', { name: 'Edit type' }));
     expect(
       screen.getByRole('checkbox', { name: recalculateLabel }),
     ).toHaveAttribute('aria-checked', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel config' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
   });
 });

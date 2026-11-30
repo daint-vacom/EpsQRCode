@@ -6,6 +6,7 @@ import type {
   MaterialPublicDisplaySettings,
 } from '@/project/material-models/model/material-model';
 import type { SafetyInspectionChecklistGroup } from '@/project/material-safety-inspections/model/safety-inspection-checklist';
+import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import type { LinkedCode } from './linked-code';
 
 export type MaterialCondition = 'good' | 'damaged';
@@ -250,6 +251,7 @@ export type SaveMaterialInput = {
   previousImages: MaterialImage[];
   publicDisplaySettings: MaterialPublicDisplaySettings;
   publicSpecificationSettings: Record<string, boolean>;
+  inspectionConfigs: SaveSafetyInspectionTypeConfigInput[];
 };
 
 export interface MaterialImage extends MaterialModelImage {

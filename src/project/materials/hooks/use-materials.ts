@@ -1,3 +1,4 @@
+import { materialDashboardKeys } from '@/project/dashboard/hooks/use-material-dashboard';
 import {
   useMutation,
   useQueries,
@@ -191,6 +192,7 @@ export function useSaveMaterialMutation() {
       previousImages,
       publicDisplaySettings,
       publicSpecificationSettings,
+      inspectionConfigs,
     }: SaveMaterialInput) =>
       saveMaterial(
         id,
@@ -200,9 +202,18 @@ export function useSaveMaterialMutation() {
         previousImages,
         publicDisplaySettings,
         publicSpecificationSettings,
+        inspectionConfigs,
       ),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: materialKeys.all }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: materialKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: ['project', 'material-safety-inspections'],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: materialDashboardKeys.all,
+        }),
+      ]),
   });
 }
 

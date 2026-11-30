@@ -58,6 +58,7 @@ import { MaterialModelsPage } from '@/project/material-models/pages/material-mod
 import { MaterialSafetyInspectionCreatePage } from '@/project/material-safety-inspections/pages/material-safety-inspection-create-page';
 import { MaterialSafetyInspectionDetailPage } from '@/project/material-safety-inspections/pages/material-safety-inspection-detail-page';
 import { MaterialsRequiringSafetyInspectionPage } from '@/project/material-safety-inspections/pages/materials-requiring-safety-inspection-page';
+import { SafetyInspectionChecklistTemplatesPage } from '@/project/material-safety-inspections/pages/safety-inspection-checklist-templates-page';
 import { SafetyInspectionsPage } from '@/project/material-safety-inspections/pages/safety-inspections-page';
 import { MaterialSpecificationsPage } from '@/project/material-specifications/pages/material-specifications-page';
 import { MaterialEditorPage } from '@/project/materials/pages/material-editor-page';
@@ -259,6 +260,10 @@ export function AppRoutingSetup() {
           <Route
             path={ROUTES.PROJECT.SAFETY_INSPECTIONS}
             element={<SafetyInspectionsPage />}
+          />
+          <Route
+            path={ROUTES.PROJECT.SAFETY_INSPECTION_CHECKLIST_TEMPLATES}
+            element={<SafetyInspectionChecklistTemplatesPage />}
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_QR_TRACKING}

@@ -1,4 +1,5 @@
 import type { SafetyInspectionChecklistGroup } from '@/project/material-safety-inspections/model/safety-inspection-checklist';
+import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import { normalizeLinkedCodes } from '@/project/materials/model/linked-code';
 import {
   createSignedStorageUrl,
@@ -285,6 +286,7 @@ async function saveMaterialModel(
   images: MaterialModelImageDraft[],
   previousImages: MaterialModelImage[],
   publicDisplaySettings: MaterialPublicDisplaySettings,
+  inspectionConfigs: SaveSafetyInspectionTypeConfigInput[],
 ): Promise<string> {
   assertSupabaseConfigured();
   const uploadedPaths: string[] = [];
@@ -304,36 +306,60 @@ async function saveMaterialModel(
     }
 
     const savedId = await request<string>(
-      supabaseApi.post('/rpc/save_material_model_with_safety_checklist', {
-        p_id: id,
-        p_code: values.code.trim() || null,
-        p_name: values.name.trim(),
-        p_group_id: values.groupId,
-        p_description: values.description.trim() || null,
-        p_requires_inspection: values.requiresInspection,
-        p_inspection_interval_value: values.inspectionIntervalValue,
-        p_inspection_interval_unit: values.inspectionIntervalUnit,
-        p_skip_initial_inspection: values.skipInitialInspection,
-        p_use_group_safety_inspection_checklist:
-          values.useGroupSafetyInspectionChecklist,
-        p_specifications: values.specifications,
-        p_images: imagePayload,
-        p_external_codes: normalizeLinkedCodes(values.linkedCodes).map(
-          (value) => value.value,
-        ),
-        p_public_display_settings: publicDisplaySettings,
-        p_safety_inspection_checklist: values.safetyInspectionChecklist,
-        p_manufacturer: values.manufacturer.trim() || null,
-        p_unit: values.unit.trim() || null,
-        p_unit_price_default: values.unitPriceDefault,
-      }),
-    );
-
-    await request(
-      supabaseApi.post('/rpc/set_material_model_linked_codes', {
-        p_id: savedId,
-        p_linked_codes: normalizeLinkedCodes(values.linkedCodes),
-      }),
+      supabaseApi.post(
+        '/rpc/save_material_model_with_safety_inspection_type_configs',
+        {
+          p_id: id,
+          p_code: values.code.trim() || null,
+          p_name: values.name.trim(),
+          p_group_id: values.groupId,
+          p_description: values.description.trim() || null,
+          p_requires_inspection: values.requiresInspection,
+          p_inspection_interval_value: values.inspectionIntervalValue,
+          p_inspection_interval_unit: values.inspectionIntervalUnit,
+          p_skip_initial_inspection: values.skipInitialInspection,
+          p_use_group_safety_inspection_checklist:
+            values.useGroupSafetyInspectionChecklist,
+          p_specifications: values.specifications,
+          p_images: imagePayload,
+          p_external_codes: normalizeLinkedCodes(values.linkedCodes).map(
+            (value) => value.value,
+          ),
+          p_public_display_settings: publicDisplaySettings,
+          p_safety_inspection_checklist: values.safetyInspectionChecklist,
+          p_manufacturer: values.manufacturer.trim() || null,
+          p_unit: values.unit.trim() || null,
+          p_unit_price_default: values.unitPriceDefault,
+          p_linked_codes: normalizeLinkedCodes(values.linkedCodes),
+          p_inspection_configs: inspectionConfigs.map(
+            ({
+              typeId,
+              name,
+              checklist,
+              checklistMode,
+              intervalValue,
+              intervalUnit,
+              enabled,
+              startsOn,
+              recalculate,
+              expectedPreviewToken,
+              isOverridden,
+            }) => ({
+              typeId,
+              name,
+              checklist,
+              checklistMode,
+              intervalValue,
+              intervalUnit,
+              enabled,
+              startsOn,
+              recalculate,
+              expectedPreviewToken,
+              isOverridden,
+            }),
+          ),
+        },
+      ),
     );
 
     const retainedPaths = new Set<string>();
@@ -372,8 +398,16 @@ export function createMaterialModel(
   values: MaterialModelFormValues,
   images: MaterialModelImageDraft[],
   publicDisplaySettings: MaterialPublicDisplaySettings = DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
+  inspectionConfigs: SaveSafetyInspectionTypeConfigInput[] = [],
 ): Promise<string> {
-  return saveMaterialModel(null, values, images, [], publicDisplaySettings);
+  return saveMaterialModel(
+    null,
+    values,
+    images,
+    [],
+    publicDisplaySettings,
+    inspectionConfigs,
+  );
 }
 
 export async function createMaterialModelsBulk(
@@ -428,6 +462,7 @@ export async function updateMaterialModel(
   images: MaterialModelImageDraft[],
   previousImages: MaterialModelImage[],
   publicDisplaySettings: MaterialPublicDisplaySettings,
+  inspectionConfigs: SaveSafetyInspectionTypeConfigInput[] = [],
 ): Promise<void> {
   await saveMaterialModel(
     id,
@@ -435,6 +470,7 @@ export async function updateMaterialModel(
     images,
     previousImages,
     publicDisplaySettings,
+    inspectionConfigs,
   );
 }
 

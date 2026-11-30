@@ -1,5 +1,6 @@
 import { ROUTES } from '@/constants/routes';
 import { HANDOVER_PERMISSION_CODES } from '@/project/handover/model/handover-permissions';
+import { SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS } from '@/project/material-safety-inspections/model/safety-inspection-checklist-template';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { MATERIAL_RECEIPT_PERMISSION_CODES } from '@/project/receipts/model/material-receipt';
 import { WAREHOUSE_PERMISSION_CODES } from '@/project/warehouses/model/warehouse';
@@ -31,6 +32,10 @@ const OPERATION_MENU_ACCESS: Record<
   [ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES]: {
     permission: MATERIAL_PERMISSION_CODES.view,
     messageId: 'project.navigation.materialLabelTemplates',
+  },
+  [ROUTES.PROJECT.SAFETY_INSPECTION_CHECKLIST_TEMPLATES]: {
+    permission: MATERIAL_PERMISSION_CODES.view,
+    messageId: 'project.navigation.safetyChecklistTemplates',
   },
   [ROUTES.PROJECT.HANDOVERS]: {
     permission: HANDOVER_PERMISSION_CODES.view,
@@ -71,6 +76,13 @@ export function ProjectMainLayout() {
       : group.title,
     items: group.items
       .filter((item) => {
+        if (
+          item.path === ROUTES.PROJECT.SAFETY_INSPECTION_CHECKLIST_TEMPLATES
+        ) {
+          return SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS.some(
+            hasPermission,
+          );
+        }
         const requirement = item.path
           ? OPERATION_MENU_ACCESS[item.path]
           : undefined;

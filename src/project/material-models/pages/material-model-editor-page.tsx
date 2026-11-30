@@ -4,6 +4,7 @@ import { useCodeGenerationPatternsQuery } from '@/project/code-generation/hooks/
 import { DEFAULT_CODE_GENERATION_PATTERNS } from '@/project/code-generation/model/code-pattern-example';
 import { useMaterialGroupQuery } from '@/project/material-groups/hooks/use-material-groups';
 import { SafetyInspectionTypeConfigs } from '@/project/material-safety-inspections/components/safety-inspection-type-configs';
+import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import {
   ClipboardCheck,
   Eye,
@@ -88,6 +89,10 @@ export function MaterialModelEditorPage() {
       DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
     );
   const [activeTab, setActiveTab] = useState('general');
+  const [inspectionScopeId] = useState(() => crypto.randomUUID());
+  const [inspectionConfigs, setInspectionConfigs] = useState<
+    SaveSafetyInspectionTypeConfigInput[]
+  >([]);
   const specificationCount =
     (groupQuery.data?.specifications.length ?? 0) +
     (form.watch('specifications')?.length ?? 0);
@@ -153,6 +158,7 @@ export function MaterialModelEditorPage() {
           images: galleryImages,
           previousImages: editingModel?.images ?? [],
           publicDisplaySettings,
+          inspectionConfigs,
         },
         {
           onSuccess: () => {
@@ -167,7 +173,12 @@ export function MaterialModelEditorPage() {
       return;
     }
     createMutation.mutate(
-      { values, images: galleryImages, publicDisplaySettings },
+      {
+        values,
+        images: galleryImages,
+        publicDisplaySettings,
+        inspectionConfigs,
+      },
       {
         onSuccess: () => {
           toast.success(
@@ -403,18 +414,19 @@ export function MaterialModelEditorPage() {
               value="inspection"
               className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain"
             >
-              {editingModel ? (
-                <SafetyInspectionTypeConfigs
-                  scopeKind="model"
-                  scopeId={editingModel.id}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {intl.formatMessage({
-                    id: 'project.materials.safetyInspection.config.saveEntityFirst',
-                  })}
-                </p>
-              )}
+              <Card className="flex min-h-[32rem] min-w-0 flex-1 flex-col overflow-hidden">
+                <CardContent className="min-h-0 flex-1 p-5">
+                  <SafetyInspectionTypeConfigs
+                    scopeKind="model"
+                    scopeId={editingModel?.id ?? inspectionScopeId}
+                    scopeExists={Boolean(editingModel)}
+                    inheritedScopeKind="group"
+                    inheritedScopeId={groupId || null}
+                    deferSave
+                    onDraftsChange={setInspectionConfigs}
+                  />
+                </CardContent>
+              </Card>
             </TabsContent>
           </Tabs>
         </form>

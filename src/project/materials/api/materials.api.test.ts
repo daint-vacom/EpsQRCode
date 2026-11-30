@@ -53,7 +53,7 @@ describe('materials API RPC contract', () => {
 
     expect(post).toHaveBeenNthCalledWith(
       1,
-      '/rpc/save_material_with_inspection_settings',
+      '/rpc/save_material_with_safety_inspection_type_configs',
       {
         p_id: null,
         p_expected_version: null,
@@ -65,11 +65,13 @@ describe('materials API RPC contract', () => {
         },
         p_public_display_settings: { basicInfo: true, specifications: true },
         p_public_specification_settings: {},
+        p_linked_codes: [],
+        p_inspection_configs: [],
       },
     );
     expect(post).toHaveBeenNthCalledWith(
       2,
-      '/rpc/save_material_with_inspection_settings',
+      '/rpc/save_material_with_safety_inspection_type_configs',
       {
         p_id: 'material-1',
         p_expected_version: 4,
@@ -81,6 +83,8 @@ describe('materials API RPC contract', () => {
         },
         p_public_display_settings: { basicInfo: true, specifications: true },
         p_public_specification_settings: {},
+        p_linked_codes: [],
+        p_inspection_configs: [],
       },
     );
   });
