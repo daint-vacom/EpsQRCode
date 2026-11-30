@@ -168,12 +168,21 @@ function SelectScrollDownButton({
   );
 }
 
+interface SelectContentProps extends React.ComponentProps<
+  typeof SelectPrimitive.Content
+> {
+  onViewportScroll?: React.ComponentProps<
+    typeof SelectPrimitive.Viewport
+  >['onScroll'];
+}
+
 function SelectContent({
   className,
   children,
   position = 'popper',
+  onViewportScroll,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Content>) {
+}: SelectContentProps) {
   const dialogContainer = useDialogContentContainer();
 
   return (
@@ -191,6 +200,7 @@ function SelectContent({
       >
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
+          onScroll={onViewportScroll}
           className={cn(
             'max-h-72 overflow-y-auto p-1.5',
             position === 'popper' &&

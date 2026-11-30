@@ -7,19 +7,19 @@ const spec = {
   series: [
     {
       key: 'notInspected',
-      label: 'Chưa kiểm tra',
+      label: 'Chưa kiểm định',
       color: 'var(--admin-red-primary)',
       stackId: 'inspectionStatus',
     },
     {
       key: 'inProgress',
-      label: 'Đang kiểm tra',
+      label: 'Đang kiểm định',
       color: 'var(--admin-amber-primary)',
       stackId: 'inspectionStatus',
     },
     {
       key: 'completed',
-      label: 'Đã kiểm tra',
+      label: 'Đã kiểm định',
       color: 'var(--admin-success-dot)',
       stackId: 'inspectionStatus',
     },

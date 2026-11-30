@@ -5,8 +5,9 @@
  * hand-edit this banner or the generated badge config — that's how review detects a bypassed builder.
  */
 import { useMemo } from 'react';
+import { MaterialGroupIdentity } from '@/project/material-groups/components/material-group-identity';
 import type { ColumnDef, ColumnPinningState } from '@tanstack/react-table';
-import { Folder, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useIntl } from 'react-intl';
 import {
   createColumnHelpers,
@@ -96,14 +97,7 @@ export function useMaterialModelColumns({
           const groupName = row.groupId ? groupNameById.get(row.groupId) : null;
           if (!groupName) return null;
 
-          return (
-            <span className="flex min-w-0 items-center gap-2">
-              <Folder className="size-4 shrink-0 text-muted-foreground" />
-              <span className="whitespace-normal break-words" title={groupName}>
-                {groupName}
-              </span>
-            </span>
-          );
+          return <MaterialGroupIdentity name={groupName} />;
         },
       }),
       col.custom({

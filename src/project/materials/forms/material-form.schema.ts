@@ -116,7 +116,7 @@ export const materialFormSchema = z
         context.addIssue({
           code: 'custom',
           path: ['requiresInspectionOverride'],
-          message: 'Vui lòng chọn có cần kiểm tra định kỳ hay không.',
+          message: 'Vui lòng chọn có cần kiểm định định kỳ hay không.',
         });
       } else if (values.requiresInspectionOverride) {
         if (
@@ -126,14 +126,14 @@ export const materialFormSchema = z
           context.addIssue({
             code: 'custom',
             path: ['inspectionIntervalValueOverride'],
-            message: 'Nhập thời hạn kiểm tra là số nguyên lớn hơn 0.',
+            message: 'Nhập thời hạn kiểm định là số nguyên lớn hơn 0.',
           });
         }
         if (!values.inspectionIntervalUnitOverride) {
           context.addIssue({
             code: 'custom',
             path: ['inspectionIntervalUnitOverride'],
-            message: 'Vui lòng chọn đơn vị thời hạn kiểm tra.',
+            message: 'Vui lòng chọn đơn vị thời hạn kiểm định.',
           });
         }
       }

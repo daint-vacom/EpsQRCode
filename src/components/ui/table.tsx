@@ -5,10 +5,17 @@ import { cn } from '@/lib/utils';
 
 function Table({
   className,
+  containerClassName,
   ...props
-}: React.HTMLAttributes<HTMLTableElement>) {
+}: React.HTMLAttributes<HTMLTableElement> & { containerClassName?: string }) {
   return (
-    <div data-slot="table-wrapper" className="relative w-full overflow-auto">
+    <div
+      data-slot="table-wrapper"
+      className={cn(
+        'relative block w-full min-w-0 max-w-full overflow-auto [contain:inline-size]',
+        containerClassName,
+      )}
+    >
       <table
         data-slot="table"
         className={cn(
@@ -97,6 +104,22 @@ function TableHead({
   );
 }
 
+function TableRowHeader({
+  className,
+  ...props
+}: React.ThHTMLAttributes<HTMLTableCellElement>) {
+  return (
+    <th
+      data-slot="table-row-header"
+      className={cn(
+        'p-4 align-middle [&:has([role=checkbox])]:pe-0',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 function TableCell({
   className,
   ...props
@@ -134,5 +157,6 @@ export {
   TableFooter,
   TableHead,
   TableHeader,
+  TableRowHeader,
   TableRow,
 };

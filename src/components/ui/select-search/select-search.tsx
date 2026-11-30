@@ -53,7 +53,8 @@ export interface SelectSearchProps<T = unknown> {
     isSelected: boolean,
   ) => ReactNode;
   triggerContent?:
-    ReactNode | ((option: SearchSelectOption<T> | undefined) => ReactNode);
+    | ReactNode
+    | ((option: SearchSelectOption<T> | undefined) => ReactNode);
   triggerContentClassName?: string;
   triggerMode?: 'full' | 'chevron';
   className?: string;
@@ -267,7 +268,7 @@ export function SelectSearch<T = unknown>({
             mode="input"
             placeholder={!selectedOption}
             className={cn(
-              'w-full justify-between border-input bg-background shadow-xs shadow-black/5',
+              'w-full min-w-0 justify-between border-input bg-background shadow-xs shadow-black/5',
               variant === 'ghost' &&
                 'border-transparent bg-transparent shadow-none hover:bg-accent data-[state=open]:bg-accent',
               className,

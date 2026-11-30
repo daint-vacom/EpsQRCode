@@ -5,6 +5,7 @@ import { handoverMessagesEn } from '@/project/handover/messages';
 import { materialLabelMessagesEn } from '@/project/material-labels/messages';
 import { materialMessagesEn } from '@/project/materials/messages';
 import { receiptMessagesEn } from '@/project/receipts/messages';
+import { reportMessagesEn } from '@/project/reports/messages';
 import { warehouseStockMessagesEn } from '@/project/warehouse-stock/messages';
 import { warehouseMessagesEn } from '@/project/warehouses/messages';
 
@@ -77,6 +78,7 @@ export const en: Record<string, string> = {
   ...dashboardMessagesEn,
   ...receiptMessagesEn,
   ...handoverMessagesEn,
+  ...reportMessagesEn,
   'permissions.scopes.selectLabel': 'Scope for {permission}',
   'permissions.scopes.none': 'None',
   'permissions.scopes.team': 'EPS team',
@@ -134,9 +136,6 @@ export const en: Record<string, string> = {
     '“{name}” will be removed from the template library.',
   'settings.spreadsheetTemplates.loadErrorTitle':
     'Could not load Excel templates',
-  'reports.page.title': 'Reports',
-  'reports.mock.heading': 'Report mock page',
-  'reports.mock.description': 'Report content and data will be added later.',
   'materialGroups.columns.groupShort': 'Material group',
   'materialGroups.fields.parent': 'Parent group',
   'materialGroups.fields.root': 'Root group',
@@ -156,7 +155,7 @@ export const en: Record<string, string> = {
   'materialGroups.toasts.moved': 'Material group moved.',
   'materialGroups.tabs.general': 'Group information',
   'materialGroups.tabs.technical': 'Technical specifications',
-  'materialGroups.tabs.inspection': 'Safety checks',
+  'materialGroups.tabs.inspection': 'Safety inspections',
   'materialGroups.specifications.tableTitle':
     'Material group technical specifications',
   'materialGroups.errors.loadTitle': 'Could not load material group',
@@ -182,7 +181,7 @@ export const en: Record<string, string> = {
   'materialModels.fields.skipInitialInspection': 'Skip initial inspection',
   'materialModels.fields.useGroupSafetyInspectionChecklist':
     'Use the material group inspection checklist',
-  'materialModels.tabs.inspection': 'Safety checks',
+  'materialModels.tabs.inspection': 'Safety inspections',
   'materialModels.specifications.colorLabel': 'Color name',
   'materialModels.specifications.selection.selectAll':
     'Select all technical specifications',

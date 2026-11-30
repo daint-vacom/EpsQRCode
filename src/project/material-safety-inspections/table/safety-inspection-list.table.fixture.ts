@@ -10,7 +10,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'inspectedAt',
-      header: 'Ngày kiểm tra',
+      header: 'Ngày kiểm định',
       headerMessageId: 'project.materials.safetyInspection.list.inspectedAt',
       size: 190,
     },
@@ -26,7 +26,7 @@ const spec: TableSpec = {
       kind: 'text',
       id: 'inspectionType',
       field: 'inspectionTypeName',
-      header: 'Loại kiểm tra',
+      header: 'Loại kiểm định',
       headerMessageId: 'project.materials.safetyInspection.type',
       size: 200,
     },

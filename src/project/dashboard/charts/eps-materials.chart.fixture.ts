@@ -7,13 +7,13 @@ const spec = {
   series: [
     {
       key: 'checkedCount',
-      label: 'Đã kiểm tra',
+      label: 'Đã kiểm định',
       color: 'var(--color-success-accent,var(--color-green-600))',
       stackId: 'materials',
     },
     {
       key: 'needsInspectionCount',
-      label: 'Cần kiểm tra',
+      label: 'Cần kiểm định',
       color: 'var(--color-warning-accent,var(--color-yellow-600))',
       stackId: 'materials',
     },

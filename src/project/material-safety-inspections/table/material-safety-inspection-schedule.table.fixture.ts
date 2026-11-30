@@ -11,7 +11,7 @@ const spec: TableSpec = {
       kind: 'text',
       id: 'typeName',
       field: 'typeName',
-      header: 'Loại kiểm tra',
+      header: 'Loại kiểm định',
       headerMessageId: 'project.materials.safetyInspection.type',
       size: 220,
     },
@@ -32,7 +32,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'dueDate',
-      header: 'Hạn kiểm tra kế tiếp',
+      header: 'Hạn kiểm định kế tiếp',
       headerMessageId: 'project.materials.safetyInspection.queue.nextDue',
       size: 175,
     },

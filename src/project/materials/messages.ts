@@ -477,59 +477,59 @@ export const materialMessagesVi: Record<string, string> = {
     'Cho phép sửa thông số {name}',
   'project.materials.fields.issuedDate': 'Ngày cấp',
   'project.materials.fields.status': 'Trạng thái sử dụng',
-  'project.materials.fields.requiresInspection': 'Cần kiểm tra',
+  'project.materials.fields.requiresInspection': 'Cần kiểm định',
   'project.materials.inspectionSchedule.modelStatus':
-    'Đang sử dụng cấu hình kiểm tra an toàn theo mẫu vật tư',
+    'Đang sử dụng cấu hình kiểm định an toàn theo mẫu vật tư',
   'project.materials.inspectionSchedule.customStatus':
-    'Đang không sử dụng cấu hình kiểm tra an toàn theo mẫu vật tư',
+    'Đang không sử dụng cấu hình kiểm định an toàn theo mẫu vật tư',
   'project.materials.inspectionSchedule.edit': 'Sửa cấu hình',
   'project.materials.inspectionSchedule.restoreDefault': 'Khôi phục mặc định',
   'project.materials.inspectionSchedule.restoreDialogTitle':
     'Khôi phục cấu hình mặc định?',
   'project.materials.inspectionSchedule.restoreDialogDescription':
-    'Dữ liệu kiểm tra an toàn được thiết lập riêng cho vật tư này sẽ bị xóa và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục không?',
+    'Dữ liệu kiểm định an toàn được thiết lập riêng cho vật tư này sẽ bị xóa và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục không?',
   'project.materials.safetyInspection.checklist.modelStatus': 'Theo mẫu VT',
   'project.materials.safetyInspection.checklist.customStatus':
     'Tùy chỉnh không theo mẫu VT',
-  'project.materials.safetyInspection.checklist.edit': 'Sửa checklist',
+  'project.materials.safetyInspection.checklist.edit': 'Sửa bảng kiểm định',
   'project.materials.safetyInspection.checklist.overrideRequired':
-    'Vui lòng cấu hình bảng kiểm tra an toàn riêng cho vật tư.',
+    'Vui lòng cấu hình bảng kiểm định an toàn riêng cho vật tư.',
   'project.materials.safetyInspection.checklist.restoreDefault':
     'Khôi phục mặc định',
   'project.materials.safetyInspection.checklist.restoreDialogTitle':
-    'Khôi phục checklist mặc định?',
+    'Khôi phục bảng kiểm định mặc định?',
   'project.materials.safetyInspection.checklist.restoreDialogDescription':
-    'Dữ liệu checklist kiểm tra an toàn thiết lập riêng cho vật tư này sẽ bị xóa và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục không?',
+    'Dữ liệu bảng kiểm định an toàn thiết lập riêng cho vật tư này sẽ bị xóa và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục không?',
   'project.materials.safetyInspection.typeConfig.title':
-    'Các loại kiểm tra an toàn',
+    'Các loại kiểm định an toàn',
   'project.materials.safetyInspection.typeConfig.newDraftTab':
-    'Loại kiểm tra mới',
+    'Loại kiểm định mới',
   'project.materials.safetyChecklistTemplates.page.title':
-    'Mẫu bảng kiểm tra an toàn',
+    'Mẫu bảng kiểm định an toàn',
   'project.materials.safetyChecklistTemplates.actions.create': 'Thêm mẫu',
   'project.materials.safetyChecklistTemplates.fields.name': 'Tên mẫu',
   'project.materials.safetyChecklistTemplates.fields.description': 'Mô tả',
   'project.materials.safetyChecklistTemplates.fields.contents':
-    'Nội dung kiểm tra',
+    'Nội dung kiểm định',
   'project.materials.safetyChecklistTemplates.fields.contentCount':
     '{groups} nhóm · {criteria} nội dung',
   'project.materials.safetyChecklistTemplates.count': 'mẫu',
   'project.materials.safetyChecklistTemplates.dialog.addTitle':
-    'Thêm mẫu bảng kiểm tra an toàn',
+    'Thêm mẫu bảng kiểm định an toàn',
   'project.materials.safetyChecklistTemplates.dialog.editTitle':
-    'Sửa mẫu bảng kiểm tra an toàn',
+    'Sửa mẫu bảng kiểm định an toàn',
   'project.materials.safetyChecklistTemplates.errors.permission':
-    'Bạn không có quyền xem danh mục mẫu bảng kiểm an toàn.',
+    'Bạn không có quyền xem danh mục mẫu bảng kiểm định an toàn.',
   'project.materials.safetyChecklistTemplates.errors.load':
-    'Không thể tải danh mục mẫu bảng kiểm an toàn.',
+    'Không thể tải danh mục mẫu bảng kiểm định an toàn.',
   'project.materials.safetyChecklistTemplates.select.label': 'Chọn mẫu',
   'project.materials.safetyChecklistTemplates.picker.dialog.title':
-    'Chọn mẫu bảng kiểm tra an toàn',
+    'Chọn mẫu bảng kiểm định an toàn',
   'project.materials.safetyChecklistTemplates.picker.confirm': 'Dùng mẫu',
   'project.materials.safetyChecklistTemplates.picker.selectedCount':
     '{count} mẫu đã chọn',
   'project.materials.safetyChecklistTemplates.picker.search':
-    'Tìm mẫu bảng kiểm',
+    'Tìm mẫu bảng kiểm định',
   'project.materials.safetyChecklistTemplates.picker.emptySearch':
     'Không tìm thấy mẫu phù hợp.',
   'project.materials.safetyChecklistTemplates.select.loading': 'Đang tải mẫu…',
@@ -537,40 +537,40 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyChecklistTemplates.select.error':
     'Không tải được mẫu',
   'project.materials.safetyChecklistTemplates.toasts.saved':
-    'Đã lưu mẫu bảng kiểm.',
+    'Đã lưu mẫu bảng kiểm định.',
   'project.materials.safetyChecklistTemplates.toasts.deleted':
-    'Đã xóa mẫu bảng kiểm.',
+    'Đã xóa mẫu bảng kiểm định.',
   'project.materials.safetyChecklistTemplates.delete.title':
-    'Xóa mẫu bảng kiểm?',
+    'Xóa mẫu bảng kiểm định?',
   'project.materials.safetyChecklistTemplates.delete.description':
-    'Mẫu “{name}” sẽ bị xóa khỏi danh mục. Các checklist đã dùng mẫu này không bị thay đổi.',
+    'Mẫu “{name}” sẽ bị xóa khỏi danh mục. Các bảng kiểm định đã dùng mẫu này không bị thay đổi.',
   'project.materials.safetyChecklistTemplates.discard.title': 'Bỏ thay đổi?',
   'project.materials.safetyChecklistTemplates.discard.description':
     'Nội dung đang chỉnh sửa sẽ không được lưu.',
   'project.materials.safetyChecklistTemplates.discard.confirm': 'Bỏ thay đổi',
   'project.materials.safetyInspection.typeConfig.active': 'Đang áp dụng',
   'project.materials.safetyInspection.typeConfig.inactive': 'Đang tắt',
-  'project.materials.safetyInspection.typeConfig.add': 'Thêm loại kiểm tra',
+  'project.materials.safetyInspection.typeConfig.add': 'Thêm loại kiểm định',
   'project.materials.safetyInspection.typeConfig.edit':
-    'Chỉnh sửa loại kiểm tra',
+    'Chỉnh sửa loại kiểm định',
   'project.materials.safetyInspection.typeConfig.empty':
-    'Chưa cấu hình loại kiểm tra an toàn.',
+    'Chưa cấu hình loại kiểm định an toàn.',
   'project.materials.safetyInspection.typeConfig.inherited':
     'Đang kế thừa từ {source}',
   'project.materials.safetyInspection.typeConfig.override':
-    'Tùy chỉnh toàn bộ cấu hình loại kiểm tra này',
+    'Tùy chỉnh toàn bộ cấu hình loại kiểm định này',
   'project.materials.safetyInspection.typeConfig.inheritedNotice':
-    'Đang sử dụng cấu hình kiểm tra an toàn từ {source}. Bật tùy chỉnh để sửa toàn bộ cấu hình; khi tắt, thay đổi từ cấp trên sẽ được cập nhật tự động.',
+    'Đang sử dụng cấu hình kiểm định an toàn từ {source}. Bật tùy chỉnh để sửa toàn bộ cấu hình; khi tắt, thay đổi từ cấp trên sẽ được cập nhật tự động.',
   'project.materials.safetyInspection.typeConfig.overrideNotice':
-    'Đang tùy chỉnh toàn bộ cấu hình loại kiểm tra này. Thay đổi từ {source} sẽ không áp dụng cho cấu hình này.',
-  'project.materials.safetyInspection.typeConfig.interval': 'Chu kỳ kiểm tra',
-  'project.materials.safetyInspection.typeConfig.name': 'Tên loại kiểm tra',
+    'Đang tùy chỉnh toàn bộ cấu hình loại kiểm định này. Thay đổi từ {source} sẽ không áp dụng cho cấu hình này.',
+  'project.materials.safetyInspection.typeConfig.interval': 'Chu kỳ kiểm định',
+  'project.materials.safetyInspection.typeConfig.name': 'Tên loại kiểm định',
   'project.materials.safetyInspection.typeConfig.enabled':
-    'Áp dụng loại kiểm tra này',
+    'Áp dụng loại kiểm định này',
   'project.materials.safetyInspection.typeConfig.startsOn':
-    'Hạn kiểm tra đầu tiên',
+    'Hạn kiểm định đầu tiên',
   'project.materials.safetyInspection.typeConfig.materialScopeHelp':
-    'Tên loại và bảng kiểm mặc định được kế thừa từ nhóm hoặc mẫu vật tư. Có thể điều chỉnh tên, chu kỳ, trạng thái và hạn ban đầu riêng cho vật tư này.',
+    'Tên loại và bảng kiểm định mặc định được kế thừa từ nhóm hoặc mẫu vật tư. Có thể điều chỉnh tên, chu kỳ, trạng thái và hạn ban đầu riêng cho vật tư này.',
   'project.materials.safetyInspection.typeConfig.materialStartsOnHelp':
     'Chỉ áp dụng cho vật tư này. Để trống để dùng ngày đưa vào sử dụng hoặc ngày tạo vật tư làm mốc đầu tiên.',
   'project.materials.safetyInspection.typeConfig.source.group': 'nhóm vật tư',
@@ -579,26 +579,26 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.typeConfig.inherit':
     'Dùng cấu hình được kế thừa',
   'project.materials.safetyInspection.typeConfig.validation.name':
-    'Vui lòng nhập tên loại kiểm tra.',
+    'Vui lòng nhập tên loại kiểm định.',
   'project.materials.safetyInspection.typeConfig.validation.interval':
     'Chu kỳ phải là số nguyên dương.',
   'project.materials.safetyInspection.typeConfig.errors.saveTitle':
-    'Không lưu được cấu hình kiểm tra',
+    'Không lưu được cấu hình kiểm định',
   'project.materials.safetyInspection.typeConfig.units.day': 'Ngày',
   'project.materials.safetyInspection.typeConfig.units.month': 'Tháng',
   'project.materials.safetyInspection.typeConfig.units.quarter': 'Quý',
   'project.materials.safetyInspection.typeConfig.checklistMode.replace':
-    'Thay thế bảng kiểm được kế thừa',
+    'Thay thế bảng kiểm định được kế thừa',
   'project.materials.safetyInspection.typeConfig.checklistMode.append':
-    'Bổ sung vào bảng kiểm được kế thừa',
+    'Bổ sung vào bảng kiểm định được kế thừa',
   'project.materials.safetyInspection.typeConfig.checklistMode.label':
-    'Cách áp dụng bảng kiểm',
+    'Cách áp dụng bảng kiểm định',
   'project.materials.safetyInspection.typeConfig.recalculate':
     'Tính lại hạn hiện tại cho các vật tư áp dụng chu kỳ này',
   'project.materials.safetyInspection.typeConfig.previewCount':
     'Xem trước hạn mới của {count} vật tư',
   'project.materials.safetyInspection.typeConfig.previewError':
-    'Không tải được xem trước lịch kiểm tra',
+    'Không tải được xem trước lịch kiểm định',
   'project.materials.fields.group': 'Nhóm vật tư',
   'project.materials.fields.createdAt': 'Ngày tạo',
   'project.materials.fields.updatedAt': 'Cập nhật gần nhất',
@@ -649,33 +649,34 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.tabs.general': 'Thông tin chung',
   'project.materials.tabs.handoverHistory': 'Lịch sử bàn giao',
   'project.materials.tabs.inventoryHistory': 'Lịch sử kiểm kê',
-  'project.materials.tabs.safety': 'Kiểm tra an toàn',
-  'project.materials.tabs.safetyChecklist': 'Kiểm tra an toàn',
+  'project.materials.tabs.safety': 'Kiểm định an toàn',
+  'project.materials.tabs.safetyChecklist': 'Kiểm định an toàn',
   'project.materials.safetyInspection.checklist.empty':
-    'Chưa có nhóm nội dung kiểm tra.',
+    'Chưa có nhóm nội dung kiểm định.',
   'project.materials.safetyInspection.checklist.group':
-    'Nhóm nội dung kiểm tra',
+    'Nhóm nội dung kiểm định',
   'project.materials.safetyInspection.checklist.groupName':
-    'Tên nhóm nội dung kiểm tra {group}',
+    'Tên nhóm nội dung kiểm định {group}',
   'project.materials.safetyInspection.checklist.groupNamePlaceholder':
-    'Nhập tên nhóm nội dung kiểm tra',
+    'Nhập tên nhóm nội dung kiểm định',
   'project.materials.safetyInspection.checklist.groupNameRequired':
-    'Vui lòng nhập tên nhóm nội dung kiểm tra.',
-  'project.materials.safetyInspection.checklist.criterion': 'Nội dung kiểm tra',
+    'Vui lòng nhập tên nhóm nội dung kiểm định.',
+  'project.materials.safetyInspection.checklist.criterion':
+    'Nội dung kiểm định',
   'project.materials.safetyInspection.checklist.criterionNumber':
-    'Nội dung kiểm tra {group}.{criterion}',
+    'Nội dung kiểm định {group}.{criterion}',
   'project.materials.safetyInspection.checklist.criterionPlaceholder':
-    'Nhập nội dung kiểm tra',
+    'Nhập nội dung kiểm định',
   'project.materials.safetyInspection.checklist.criterionRequired':
-    'Vui lòng nhập nội dung kiểm tra.',
+    'Vui lòng nhập nội dung kiểm định.',
   'project.materials.safetyInspection.checklist.removeGroup':
-    'Xóa nhóm nội dung kiểm tra {group}',
+    'Xóa nhóm nội dung kiểm định {group}',
   'project.materials.safetyInspection.checklist.removeCriterion':
-    'Xóa nội dung {criterion} trong nhóm {group}',
+    'Xóa nội dung kiểm định {criterion} trong nhóm {group}',
   'project.materials.safetyInspection.checklist.reorderGroup':
     'Kéo để sắp xếp nhóm {group}',
   'project.materials.safetyInspection.checklist.reorderCriterion':
-    'Kéo để sắp xếp nội dung {criterion} trong nhóm {group}',
+    'Kéo để sắp xếp nội dung kiểm định {criterion} trong nhóm {group}',
   'project.materials.safetyInspection.checklist.collapseGroup':
     'Thu gọn nhóm {group}',
   'project.materials.safetyInspection.checklist.expandGroup':
@@ -683,42 +684,42 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.checklist.criteriaCount':
     '{count} nội dung',
   'project.materials.safetyInspection.checklist.count':
-    'Bảng kiểm: {groups} nhóm - {criteria} nội dung',
+    'Bảng kiểm định: {groups} nhóm - {criteria} nội dung',
   'project.materials.safetyInspection.checklist.rowNumber': 'STT',
   'project.materials.safetyInspection.checklist.note': 'Ghi chú',
   'project.materials.safetyInspection.checklist.addCriterion': 'Thêm nội dung',
   'project.materials.safetyInspection.checklist.addGroup': 'Thêm nhóm',
   'project.materials.safetyInspection.page.createTitle':
-    'Lập phiếu kiểm tra an toàn',
+    'Lập phiếu kiểm định an toàn',
   'project.materials.safetyInspection.page.detailTitle':
-    'Chi tiết phiếu kiểm tra an toàn',
+    'Chi tiết phiếu kiểm định an toàn',
   'project.materials.safetyInspection.page.createDescription':
-    'Ghi nhận kết quả kiểm tra thực tế của vật tư.',
+    'Ghi nhận kết quả kiểm định thực tế của vật tư.',
   'project.materials.safetyInspection.toasts.created':
-    'Đã lưu phiếu kiểm tra an toàn.',
+    'Đã lưu phiếu kiểm định an toàn.',
   'project.materials.safetyInspection.sections.information':
-    'Thông tin kiểm tra',
-  'project.materials.safetyInspection.sections.checklist':
-    'Bảng nội dung kiểm tra',
+    'Thông tin kiểm định',
+  'project.materials.safetyInspection.sections.checklist': 'Bảng kiểm định',
   'project.materials.safetyInspection.sections.resultAndAttachments':
     'Nhận xét và tệp đính kèm',
-  'project.materials.safetyInspection.fields.material': 'Vật tư kiểm tra',
-  'project.materials.safetyInspection.fields.inspectedAt': 'Thời gian kiểm tra',
+  'project.materials.safetyInspection.fields.material': 'Vật tư kiểm định',
+  'project.materials.safetyInspection.fields.inspectedAt':
+    'Thời gian kiểm định',
   'project.materials.safetyInspection.fields.inspector': 'Người thực hiện',
   'project.materials.safetyInspection.fields.note': 'Nhận xét, ghi chú phiếu',
   'project.materials.safetyInspection.fields.result': 'Kết quả phiếu',
   'project.materials.safetyInspection.fields.criteriaResult': 'Đánh giá',
   'project.materials.safetyInspection.fields.criteriaNote':
-    'Ghi chú nội dung kiểm tra',
+    'Ghi chú nội dung kiểm định',
   'project.materials.safetyInspection.results.passed': 'Đạt',
   'project.materials.safetyInspection.results.failed': 'Không đạt',
   'project.materials.safetyInspection.results.unassessed': 'Chưa đánh giá',
-  'project.materials.safetyInspection.status.inProgress': 'Đang kiểm tra',
+  'project.materials.safetyInspection.status.inProgress': 'Đang kiểm định',
   'project.materials.safetyInspection.status.completed': 'Đã hoàn tất',
-  'project.materials.safetyInspection.actions.create': 'Lập phiếu kiểm tra',
+  'project.materials.safetyInspection.actions.create': 'Lập phiếu kiểm định',
   'project.materials.safetyInspection.actions.save': 'Lưu phiếu',
-  'project.materials.safetyInspection.actions.createNow': 'Kiểm tra ngay',
-  'project.materials.safetyInspection.actions.continue': 'Tiếp tục kiểm tra',
+  'project.materials.safetyInspection.actions.createNow': 'Kiểm định ngay',
+  'project.materials.safetyInspection.actions.continue': 'Tiếp tục kiểm định',
   'project.materials.safetyInspection.actions.saveDraft': 'Lưu nháp',
   'project.materials.safetyInspection.actions.complete': 'Hoàn tất phiếu',
   'project.materials.safetyInspection.actions.back': 'Quay lại',
@@ -738,10 +739,10 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.history.view': 'Xem phiếu',
   'project.materials.safetyInspection.history.criteriaCount':
     '{count} nội dung',
-  'project.materials.safetyInspection.queue.title': 'Vật tư cần kiểm tra',
-  'project.materials.safetyInspection.type': 'Loại kiểm tra',
-  'project.materials.safetyInspection.allTypes': 'Tất cả loại kiểm tra',
-  'project.materials.safetyInspection.schedule.title': 'Lịch kiểm tra',
+  'project.materials.safetyInspection.queue.title': 'Vật tư cần kiểm định',
+  'project.materials.safetyInspection.type': 'Loại kiểm định',
+  'project.materials.safetyInspection.allTypes': 'Tất cả loại kiểm định',
+  'project.materials.safetyInspection.schedule.title': 'Lịch kiểm định',
   'project.materials.safetyInspection.schedule.interval': 'Chu kỳ',
   'project.materials.safetyInspection.schedule.interval.day':
     'Mỗi {count} ngày',
@@ -751,74 +752,76 @@ export const materialMessagesVi: Record<string, string> = {
     'Mỗi {count} quý',
   'project.materials.safetyInspection.schedule.source': 'Nguồn',
   'project.materials.safetyInspection.schedule.disabled': 'Đã tắt',
-  'project.materials.safetyInspection.schedule.empty': 'Chưa có lịch kiểm tra.',
+  'project.materials.safetyInspection.schedule.empty':
+    'Chưa có lịch kiểm định.',
   'project.materials.safetyInspection.schedule.loadTitle':
-    'Không tải được lịch kiểm tra',
+    'Không tải được lịch kiểm định',
   'project.materials.safetyInspection.config.saveEntityFirst':
-    'Lưu thông tin trước để thiết lập các loại kiểm tra.',
+    'Lưu thông tin trước để thiết lập các loại kiểm định.',
   'project.materials.safetyInspection.errors.typeUnavailable':
-    'Vật tư chưa có loại kiểm tra khả dụng. Kiểm tra lại cấu hình và bảng kiểm của vật tư.',
-  'project.materials.safetyInspection.queue.recordCountLabel': 'lượt kiểm tra',
+    'Vật tư chưa có loại kiểm định khả dụng. Hãy xem lại cấu hình và bảng kiểm định của vật tư.',
+  'project.materials.safetyInspection.queue.recordCountLabel': 'lượt kiểm định',
   'project.materials.safetyInspection.queue.groupCount':
-    '{count} lượt kiểm tra',
+    '{count} lượt kiểm định',
   'project.materials.safetyInspection.queue.search': 'Tìm mã hoặc tên vật tư',
   'project.materials.safetyInspection.queue.filterStatus': 'Lọc trạng thái',
   'project.materials.safetyInspection.queue.allStatuses': 'Tất cả trạng thái',
   'project.materials.safetyInspection.queue.lastInspection':
-    'Kiểm tra lần cuối',
-  'project.materials.safetyInspection.queue.nextDue': 'Hạn kiểm tra kế tiếp',
+    'Kiểm định lần cuối',
+  'project.materials.safetyInspection.queue.nextDue': 'Hạn kiểm định kế tiếp',
   'project.materials.safetyInspection.queue.status': 'Trạng thái',
-  'project.materials.safetyInspection.queue.status.due': 'Cần kiểm tra',
+  'project.materials.safetyInspection.queue.status.due': 'Cần kiểm định',
   'project.materials.safetyInspection.queue.status.upcoming':
-    'Chưa cần kiểm tra',
-  'project.materials.safetyInspection.queue.status.inProgress': 'Đang kiểm tra',
+    'Chưa cần kiểm định',
+  'project.materials.safetyInspection.queue.status.inProgress':
+    'Đang kiểm định',
   'project.materials.safetyInspection.queue.chart.statusTitle':
-    'Trạng thái kiểm tra',
+    'Trạng thái kiểm định',
   'project.materials.safetyInspection.queue.chart.countLabel':
-    'Số lượt kiểm tra',
+    'Số lượt kiểm định',
   'project.materials.safetyInspection.queue.chart.notInspected':
-    'Chưa kiểm tra',
-  'project.materials.safetyInspection.queue.chart.inProgress': 'Đang kiểm tra',
-  'project.materials.safetyInspection.queue.chart.completed': 'Đã kiểm tra',
-  'project.materials.safetyInspection.queue.chart.total': 'Lượt kiểm tra',
+    'Chưa kiểm định',
+  'project.materials.safetyInspection.queue.chart.inProgress': 'Đang kiểm định',
+  'project.materials.safetyInspection.queue.chart.completed': 'Đã kiểm định',
+  'project.materials.safetyInspection.queue.chart.total': 'Lượt kiểm định',
   'project.materials.safetyInspection.queue.chart.planTitle':
-    'Kế hoạch kiểm tra',
+    'Kế hoạch kiểm định',
   'project.materials.safetyInspection.queue.chart.year': 'Năm',
   'project.materials.safetyInspection.queue.chart.planLoadTitle':
-    'Không tải được kế hoạch kiểm tra',
+    'Không tải được kế hoạch kiểm định',
   'project.materials.safetyInspection.queue.action': 'Thao tác',
   'project.materials.safetyInspection.queue.daysRemaining': 'Còn {days} ngày',
   'project.materials.safetyInspection.queue.daysOverdue': 'Quá hạn {days} ngày',
   'project.materials.safetyInspection.queue.dueToday': 'Đến hạn hôm nay',
   'project.materials.safetyInspection.queue.empty':
-    'Không có vật tư cần kiểm tra theo bộ lọc này.',
+    'Không có vật tư cần kiểm định theo bộ lọc này.',
   'project.materials.safetyInspection.queue.loadTitle':
-    'Không tải được danh sách vật tư cần kiểm tra',
+    'Không tải được danh sách vật tư cần kiểm định',
   'project.materials.safetyInspection.queue.noChecklist':
-    'Vật tư chưa có bảng kiểm tra an toàn.',
+    'Vật tư chưa có bảng kiểm định an toàn.',
   'project.materials.safetyInspection.queue.noManage':
-    'Bạn không có quyền lập phiếu kiểm tra an toàn.',
-  'project.materials.safetyInspection.list.title': 'Phiếu kiểm tra an toàn',
+    'Bạn không có quyền lập phiếu kiểm định an toàn.',
+  'project.materials.safetyInspection.list.title': 'Phiếu kiểm định an toàn',
   'project.materials.safetyInspection.list.recordCountLabel': 'phiếu',
   'project.materials.safetyInspection.list.search':
     'Tìm mã vật tư, tên vật tư hoặc người thực hiện',
   'project.materials.safetyInspection.list.filterStatus': 'Lọc trạng thái',
   'project.materials.safetyInspection.list.allStatuses': 'Tất cả trạng thái',
-  'project.materials.safetyInspection.list.inspectedAt': 'Ngày kiểm tra',
+  'project.materials.safetyInspection.list.inspectedAt': 'Ngày kiểm định',
   'project.materials.safetyInspection.list.material': 'Vật tư',
   'project.materials.safetyInspection.list.inspector': 'Người thực hiện',
   'project.materials.safetyInspection.list.result': 'Kết quả',
   'project.materials.safetyInspection.list.empty':
-    'Chưa có phiếu kiểm tra an toàn.',
+    'Chưa có phiếu kiểm định an toàn.',
   'project.materials.safetyInspection.list.loadTitle':
-    'Không tải được danh sách phiếu kiểm tra an toàn',
+    'Không tải được danh sách phiếu kiểm định an toàn',
   'project.materials.safetyInspection.toasts.draftSaved': 'Đã lưu phiếu nháp.',
   'project.materials.safetyInspection.toasts.completed':
-    'Đã hoàn tất phiếu kiểm tra an toàn.',
+    'Đã hoàn tất phiếu kiểm định an toàn.',
   'project.materials.safetyInspection.errors.startTitle':
-    'Không thể bắt đầu phiếu kiểm tra',
+    'Không thể bắt đầu phiếu kiểm định',
   'project.materials.safetyInspection.errors.noChecklist':
-    'Vật tư chưa có checklist kiểm định. Hãy bổ sung checklist vào mẫu vật tư hoặc cấu hình riêng cho vật tư trước khi lập phiếu.',
+    'Vật tư chưa có bảng kiểm định. Hãy bổ sung bảng kiểm định vào mẫu vật tư hoặc cấu hình riêng cho vật tư trước khi lập phiếu.',
   'project.materials.safetyInspection.errors.notRequired':
     'Mẫu vật tư này chưa được bật kiểm định an toàn.',
   'project.materials.safetyInspection.errors.notFound':

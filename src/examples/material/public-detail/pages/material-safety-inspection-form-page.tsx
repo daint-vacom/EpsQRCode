@@ -22,10 +22,10 @@ export function MaterialSafetyInspectionFormPage() {
         </span>
         <div className="min-w-0 space-y-1">
           <h2 className="text-base font-semibold leading-none tracking-tight text-admin-neutral-900">
-            Phiếu kiểm tra mới
+            Phiếu kiểm định mới
           </h2>
           <p className="text-[13px] text-muted-foreground">
-            Ghi nhận checklist, nhận xét và kết quả kiểm tra an toàn.
+            Ghi nhận bảng kiểm định, nhận xét và kết quả kiểm định an toàn.
           </p>
         </div>
       </div>
@@ -33,12 +33,12 @@ export function MaterialSafetyInspectionFormPage() {
       <form className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-xs">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
-            Ngày kiểm tra
+            Ngày kiểm định
             <DatePickerInput
-              aria-label="Ngày kiểm tra"
+              aria-label="Ngày kiểm định"
               variant="md"
               valueMode="iso-date"
-              calendarLabel="Chọn ngày kiểm tra"
+              calendarLabel="Chọn ngày kiểm định"
             />
           </label>
           <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">

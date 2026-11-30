@@ -15,7 +15,7 @@ import {
 import type { MaterialDashboardInspectionPoint } from '../model/material-dashboard';
 
 const chartConfig = {
-  value: { label: 'Lượt kiểm tra', color: 'var(--admin-blue-primary)' },
+  value: { label: 'Lượt kiểm định', color: 'var(--admin-blue-primary)' },
 } satisfies ChartConfig;
 
 export interface MaterialDashboardInspectionStatusChartProps {

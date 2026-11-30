@@ -39,7 +39,7 @@ export const PROJECT_MENU_GROUPS: MenuGroupConfig[] = [
         path: ROUTES.PROJECT.MATERIAL_QR_TRACKING,
       },
       {
-        label: 'Vật tư cần kiểm tra',
+        label: 'Vật tư cần kiểm định',
         labelMessageId: 'project.navigation.materialsRequiringInspection',
         icon: PROJECT_FEATURE_ICONS.materialsRequiringInspection,
         path: ROUTES.PROJECT.MATERIALS_REQUIRING_INSPECTION,
@@ -57,7 +57,7 @@ export const PROJECT_MENU_GROUPS: MenuGroupConfig[] = [
     titleMessageId: 'project.navigation.groups.slips',
     items: [
       {
-        label: 'Phiếu kiểm tra an toàn',
+        label: 'Phiếu kiểm định an toàn',
         labelMessageId: 'project.navigation.safetyInspections',
         icon: PROJECT_FEATURE_ICONS.safetyInspections,
         path: ROUTES.PROJECT.SAFETY_INSPECTIONS,
@@ -99,7 +99,7 @@ export const PROJECT_MENU_GROUPS: MenuGroupConfig[] = [
         path: ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES,
       },
       {
-        label: 'Mẫu bảng kiểm an toàn',
+        label: 'Mẫu bảng kiểm định an toàn',
         labelMessageId: 'project.navigation.safetyChecklistTemplates',
         icon: PROJECT_FEATURE_ICONS.safetyChecklistTemplates,
         path: ROUTES.PROJECT.SAFETY_INSPECTION_CHECKLIST_TEMPLATES,

@@ -27,7 +27,7 @@ export const safetyInspectionChecklistTemplateFormSchema = z.object({
   description: z.string().trim(),
   checklist: safetyInspectionChecklistSchema.min(
     1,
-    'Vui lòng thêm ít nhất một nhóm nội dung kiểm tra.',
+    'Vui lòng thêm ít nhất một nhóm nội dung kiểm định.',
   ),
 });
 

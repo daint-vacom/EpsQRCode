@@ -84,6 +84,19 @@ function flattenTree(
   return options;
 }
 
+function getExpandableGroupIds(
+  nodes: readonly MaterialGroupTreeNode[],
+): Set<string> {
+  const ids = new Set<string>();
+
+  for (const node of nodes) {
+    if (node.children.length > 0) ids.add(node.id);
+    for (const id of getExpandableGroupIds(node.children)) ids.add(id);
+  }
+
+  return ids;
+}
+
 function filterTree(
   nodes: readonly MaterialGroupTreeNode[],
   groups: readonly MaterialGroup[],
@@ -162,9 +175,7 @@ export function MaterialGroupSelect({
   const intl = useIntl();
   const [open, setOpen] = useState(false);
   const [localSearchValue, setLocalSearchValue] = useState('');
-  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const shouldFetch = sourceMode === 'fetch';
   const query = useAvailableMaterialGroupsQuery(
     shouldFetch && !props.disabled && (open || Boolean(value)),
@@ -180,6 +191,11 @@ export function MaterialGroupSelect({
     () => buildMaterialGroupTree([...groupList]),
     [groupList],
   );
+  const collapsedIds = useMemo(() => {
+    const ids = getExpandableGroupIds(tree);
+    for (const id of expandedIds) ids.delete(id);
+    return ids;
+  }, [expandedIds, tree]);
   const allOptions = useMemo(() => {
     const groupOptions = flattenTree(tree, groupList, new Set(), true);
     if (!includeRootOption) return groupOptions;
@@ -284,7 +300,7 @@ export function MaterialGroupSelect({
               { name: item.group.name },
             )}
             onToggle={(groupId) => {
-              setCollapsedIds((current) => {
+              setExpandedIds((current) => {
                 const next = new Set(current);
                 if (next.has(groupId)) next.delete(groupId);
                 else next.add(groupId);

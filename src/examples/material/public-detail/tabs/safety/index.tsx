@@ -77,7 +77,7 @@ function SafetyInspectionCard({
 
   return (
     <article
-      aria-label={`Kiểm tra an toàn ngày ${formatDate(item.inspectedAt)}`}
+      aria-label={`Kiểm định an toàn ngày ${formatDate(item.inspectedAt)}`}
       className="grid gap-3 rounded-2xl border border-border bg-card p-3 shadow-xs sm:grid-cols-[auto_minmax(0,1fr)] sm:p-4"
     >
       <div className="flex sm:flex-col sm:items-center">
@@ -93,7 +93,7 @@ function SafetyInspectionCard({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="text-[15px] font-semibold text-admin-neutral-900">
-                Kiểm tra an toàn định kỳ
+                Kiểm định an toàn định kỳ
               </h4>
               <Badge
                 variant={config.badgeVariant}
@@ -225,7 +225,7 @@ export function SafetyTab({
               onClick={onCreateInspection}
             >
               <ClipboardPenLine className="size-3.5" />
-              Phiếu kiểm tra mới
+              Phiếu kiểm định mới
             </Button>
           ) : null}
         </div>

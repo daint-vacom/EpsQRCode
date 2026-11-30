@@ -88,7 +88,7 @@ export function MaterialSummarySidebar() {
               {materialPublicInfo.lastInventoryDate}
             </span>
             <span className="text-sm font-medium text-admin-neutral-800">
-              Kiểm tra an toàn PCCC định kỳ
+              Kiểm định an toàn PCCC định kỳ
             </span>
           </div>
         </div>

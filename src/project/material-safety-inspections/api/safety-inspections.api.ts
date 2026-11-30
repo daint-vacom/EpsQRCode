@@ -259,7 +259,9 @@ export async function saveMaterialSafetyInspection(input: {
   const { inspectionId, materialId, values, files, complete } = input;
   const validated = safetyInspectionFormSchema.safeParse(values);
   if (complete && !validated.success) {
-    throw new Error('Vui lòng chọn kết quả kiểm tra trước khi hoàn tất phiếu.');
+    throw new Error(
+      'Vui lòng chọn kết quả kiểm định trước khi hoàn tất phiếu.',
+    );
   }
 
   const retainedAttachments = input.attachments.map(

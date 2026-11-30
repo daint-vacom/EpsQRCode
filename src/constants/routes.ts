@@ -29,6 +29,7 @@ export const ROUTES = {
     MATERIALS: '/vat-tu',
     WAREHOUSE_STOCK: '/vat-tu-kho',
     REPORTS: '/bao-cao',
+    SAFETY_INSPECTION_REPORT: '/bao-cao/kiem-dinh-thiet-bi-an-toan',
     MATERIAL_CREATE: '/vat-tu/tao-moi',
     MATERIAL_EDIT: '/vat-tu/:id/chinh-sua',
     MATERIAL_DETAIL: '/vat-tu/:id',

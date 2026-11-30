@@ -23,17 +23,24 @@ import {
 } from '../table/material-receipt-model-selection.columns.generated';
 
 const PAGE_SIZE = 10;
+const EMPTY_SELECTED_MODEL_IDS: readonly string[] = [];
 
 interface MaterialModelSelectionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: (models: MaterialModel[]) => void;
+  selectionMode?: 'multiple' | 'single';
+  groupIds?: readonly string[];
+  selectedModelIds?: readonly string[];
 }
 
 export function MaterialModelSelectionDialog({
   open,
   onOpenChange,
   onConfirm,
+  selectionMode = 'multiple',
+  groupIds,
+  selectedModelIds = EMPTY_SELECTED_MODEL_IDS,
 }: MaterialModelSelectionDialogProps) {
   const intl = useIntl();
   const [search, setSearch] = useState('');
@@ -43,11 +50,32 @@ export function MaterialModelSelectionDialog({
   });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const query = useMaterialModelsQuery(open);
-  const columns = useMaterialModelColumns();
+  const baseColumns = useMaterialModelColumns();
+  const columns = useMemo(
+    () =>
+      selectionMode === 'single'
+        ? baseColumns.map((column) =>
+            column.id === 'select' ? { ...column, header: () => null } : column,
+          )
+        : baseColumns,
+    [baseColumns, selectionMode],
+  );
+  const groupIdSet = useMemo(
+    () => (groupIds ? new Set(groupIds) : undefined),
+    [groupIds],
+  );
+  const selectableModels = useMemo(
+    () =>
+      (query.data ?? []).filter(
+        (model) =>
+          model.isActive &&
+          (!groupIdSet || groupIdSet.has(model.groupId ?? '')),
+      ),
+    [groupIdSet, query.data],
+  );
   const items = useMemo(() => {
     const keyword = search.trim().toLocaleLowerCase();
-    return (query.data ?? []).filter((model) => {
-      if (!model.isActive) return false;
+    return selectableModels.filter((model) => {
       return (
         !keyword ||
         `${model.name} ${model.code} ${model.externalCodes.join(' ')}`
@@ -55,14 +83,22 @@ export function MaterialModelSelectionDialog({
           .includes(keyword)
       );
     });
-  }, [query.data, search]);
+  }, [search, selectableModels]);
 
   useEffect(() => {
     if (!open) return;
     setSearch('');
     setPagination({ pageIndex: 0, pageSize: PAGE_SIZE });
-    setRowSelection({});
-  }, [open]);
+    setRowSelection(
+      (selectionMode === 'single'
+        ? selectedModelIds.slice(0, 1)
+        : selectedModelIds
+      ).reduce<RowSelectionState>((current, id) => {
+        current[id] = true;
+        return current;
+      }, {}),
+    );
+  }, [open, selectedModelIds, selectionMode]);
 
   const table = useReactTable({
     data: items,
@@ -78,7 +114,18 @@ export function MaterialModelSelectionDialog({
       rowSelection,
     },
     onPaginationChange: setPagination,
-    onRowSelectionChange: setRowSelection,
+    onRowSelectionChange: (updater) => {
+      setRowSelection((current) => {
+        const next = typeof updater === 'function' ? updater(current) : updater;
+        if (selectionMode !== 'single') return next;
+
+        const selectedIds = Object.keys(next).filter((id) => next[id]);
+        if (selectedIds.length <= 1) return next;
+
+        const newlySelectedId = selectedIds.find((id) => !current[id]);
+        return { [newlySelectedId ?? selectedIds[0]]: true };
+      });
+    },
   });
   const selectedCount = Object.values(rowSelection).filter(Boolean).length;
 
@@ -88,7 +135,7 @@ export function MaterialModelSelectionDialog({
         .filter(([, selected]) => selected)
         .map(([id]) => id),
     );
-    onConfirm((query.data ?? []).filter((model) => selectedIds.has(model.id)));
+    onConfirm(selectableModels.filter((model) => selectedIds.has(model.id)));
     onOpenChange(false);
   };
 
@@ -105,7 +152,7 @@ export function MaterialModelSelectionDialog({
             )
           : intl.formatMessage({ id: 'receipts.modelSelection.confirm' })
       }
-      confirmDisabled={selectedCount === 0}
+      confirmDisabled={selectedCount === 0 || query.isPending || query.isError}
       title={intl.formatMessage({
         id: 'receipts.dialogs.modelSelectionTitle',
       })}

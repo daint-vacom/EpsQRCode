@@ -119,7 +119,11 @@ export function ProjectMainLayout() {
     });
   }
   const menuItems = menuGroups.flatMap((group) => group.items);
-  const activeItem = menuItems.find((item) => item.path === pathname);
+  const activePath =
+    pathname === ROUTES.PROJECT.SAFETY_INSPECTION_REPORT
+      ? ROUTES.PROJECT.REPORTS
+      : pathname;
+  const activeItem = menuItems.find((item) => item.path === activePath);
   const breadcrumbCurrent = activeItem?.label ?? 'Quản lý vật tư';
 
   return (

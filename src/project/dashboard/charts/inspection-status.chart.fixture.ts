@@ -8,7 +8,7 @@ const spec = {
   series: [
     {
       key: 'value',
-      label: 'Lượt kiểm tra',
+      label: 'Lượt kiểm định',
       color: 'var(--admin-blue-primary)',
     },
   ],

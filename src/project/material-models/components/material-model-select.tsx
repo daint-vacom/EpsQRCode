@@ -27,6 +27,7 @@ export type MaterialModelSelectProps = Omit<
   sourceMode?: 'fetch' | 'options';
   models?: readonly MaterialModel[];
   selectedModel?: MaterialModel;
+  groupIds?: readonly string[];
 };
 
 function modelOption(
@@ -93,6 +94,8 @@ export function MaterialModelSelect({
   sourceMode = 'fetch',
   models,
   selectedModel,
+  groupIds,
+  canDeselect = false,
   ...props
 }: MaterialModelSelectProps) {
   const intl = useIntl();
@@ -108,8 +111,14 @@ export function MaterialModelSelect({
   const options = useMemo(() => {
     const source =
       sourceMode === 'options' ? (models ?? []) : (query.data ?? []);
-    return source.filter((model) => model.isActive).map(modelOption);
-  }, [models, query.data, sourceMode]);
+    return source
+      .filter(
+        (model) =>
+          model.isActive &&
+          (!groupIds || (model.groupId && groupIds.includes(model.groupId))),
+      )
+      .map(modelOption);
+  }, [groupIds, models, query.data, sourceMode]);
   const selectedOption =
     options.find((option) => option.value === value) ??
     (selectedModel?.id === value ? modelOption(selectedModel) : undefined);
@@ -137,7 +146,7 @@ export function MaterialModelSelect({
         if (shouldFetch && !query.isFetching)
           void query.refetch({ cancelRefetch: false });
       }}
-      canDeselect={false}
+      canDeselect={canDeselect}
       optionContentClassName="whitespace-normal"
       triggerContentClassName="overflow-hidden"
       renderOption={(option) =>

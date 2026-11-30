@@ -5,7 +5,7 @@ export const INSPECTION_TABLES_MOCK: InspectionTable[] = [
     id: 'insp-palang',
     code: 'KD-PALANG',
     name: 'Tiêu chuẩn kiểm định palăng',
-    description: 'Checklist kiểm định an toàn palăng xích/cáp.',
+    description: 'Bảng kiểm định an toàn palăng xích/cáp.',
     criteria: [
       {
         id: 'pl-1',
@@ -62,7 +62,7 @@ export const INSPECTION_TABLES_MOCK: InspectionTable[] = [
     id: 'insp-thang',
     code: 'KD-THANG',
     name: 'Tiêu chuẩn kiểm định thang nhôm',
-    description: 'Checklist kiểm định an toàn thang/giàn giáo di động.',
+    description: 'Bảng kiểm định an toàn thang/giàn giáo di động.',
     criteria: [
       {
         id: 'th-1',

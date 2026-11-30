@@ -26,14 +26,14 @@ const spec: TableSpec = {
       kind: 'text',
       id: 'inspectionType',
       field: 'typeName',
-      header: 'Loại kiểm tra',
+      header: 'Loại kiểm định',
       headerMessageId: 'project.materials.safetyInspection.type',
       size: 200,
     },
     {
       kind: 'custom',
       id: 'lastInspection',
-      header: 'Kiểm tra lần cuối',
+      header: 'Kiểm định lần cuối',
       headerMessageId:
         'project.materials.safetyInspection.queue.lastInspection',
       size: 170,
@@ -41,7 +41,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'nextDue',
-      header: 'Hạn kiểm tra kế tiếp',
+      header: 'Hạn kiểm định kế tiếp',
       headerMessageId: 'project.materials.safetyInspection.queue.nextDue',
       size: 190,
     },

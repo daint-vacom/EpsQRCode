@@ -17,7 +17,7 @@ export const safetyInspectionGroupResultSchema = z.object({
 });
 
 export const safetyInspectionDraftFormSchema = z.object({
-  inspectedAt: z.string().min(1, 'Vui lòng chọn thời gian kiểm tra.'),
+  inspectedAt: z.string().min(1, 'Vui lòng chọn thời gian kiểm định.'),
   inspectorName: z.string().trim().min(1, 'Vui lòng nhập người thực hiện.'),
   checklistResult: z.array(safetyInspectionGroupResultSchema).min(1),
   overallNote: z.string(),
@@ -30,7 +30,7 @@ export const safetyInspectionFormSchema =
       context.addIssue({
         code: 'custom',
         path: ['overallResult'],
-        message: 'Vui lòng chọn kết quả kiểm tra.',
+        message: 'Vui lòng chọn kết quả kiểm định.',
       });
     }
     values.checklistResult.forEach((group, groupIndex) => {
@@ -45,7 +45,7 @@ export const safetyInspectionFormSchema =
               criterionIndex,
               'passed',
             ],
-            message: 'Vui lòng đánh giá nội dung kiểm tra này.',
+            message: 'Vui lòng đánh giá nội dung kiểm định này.',
           });
         }
       });

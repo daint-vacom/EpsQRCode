@@ -9,6 +9,7 @@ import { handoverMessagesVi } from '@/project/handover/messages';
 import { materialLabelMessagesVi } from '@/project/material-labels/messages';
 import { materialMessagesVi } from '@/project/materials/messages';
 import { receiptMessagesVi } from '@/project/receipts/messages';
+import { reportMessagesVi } from '@/project/reports/messages';
 import { warehouseStockMessagesVi } from '@/project/warehouse-stock/messages';
 import { warehouseMessagesVi } from '@/project/warehouses/messages';
 
@@ -46,6 +47,7 @@ export const vi: Record<string, string> = {
   ...dashboardMessagesVi,
   ...receiptMessagesVi,
   ...handoverMessagesVi,
+  ...reportMessagesVi,
   'project.navigation.groups.materialManagement': 'Quản lý vật tư',
   'project.navigation.groups.slips': 'Quản lý phiếu',
   'project.navigation.groups.reports': 'Báo cáo',
@@ -55,9 +57,9 @@ export const vi: Record<string, string> = {
   'project.navigation.allMaterials': 'Tất cả vật tư',
   'project.navigation.warehouseStock': 'Vật tư kho',
   'project.navigation.qrTracking': 'Theo dõi mã QR',
-  'project.navigation.materialsRequiringInspection': 'Vật tư cần kiểm tra',
-  'project.navigation.safetyInspections': 'Phiếu kiểm tra an toàn',
-  'project.navigation.safetyChecklistTemplates': 'Mẫu bảng kiểm an toàn',
+  'project.navigation.materialsRequiringInspection': 'Vật tư cần kiểm định',
+  'project.navigation.safetyInspections': 'Phiếu kiểm định an toàn',
+  'project.navigation.safetyChecklistTemplates': 'Mẫu bảng kiểm định an toàn',
   'project.navigation.comingSoon': 'Sắp có',
   'project.navigation.reports': 'Báo cáo',
   'project.navigation.handovers': 'Phiếu bàn giao',
@@ -72,10 +74,6 @@ export const vi: Record<string, string> = {
   'project.navigation.files': 'Tệp lưu trữ',
   'project.navigation.rolePermissions': 'Phân quyền',
   'project.navigation.settings': 'Cài đặt',
-  'reports.page.title': 'Báo cáo',
-  'reports.mock.heading': 'Trang báo cáo mẫu',
-  'reports.mock.description':
-    'Nội dung và số liệu báo cáo sẽ được bổ sung sau.',
   'common.actions.create': 'Thêm mới',
   'common.actions.save': 'Lưu',
   'common.actions.cancel': 'Hủy',
@@ -106,9 +104,9 @@ export const vi: Record<string, string> = {
   'project.management.filters.result': 'Theo kết quả',
   'project.management.filters.type': 'Theo loại phiếu',
   'project.management.filters.warehouse': 'Theo kho',
-  'project.management.filters.inspection': 'Theo yêu cầu kiểm tra',
-  'project.management.filters.inspectionRequired': 'Có yêu cầu kiểm tra',
-  'project.management.filters.inspectionNotRequired': 'Không yêu cầu kiểm tra',
+  'project.management.filters.inspection': 'Theo yêu cầu kiểm định',
+  'project.management.filters.inspectionRequired': 'Có yêu cầu kiểm định',
+  'project.management.filters.inspectionNotRequired': 'Không yêu cầu kiểm định',
   'project.management.filters.defaultTemplate': 'Theo mẫu mặc định',
   'project.management.filters.default': 'Mặc định',
   'project.management.filters.notDefault': 'Không mặc định',
@@ -168,7 +166,7 @@ export const vi: Record<string, string> = {
   'materialGroups.tree.hideFilter': 'Ẩn cây nhóm vật tư',
   'materialGroups.tabs.general': 'Thông tin nhóm',
   'materialGroups.tabs.technical': 'Thông số kỹ thuật',
-  'materialGroups.tabs.inspection': 'Kiểm tra an toàn',
+  'materialGroups.tabs.inspection': 'Kiểm định an toàn',
   'materialGroups.specifications.tableTitle': 'Thông số kỹ thuật nhóm vật tư',
   'materialModels.filters.searchPlaceholder': 'Tìm mã hoặc tên mẫu',
   'materialModels.select.placeholder': 'Chọn mẫu vật tư',
@@ -210,17 +208,17 @@ export const vi: Record<string, string> = {
   'materialModels.gallery.coverRequired': 'Vui lòng chọn một ảnh đại diện.',
   'materialModels.fields.description': 'Mô tả',
   'materialModels.fields.externalCodes': 'Mã vật tư liên kết',
-  'materialModels.fields.requiresInspection': 'Kiểm tra định kỳ',
+  'materialModels.fields.requiresInspection': 'Kiểm định định kỳ',
   'materialModels.fields.inspectionInterval': 'Thời hạn',
-  'materialModels.fields.inspectionIntervalUnit': 'Đơn vị thời hạn kiểm tra',
+  'materialModels.fields.inspectionIntervalUnit': 'Đơn vị thời hạn kiểm định',
   'materialModels.inspectionIntervalUnits.day': 'Ngày',
   'materialModels.inspectionIntervalUnits.month': 'Tháng',
-  'materialModels.fields.skipInitialInspection': 'Bỏ qua kiểm tra lần đầu',
+  'materialModels.fields.skipInitialInspection': 'Bỏ qua kiểm định lần đầu',
   'materialModels.fields.useGroupSafetyInspectionChecklist':
-    'Dùng bảng kiểm tra của nhóm',
+    'Dùng bảng kiểm định của nhóm',
   'materialModels.tabs.general': 'Thông tin chung',
   'materialModels.tabs.technical': 'Thông số kỹ thuật',
-  'materialModels.tabs.inspection': 'Kiểm tra an toàn',
+  'materialModels.tabs.inspection': 'Kiểm định an toàn',
   'materialModels.specifications.empty': 'Chưa có thông số kỹ thuật.',
   'materialModels.specifications.name': 'Tên thông số',
   'materialModels.specifications.chooseFromCatalog':
