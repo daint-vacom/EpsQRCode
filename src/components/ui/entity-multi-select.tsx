@@ -19,6 +19,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { TruncatedTextTooltip } from '@/components/ui/truncated-text-tooltip';
 
 export type EntityMultiSelectSize = 'md' | 'lg';
 
@@ -59,19 +60,25 @@ function EntityOptionContent({
     >
       <span className="shrink-0">{option.avatar}</span>
       <span className="min-w-0 flex-1">
-        <span
+        <TruncatedTextTooltip
           className={
             size === 'lg'
               ? 'block truncate text-sm font-medium text-foreground'
               : 'block truncate text-[0.8125rem] font-medium leading-5 text-foreground'
           }
+          fallbackText={option.searchText}
+          enabled={!option.tooltip}
         >
           {option.title}
-        </span>
+        </TruncatedTextTooltip>
         {size === 'lg' && option.description ? (
-          <span className="block truncate text-xs leading-4 text-muted-foreground">
+          <TruncatedTextTooltip
+            className="block truncate text-xs leading-4 text-muted-foreground"
+            fallbackText={option.searchText}
+            enabled={!option.tooltip}
+          >
             {option.description}
-          </span>
+          </TruncatedTextTooltip>
         ) : null}
       </span>
     </span>

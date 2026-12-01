@@ -20,6 +20,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import type { SelectOption } from '@/components/ui/select-option';
+import { TruncatedTextTooltip } from '@/components/ui/truncated-text-tooltip';
 
 export type { SelectOption } from '@/components/ui/select-option';
 export type SearchSelectOption<T = unknown> = SelectOption<T>;
@@ -208,7 +209,7 @@ export function SelectSearch<T = unknown>({
   });
 
   const triggerContentNode = (
-    <span
+    <TruncatedTextTooltip
       className={cn(
         'min-w-0 truncate text-start',
         triggerContentClassName,
@@ -216,9 +217,12 @@ export function SelectSearch<T = unknown>({
           ? 'text-muted-foreground'
           : undefined,
       )}
+      fallbackText={
+        selectedOption ? getSearchSelectOptionText(selectedOption) : placeholder
+      }
     >
       {content}
-    </span>
+    </TruncatedTextTooltip>
   );
 
   return (
@@ -327,16 +331,17 @@ export function SelectSearch<T = unknown>({
                           option.disabled && 'text-disabled-foreground',
                         )}
                       >
-                        <span
+                        <TruncatedTextTooltip
                           className={cn(
                             'min-w-0 flex-1 truncate',
                             optionContentClassName,
                           )}
+                          fallbackText={getSearchSelectOptionText(option)}
                         >
                           {renderOption
                             ? renderOption(option, isSelected)
                             : option.label}
-                        </span>
+                        </TruncatedTextTooltip>
                         <Check
                           className={cn(
                             'size-4 text-foreground',

@@ -127,6 +127,7 @@ thô cho các menu cần tự compose layout.
 
 ### Nội dung option và giá trị đã chọn
 
+- Mọi option bị cắt nội dung phải có tooltip hiển thị đầy đủ nội dung. `OptionSelect` và các danh sách option của `MultiSelect` tự đo trạng thái tràn để chỉ gắn thuộc tính `title` (tooltip nguyên bản của trình duyệt) khi chữ thực sự bị cắt; với component chọn chuyên biệt, giữ tooltip nhận diện hiện có hoặc dùng chung hành vi này thay vì tự thêm style tooltip theo từng màn.
 - `renderOption` có thể hiển thị thông tin nhận diện bổ sung như mã để người dùng phân biệt các lựa chọn; chỉ thêm mô tả khi domain yêu cầu rõ.
 - `triggerContent` mặc định chỉ hiển thị tên chính; nếu domain cần metadata phụ thì chỉ hiển thị đúng trường được yêu cầu, không tự ghép mô tả hoặc trường khác. Có thể kèm ảnh đại diện khi kích thước cho phép, theo mẫu `CustomerSelect`.
 - Với select có ảnh, ẩn ảnh ở `size="sm"`. Ở `size="md"`, giới hạn ảnh trong chiều cao control (thường `size-7`); không để ảnh làm trigger tràn hoặc cao hơn select bên cạnh.

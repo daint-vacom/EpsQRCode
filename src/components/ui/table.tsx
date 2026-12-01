@@ -20,6 +20,7 @@ function Table({
         data-slot="table"
         className={cn(
           'w-full caption-bottom text-foreground text-sm',
+          'text-left rtl:text-right',
           className,
         )}
         {...props}
@@ -112,7 +113,7 @@ function TableRowHeader({
     <th
       data-slot="table-row-header"
       className={cn(
-        'p-4 align-middle [&:has([role=checkbox])]:pe-0',
+        'p-4 text-left rtl:text-right align-middle [&:has([role=checkbox])]:pe-0',
         className,
       )}
       {...props}
@@ -128,7 +129,7 @@ function TableCell({
     <td
       data-slot="table-cell"
       className={cn(
-        'p-4 align-middle [&:has([role=checkbox])]:pe-0',
+        'p-4 text-left rtl:text-right align-middle [&:has([role=checkbox])]:pe-0',
         className,
       )}
       {...props}

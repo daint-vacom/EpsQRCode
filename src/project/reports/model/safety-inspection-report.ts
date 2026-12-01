@@ -16,7 +16,8 @@ export interface SafetyInspectionReportItem {
   unitId: string;
   unitCode: string;
   unitName: string;
-  unitSourceType: 'eps_department' | 'eps_team';
+  unitShortName: string | null;
+  unitSourceType: 'eps_department';
   materialCount: number;
 }
 
@@ -34,7 +35,8 @@ export interface SafetyInspectionReportUnit {
   unitId: string;
   unitCode: string;
   unitName: string;
-  unitSourceType: 'eps_department' | 'eps_team';
+  unitShortName: string | null;
+  unitSourceType: 'eps_department';
 }
 
 export interface SafetyInspectionReportResult {
@@ -49,4 +51,13 @@ export interface SafetyInspectionReportChartPoint {
   modelCode: string;
   modelName: string;
   materialCount: number;
+  colorIndex: number;
+  unitCounts: Record<string, number>;
+}
+
+export interface SafetyInspectionReportChartUnit {
+  unitId: string;
+  unitName: string;
+  unitShortName: string | null;
+  seriesKey: string;
 }

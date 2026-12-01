@@ -24,7 +24,8 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.safetyInspection.table.total': 'Tổng số',
   'reports.safetyInspection.table.empty':
     'Không có thiết bị được kiểm định trong khoảng thời gian này.',
-  'reports.safetyInspection.chart.countLabel': 'Vật tư được kiểm định',
+  'reports.safetyInspection.chart.groupCode': 'Mã nhóm',
+  'reports.safetyInspection.chart.countLabel': 'Số lượng vật tư được kiểm định',
   'reports.safetyInspection.results.total': 'Tổng vật tư được kiểm định',
   'reports.safetyInspection.results.emptyTitle': 'Chưa có số liệu kiểm định',
   'reports.safetyInspection.results.emptyDescription':
@@ -66,7 +67,8 @@ export const reportMessagesEn: Record<string, string> = {
   'reports.safetyInspection.table.total': 'Total',
   'reports.safetyInspection.table.empty':
     'No equipment was inspected during this date range.',
-  'reports.safetyInspection.chart.countLabel': 'Inspected materials',
+  'reports.safetyInspection.chart.groupCode': 'Group code',
+  'reports.safetyInspection.chart.countLabel': 'Inspected material count',
   'reports.safetyInspection.results.total': 'Total inspected materials',
   'reports.safetyInspection.results.emptyTitle': 'No inspection data',
   'reports.safetyInspection.results.emptyDescription':

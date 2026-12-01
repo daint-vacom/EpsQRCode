@@ -8,7 +8,7 @@ import { getMaterialGroupDescendantIds } from '@/project/material-groups/model/m
 import { useMaterialModelsQuery } from '@/project/material-models/hooks/use-material-models';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { MaterialModelSelectionDialog } from '@/project/receipts/components/material-model-selection-dialog';
-import { X } from 'lucide-react';
+import { Folder, X } from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
@@ -16,7 +16,14 @@ import { getApiErrorMessage } from '@/lib/errors';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardHeading,
+  CardTitle,
+} from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { DatePickerInput } from '@/components/ui/inputs/date-picker-input';
@@ -41,11 +48,17 @@ import {
   TableRow,
   TableRowHeader,
 } from '@/components/ui/table';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { MaterialIdentity } from '@/components/material-identity';
 import { SafetyInspectionReportGroupChart } from '../charts/safety-inspection-group.chart.generated';
 import { useSafetyInspectionReportQuery } from '../hooks/use-safety-inspection-report';
 import type {
   SafetyInspectionReportChartPoint,
+  SafetyInspectionReportChartUnit,
   SafetyInspectionReportFilters,
   SafetyInspectionReportItem,
   SafetyInspectionReportModel,
@@ -70,12 +83,6 @@ function getCurrentVietnameseYear() {
 
 function getYearRange(year: number) {
   return { startDate: `${year}-01-01`, endDate: `${year}-12-31` };
-}
-
-function getReportChartGridSpanClass(pointCount: number) {
-  if (pointCount > 12) return 'min-w-0 lg:col-span-3';
-  if (pointCount > 6) return 'min-w-0 lg:col-span-2';
-  return 'min-w-0';
 }
 
 export function SafetyInspectionReportPage() {
@@ -138,6 +145,17 @@ export function SafetyInspectionReportPage() {
   const units = reportQuery.data?.units ?? EMPTY_REPORT_UNITS;
   const models = reportQuery.data?.models ?? EMPTY_REPORT_MODELS;
   const hasData = models.length > 0;
+  const visibleUnits = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const item of items) {
+      totals.set(
+        item.unitId,
+        (totals.get(item.unitId) ?? 0) + item.materialCount,
+      );
+    }
+
+    return units.filter((unit) => (totals.get(unit.unitId) ?? 0) > 0);
+  }, [items, units]);
   const modelCatalogById = useMemo(
     () => new Map((modelsQuery.data ?? []).map((model) => [model.id, model])),
     [modelsQuery.data],
@@ -155,6 +173,13 @@ export function SafetyInspectionReportPage() {
     }
     return counts;
   }, [items]);
+  const modelColorIndexById = useMemo(() => {
+    const sortedModels = [...models].sort((left, right) =>
+      left.modelCode.localeCompare(right.modelCode, 'vi'),
+    );
+
+    return new Map(sortedModels.map((model, index) => [model.modelId, index]));
+  }, [models]);
   const chartGroups = useMemo(() => {
     const modelCounts = new Map<string, number>();
     for (const [modelId, unitCounts] of countsByModel) {
@@ -165,10 +190,11 @@ export function SafetyInspectionReportPage() {
     }
     const grouped = new Map<
       string,
-      { name: string; points: SafetyInspectionReportChartPoint[] }
+      { code: string; name: string; points: SafetyInspectionReportChartPoint[] }
     >();
     for (const item of models) {
       const group = grouped.get(item.groupId) ?? {
+        code: item.groupCode,
         name: item.groupName,
         points: [],
       };
@@ -177,11 +203,43 @@ export function SafetyInspectionReportPage() {
         modelCode: item.modelCode,
         modelName: `${item.modelCode} · ${item.modelName}`,
         materialCount: modelCounts.get(item.modelId) ?? 0,
+        colorIndex: modelColorIndexById.get(item.modelId) ?? 0,
+        unitCounts: {},
       });
       grouped.set(item.groupId, group);
     }
-    return [...grouped.entries()].map(([id, group]) => ({ id, ...group }));
-  }, [countsByModel, models]);
+    return [...grouped.entries()].map(([id, group]) => {
+      const chartUnits: SafetyInspectionReportChartUnit[] = units
+        .filter((unit) =>
+          group.points.some(
+            (point) =>
+              (countsByModel.get(point.modelId)?.get(unit.unitId) ?? 0) > 0,
+          ),
+        )
+        .map((unit, index) => ({
+          unitId: unit.unitId,
+          unitName: unit.unitName,
+          unitShortName: unit.unitShortName,
+          seriesKey: `unit_${index}`,
+        }));
+
+      return {
+        id,
+        code: group.code,
+        name: group.name,
+        units: chartUnits,
+        points: group.points.map((point) => ({
+          ...point,
+          unitCounts: Object.fromEntries(
+            chartUnits.map((unit) => [
+              unit.seriesKey,
+              countsByModel.get(point.modelId)?.get(unit.unitId) ?? 0,
+            ]),
+          ),
+        })),
+      };
+    });
+  }, [countsByModel, modelColorIndexById, models, units]);
   const years = useMemo(
     () =>
       Array.from(
@@ -536,7 +594,7 @@ export function SafetyInspectionReportPage() {
                         <TableRow hoverable={false}>
                           <TableHead
                             scope="col"
-                            className="sticky top-0 z-20 min-w-48"
+                            className="sticky top-0 z-20 w-40 min-w-40 max-w-40"
                           >
                             {intl.formatMessage({
                               id: 'reports.safetyInspection.table.group',
@@ -559,16 +617,23 @@ export function SafetyInspectionReportPage() {
                             })}
                           </TableHead>
                           {hasData
-                            ? units.map((unit) => (
+                            ? visibleUnits.map((unit) => (
                                 <TableHead
                                   key={unit.unitId}
                                   scope="col"
                                   className="sticky top-0 z-10 min-w-32 text-end"
-                                  title={unit.unitName}
                                 >
-                                  <span className="block truncate">
-                                    {unit.unitCode || unit.unitName}
-                                  </span>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <span className="block cursor-help truncate">
+                                        {unit.unitShortName?.trim() ||
+                                          unit.unitName}
+                                      </span>
+                                    </TooltipTrigger>
+                                    <TooltipContent className="max-w-lg whitespace-normal break-words">
+                                      {unit.unitName}
+                                    </TooltipContent>
+                                  </Tooltip>
                                 </TableHead>
                               ))
                             : null}
@@ -598,7 +663,7 @@ export function SafetyInspectionReportPage() {
                               <TableRow key={model.modelId}>
                                 <TableRowHeader
                                   scope="row"
-                                  className="min-w-48 font-medium"
+                                  className="w-40 min-w-40 max-w-40 font-medium"
                                 >
                                   <MaterialGroupIdentity
                                     name={model.groupName}
@@ -617,9 +682,10 @@ export function SafetyInspectionReportPage() {
                                 <TableCell className="min-w-28 text-end font-semibold tabular-nums">
                                   {intl.formatNumber(rowTotal)}
                                 </TableCell>
-                                {units.map((unit) => (
+                                {visibleUnits.map((unit) => (
                                   <TableCell
                                     key={unit.unitId}
+                                    title={unit.unitName}
                                     className="min-w-32 text-end tabular-nums"
                                   >
                                     {intl.formatNumber(
@@ -649,7 +715,7 @@ export function SafetyInspectionReportPage() {
                                 reportQuery.data?.totalMaterials ?? 0,
                               )}
                             </TableCell>
-                            {units.map((unit) => {
+                            {visibleUnits.map((unit) => {
                               const total = items.reduce(
                                 (sum, item) =>
                                   item.unitId === unit.unitId
@@ -660,6 +726,7 @@ export function SafetyInspectionReportPage() {
                               return (
                                 <TableCell
                                   key={unit.unitId}
+                                  title={unit.unitName}
                                   className="text-end font-semibold tabular-nums"
                                 >
                                   {intl.formatNumber(total)}
@@ -679,20 +746,29 @@ export function SafetyInspectionReportPage() {
               !reportQuery.isError &&
               models.length > 0 ? (
                 <section className="min-w-0">
-                  <div className="grid min-w-0 gap-4 lg:grid-cols-3">
+                  <div className="grid min-w-0 grid-cols-1 gap-4">
                     {chartGroups.map((group) => (
-                      <Card
-                        key={group.id}
-                        className={getReportChartGridSpanClass(
-                          group.points.length,
-                        )}
-                      >
+                      <Card key={group.id} className="min-w-0">
                         <CardHeader className="pb-2">
-                          <CardTitle>{group.name}</CardTitle>
+                          <div className="flex w-full min-w-0 items-center gap-3">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                              <Folder aria-hidden="true" className="size-5" />
+                            </span>
+                            <CardHeading className="min-w-0 space-y-1">
+                              <CardTitle>{group.name}</CardTitle>
+                              <CardDescription>
+                                {intl.formatMessage({
+                                  id: 'reports.safetyInspection.chart.groupCode',
+                                })}
+                                : {group.code}
+                              </CardDescription>
+                            </CardHeading>
+                          </div>
                         </CardHeader>
                         <CardContent className="min-w-0">
                           <SafetyInspectionReportGroupChart
                             data={group.points}
+                            units={group.units}
                             countLabel={intl.formatMessage({
                               id: 'reports.safetyInspection.chart.countLabel',
                             })}

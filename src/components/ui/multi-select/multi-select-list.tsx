@@ -9,6 +9,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import { TruncatedTextTooltip } from '@/components/ui/truncated-text-tooltip';
 import type { MultiSelectOption, MultiSelectTreeOption } from './multi-select';
 
 interface GroupedOptions<T> {
@@ -170,9 +171,12 @@ export function MultiSelectList<T>({
                     tabIndex={-1}
                     className="pointer-events-none size-4"
                   />
-                  <span className="min-w-0 flex-1 truncate">
+                  <TruncatedTextTooltip
+                    className="min-w-0 flex-1 truncate"
+                    fallbackText={nodeToString(option.label) || option.value}
+                  >
                     {option.label}
-                  </span>
+                  </TruncatedTextTooltip>
                   {option.count !== undefined ? (
                     <span className="ms-auto shrink-0 tabular-nums text-muted-foreground">
                       {option.count}
@@ -265,9 +269,12 @@ export function NestedMultiSelectList<T>({
                 tabIndex={-1}
                 className="pointer-events-none size-4"
               />
-              <span className="min-w-0 flex-1 truncate font-medium">
+              <TruncatedTextTooltip
+                className="min-w-0 flex-1 truncate font-medium"
+                fallbackText={nodeToString(option.label) || optionLabel}
+              >
                 {option.label}
-              </span>
+              </TruncatedTextTooltip>
             </div>
           </CommandItem>
           {option.options.map((child, index) =>
@@ -301,7 +308,12 @@ export function NestedMultiSelectList<T>({
             tabIndex={-1}
             className="pointer-events-none size-4"
           />
-          <span className="min-w-0 flex-1 truncate">{option.label}</span>
+          <TruncatedTextTooltip
+            className="min-w-0 flex-1 truncate"
+            fallbackText={nodeToString(option.label) || optionLabel}
+          >
+            {option.label}
+          </TruncatedTextTooltip>
           {option.count !== undefined ? (
             <span className="ms-auto shrink-0 tabular-nums text-muted-foreground">
               {option.count}
