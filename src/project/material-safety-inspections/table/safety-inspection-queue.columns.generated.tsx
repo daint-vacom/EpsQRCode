@@ -10,7 +10,10 @@ import { MaterialQrCode } from '@/project/materials/components/material-qr-code'
 import type { ColumnDef } from '@tanstack/react-table';
 import { useIntl } from 'react-intl';
 import { formatDate } from '@/lib/date';
-import { createColumnHelpers } from '@/components/ui/data-grid-columns';
+import {
+  createColumnHelpers,
+  getDataGridActionsColumnSize,
+} from '@/components/ui/data-grid-columns';
 import { MaterialIdentity } from '@/components/material-identity';
 import {
   SafetyInspectionDueDate,
@@ -102,11 +105,9 @@ export function useMaterialSafetyInspectionQueueColumns(
       }),
       col.custom({
         id: 'startInspection',
-        header: intl.formatMessage({
-          id: 'project.materials.safetyInspection.queue.action',
-        }),
+        header: ' ',
         cellClassName: 'text-right',
-        size: 210,
+        size: getDataGridActionsColumnSize(1),
         enableSorting: false,
         cell: (row) => (
           <SafetyInspectionRowAction

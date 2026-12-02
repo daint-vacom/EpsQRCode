@@ -124,9 +124,10 @@ export function SafetyInspectionRowAction({
       <DataGridActionButton
         action="primary"
         type="button"
-        mode="link"
+        mode="icon"
         size="sm"
         disabled
+        aria-label={label}
         title={intl.formatMessage({
           id: hasChecklist
             ? 'project.materials.safetyInspection.queue.noManage'
@@ -134,7 +135,6 @@ export function SafetyInspectionRowAction({
         })}
       >
         <ClipboardPenLine />
-        {label}
       </DataGridActionButton>
     );
   }
@@ -147,7 +147,14 @@ export function SafetyInspectionRowAction({
         id: materialId,
       });
   return (
-    <DataGridActionButton action="primary" asChild mode="link" size="sm">
+    <DataGridActionButton
+      action="primary"
+      asChild
+      mode="icon"
+      size="sm"
+      tooltip={label}
+      aria-label={label}
+    >
       <Link
         to={
           inProgress
@@ -159,7 +166,6 @@ export function SafetyInspectionRowAction({
         }}
       >
         {inProgress ? <ClipboardCheck /> : <ClipboardPenLine />}
-        {label}
       </Link>
     </DataGridActionButton>
   );

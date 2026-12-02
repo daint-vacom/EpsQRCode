@@ -17,16 +17,9 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import {
-  ChevronUp,
-  ClipboardList,
-  GripVertical,
-  Plus,
-  Trash2,
-} from 'lucide-react';
-import { useIntl } from 'react-intl';
+import { ChevronUp, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { cn } from '@/lib/utils';
-import { useUser } from '@/providers/user-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -48,9 +41,6 @@ import type {
   SafetyInspectionChecklistGroup,
   SafetyInspectionCriterion,
 } from '../model/safety-inspection-checklist';
-import type { SafetyInspectionChecklistTemplate } from '../model/safety-inspection-checklist-template';
-import { SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS } from '../model/safety-inspection-checklist-template';
-import { SafetyInspectionChecklistTemplatePicker } from './safety-inspection-checklist-template-picker';
 
 const groupDndId = (groupId: string) => `group:${groupId}`;
 const criterionDndId = (groupId: string, criterionId: string) =>
@@ -75,7 +65,6 @@ interface SafetyInspectionChecklistEditorProps {
   onChange: (groups: SafetyInspectionChecklistGroup[]) => void;
   fillHeight?: boolean;
   showCount?: boolean;
-  allowTemplateSelection?: boolean;
 }
 
 function SortableCriterionRow({
@@ -421,13 +410,8 @@ export function SafetyInspectionChecklistEditor({
   onChange,
   fillHeight = false,
   showCount = true,
-  allowTemplateSelection = true,
 }: SafetyInspectionChecklistEditorProps) {
   const intl = useIntl();
-  const { hasPermission } = useUser();
-  const canViewTemplates =
-    SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS.some(hasPermission);
-  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -441,19 +425,6 @@ export function SafetyInspectionChecklistEditor({
     (count, group) => count + group.criteria.length,
     0,
   );
-  const applyTemplate = (template: SafetyInspectionChecklistTemplate) => {
-    onChange(
-      template.checklist.map((group) => ({
-        ...group,
-        id: crypto.randomUUID(),
-        criteria: group.criteria.map((criterion) => ({
-          ...criterion,
-          id: crypto.randomUUID(),
-        })),
-      })),
-    );
-  };
-
   const updateGroup = (
     groupId: string,
     update: (
@@ -545,48 +516,21 @@ export function SafetyInspectionChecklistEditor({
         fillHeight && 'h-full min-h-0',
       )}
     >
-      {showCount || (allowTemplateSelection && canViewTemplates) ? (
+      {showCount ? (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-          {showCount ? (
-            <span className="text-sm text-foreground">
-              {intl.formatMessage(
-                { id: 'project.materials.safetyInspection.checklist.count' },
-                { groups: groups.length, criteria: criteriaCount },
-              )}
-            </span>
-          ) : null}
-          {allowTemplateSelection && canViewTemplates ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  mode="icon"
-                  size="icon"
-                  aria-label={intl.formatMessage({
-                    id: 'project.materials.safetyChecklistTemplates.select.label',
-                  })}
-                  onClick={() => setTemplatePickerOpen(true)}
-                >
-                  <ClipboardList />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                {intl.formatMessage({
-                  id: 'project.materials.safetyChecklistTemplates.select.label',
-                })}
-              </TooltipContent>
-            </Tooltip>
-          ) : null}
+          <span className="text-sm text-foreground">
+            <FormattedMessage
+              id="project.materials.safetyInspection.checklist.count"
+              values={{
+                strong: (chunks) => (
+                  <strong className="font-semibold">{chunks}</strong>
+                ),
+                groups: groups.length,
+                criteria: criteriaCount,
+              }}
+            />
+          </span>
         </div>
-      ) : null}
-
-      {allowTemplateSelection && canViewTemplates ? (
-        <SafetyInspectionChecklistTemplatePicker
-          open={templatePickerOpen}
-          onOpenChange={setTemplatePickerOpen}
-          onSelect={applyTemplate}
-        />
       ) : null}
 
       <ScrollArea

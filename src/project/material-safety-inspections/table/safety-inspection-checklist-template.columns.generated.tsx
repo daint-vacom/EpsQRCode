@@ -13,10 +13,12 @@ import {
   DataGridActionButton,
   getDataGridActionsColumnSize,
 } from '@/components/ui/data-grid-columns';
+import { SafetyInspectionChecklistTemplateContentsCell } from '../components/safety-inspection-checklist-template-cells';
 import {
-  SafetyInspectionChecklistTemplateContentsCell,
-  SafetyInspectionChecklistTemplateDescriptionCell,
-} from '../components/safety-inspection-checklist-template-cells';
+  SafetyInspectionTemplateIntervalCell,
+  SafetyInspectionTemplateNameCell,
+  SafetyInspectionTypeNameCell,
+} from '../components/safety-inspection-template-cells';
 import type { SafetyInspectionChecklistTemplateRow } from '../model/safety-inspection-checklist-template';
 
 export const SAFETY_INSPECTION_CHECKLIST_TEMPLATE_ROW_COLUMN_PINNING: ColumnPinningState =
@@ -39,19 +41,47 @@ export function useSafetyInspectionChecklistTemplateRowColumns(
     const col = createColumnHelpers<SafetyInspectionChecklistTemplateRow>();
 
     return [
-      col.text({
+      col.custom({
+        id: 'inspectionType',
+        header: intl.formatMessage({
+          id: 'project.materials.safetyInspectionTemplates.fields.type',
+        }),
+        cell: (row) => (
+          <SafetyInspectionTypeNameCell
+            name={row.inspectionTypeName}
+            archivedAt={row.inspectionTypeArchivedAt}
+          />
+        ),
+        size: 220,
+        enableSorting: false,
+      }),
+      col.custom({
         id: 'name',
         header: intl.formatMessage({
-          id: 'project.materials.safetyChecklistTemplates.fields.name',
+          id: 'project.materials.safetyInspectionTemplates.fields.name',
         }),
-        get: (row) => row.name,
-        size: 300,
+        size: 280,
         enableSorting: false,
+        cell: (row) => <SafetyInspectionTemplateNameCell name={row.name} />,
+      }),
+      col.custom({
+        id: 'interval',
+        header: intl.formatMessage({
+          id: 'project.materials.safetyInspectionTemplates.fields.interval',
+        }),
+        size: 150,
+        enableSorting: false,
+        cell: (row) => (
+          <SafetyInspectionTemplateIntervalCell
+            value={row.intervalValue}
+            unit={row.intervalUnit}
+          />
+        ),
       }),
       col.custom({
         id: 'contents',
         header: intl.formatMessage({
-          id: 'project.materials.safetyChecklistTemplates.fields.contents',
+          id: 'project.materials.safetyInspectionTemplates.fields.contents',
         }),
         size: 180,
         enableSorting: false,
@@ -59,20 +89,6 @@ export function useSafetyInspectionChecklistTemplateRowColumns(
           <SafetyInspectionChecklistTemplateContentsCell
             groupCount={row.groupCount}
             criterionCount={row.criterionCount}
-          />
-        ),
-      }),
-      col.custom({
-        id: 'description',
-        header: intl.formatMessage({
-          id: 'project.materials.safetyChecklistTemplates.fields.description',
-        }),
-        size: 360,
-        enableSorting: false,
-        // Optional descriptions stay blank when absent; do not render a dash placeholder.
-        cell: (row) => (
-          <SafetyInspectionChecklistTemplateDescriptionCell
-            description={row.description}
           />
         ),
       }),

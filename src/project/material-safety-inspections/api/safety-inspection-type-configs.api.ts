@@ -1,8 +1,6 @@
 import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
 import type {
   SafetyInspectionConfigScope,
-  SafetyInspectionIntervalUnit,
-  SafetyInspectionSchedulePreview,
   SafetyInspectionTypeConfigView,
   SaveSafetyInspectionTypeConfigInput,
 } from '../model/safety-inspection-type-config';
@@ -31,43 +29,21 @@ export async function saveSafetyInspectionTypeConfig(
 ): Promise<string> {
   assertSupabaseConfigured();
   return request(
-    supabaseApi.post('/rpc/save_material_safety_inspection_type_config', {
-      p_scope_kind: input.scopeKind,
-      p_scope_id: input.scopeId,
-      p_type_id: input.typeId,
-      p_name: input.name,
-      p_checklist: input.checklist,
-      p_checklist_mode: input.checklistMode,
-      p_interval_value: input.intervalValue,
-      p_interval_unit: input.intervalUnit,
-      p_enabled: input.enabled,
-      p_starts_on: input.startsOn,
-      p_recalculate: input.recalculate,
-      p_expected_preview_token: input.expectedPreviewToken,
-    }),
-  );
-}
-
-export async function previewSafetyInspectionTypeSchedule(
-  scopeKind: SafetyInspectionConfigScope,
-  scopeId: string,
-  typeId: string,
-  intervalValue: number,
-  intervalUnit: SafetyInspectionIntervalUnit,
-  signal?: AbortSignal,
-): Promise<SafetyInspectionSchedulePreview> {
-  assertSupabaseConfigured();
-  return request(
     supabaseApi.post(
-      '/rpc/preview_material_safety_inspection_due_dates',
+      '/rpc/save_material_safety_inspection_type_config_with_catalog',
       {
-        p_scope_kind: scopeKind,
-        p_scope_id: scopeId,
-        p_type_id: typeId,
-        p_interval_value: intervalValue,
-        p_interval_unit: intervalUnit,
+        p_scope_kind: input.scopeKind,
+        p_scope_id: input.scopeId,
+        p_type_id: input.typeId,
+        p_catalog_type_id: input.catalogTypeId,
+        p_type_name: input.typeName,
+        p_checklist: input.checklist,
+        p_checklist_mode: input.removed ? 'remove' : 'replace',
+        p_interval_value: input.intervalValue,
+        p_interval_unit: input.intervalUnit,
+        p_enabled: input.enabled,
+        p_starts_on: input.startsOn,
       },
-      { signal },
     ),
   );
 }

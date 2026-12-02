@@ -3,6 +3,7 @@ import {
   safetyInspectionChecklistSchema,
   type SafetyInspectionChecklistGroup,
 } from './safety-inspection-checklist';
+import type { SafetyInspectionIntervalUnit } from './safety-inspection-type-config';
 
 export const SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS = [
   'materials:material:view',
@@ -23,8 +24,10 @@ export const SAFETY_INSPECTION_CHECKLIST_TEMPLATE_MANAGE_PERMISSIONS = [
 ] as const;
 
 export const safetyInspectionChecklistTemplateFormSchema = z.object({
-  name: z.string().trim().min(1, 'Vui lòng nhập tên mẫu bảng kiểm.'),
-  description: z.string().trim(),
+  name: z.string().trim().min(1, 'Vui lòng nhập tên mẫu kiểm định.'),
+  inspectionTypeId: z.string().uuid('Vui lòng chọn loại kiểm định.'),
+  intervalValue: z.number().int().min(1, 'Thời hạn phải là số nguyên dương.'),
+  intervalUnit: z.enum(['day', 'month', 'quarter']),
   checklist: safetyInspectionChecklistSchema.min(
     1,
     'Vui lòng thêm ít nhất một nhóm nội dung kiểm định.',
@@ -34,7 +37,11 @@ export const safetyInspectionChecklistTemplateFormSchema = z.object({
 export interface SafetyInspectionChecklistTemplate {
   id: string;
   name: string;
-  description: string | null;
+  inspectionTypeId: string | null;
+  inspectionTypeName: string | null;
+  inspectionTypeArchivedAt: string | null;
+  intervalValue: number | null;
+  intervalUnit: SafetyInspectionIntervalUnit | null;
   checklist: SafetyInspectionChecklistGroup[];
   updatedAt: string;
 }
@@ -42,7 +49,9 @@ export interface SafetyInspectionChecklistTemplate {
 export interface SafetyInspectionChecklistTemplateInput {
   id: string | null;
   name: string;
-  description: string;
+  inspectionTypeId: string;
+  intervalValue: number;
+  intervalUnit: SafetyInspectionIntervalUnit;
   checklist: SafetyInspectionChecklistGroup[];
 }
 

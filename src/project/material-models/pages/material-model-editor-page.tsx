@@ -93,6 +93,7 @@ export function MaterialModelEditorPage() {
   const [inspectionConfigs, setInspectionConfigs] = useState<
     SaveSafetyInspectionTypeConfigInput[]
   >([]);
+  const [inspectionTypeCount, setInspectionTypeCount] = useState(0);
   const specificationCount =
     (groupQuery.data?.specifications.length ?? 0) +
     (form.watch('specifications')?.length ?? 0);
@@ -311,7 +312,7 @@ export function MaterialModelEditorPage() {
                 <SlidersHorizontal className="size-4" aria-hidden="true" />
                 {intl.formatMessage({ id: 'materialModels.tabs.technical' })}
               </TabsTrigger>
-              <TabsTrigger value="inspection">
+              <TabsTrigger value="inspection" count={inspectionTypeCount}>
                 <ClipboardCheck className="size-4" aria-hidden="true" />
                 {intl.formatMessage({ id: 'materialModels.tabs.inspection' })}
               </TabsTrigger>
@@ -412,10 +413,11 @@ export function MaterialModelEditorPage() {
             </TabsContent>
             <TabsContent
               value="inspection"
-              className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain"
+              forceMount
+              className="data-[state=inactive]:hidden flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain"
             >
               <Card className="flex min-h-[32rem] min-w-0 flex-1 flex-col overflow-hidden">
-                <CardContent className="min-h-0 flex-1 p-5">
+                <CardContent className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-5">
                   <SafetyInspectionTypeConfigs
                     scopeKind="model"
                     scopeId={editingModel?.id ?? inspectionScopeId}
@@ -424,6 +426,7 @@ export function MaterialModelEditorPage() {
                     inheritedScopeId={groupId || null}
                     deferSave
                     onDraftsChange={setInspectionConfigs}
+                    onAppliedCountChange={setInspectionTypeCount}
                   />
                 </CardContent>
               </Card>

@@ -3,12 +3,10 @@ import { materialModelKeys } from '@/project/material-models/hooks/use-material-
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   loadSafetyInspectionTypeConfigs,
-  previewSafetyInspectionTypeSchedule,
   saveSafetyInspectionTypeConfig,
 } from '../api/safety-inspection-type-configs.api';
 import type {
   SafetyInspectionConfigScope,
-  SafetyInspectionIntervalUnit,
   SaveSafetyInspectionTypeConfigInput,
 } from '../model/safety-inspection-type-config';
 import { safetyInspectionKeys } from './use-safety-inspections';
@@ -47,43 +45,5 @@ export function useSaveSafetyInspectionTypeConfigMutation() {
         queryClient.invalidateQueries({ queryKey: materialDashboardKeys.all }),
         queryClient.invalidateQueries({ queryKey: materialModelKeys.all }),
       ]),
-  });
-}
-
-export function useSafetyInspectionSchedulePreviewQuery(
-  scopeKind: SafetyInspectionConfigScope,
-  scopeId: string,
-  typeId: string | null,
-  intervalValue: number | null,
-  intervalUnit: SafetyInspectionIntervalUnit | null,
-  enabled: boolean,
-) {
-  return useQuery({
-    queryKey: [
-      ...safetyInspectionTypeConfigKeys.all,
-      'schedule-preview',
-      scopeKind,
-      scopeId,
-      typeId,
-      intervalValue,
-      intervalUnit,
-    ] as const,
-    queryFn: ({ signal }) => {
-      if (!typeId || intervalValue == null || !intervalUnit) {
-        throw new Error('Schedule preview parameters are incomplete');
-      }
-      return previewSafetyInspectionTypeSchedule(
-        scopeKind,
-        scopeId,
-        typeId,
-        intervalValue,
-        intervalUnit,
-        signal,
-      );
-    },
-    enabled: Boolean(
-      enabled && scopeId && typeId && intervalValue && intervalUnit,
-    ),
-    retry: 0,
   });
 }

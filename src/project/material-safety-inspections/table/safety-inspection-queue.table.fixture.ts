@@ -55,9 +55,9 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'startInspection',
-      header: 'Thao tác',
-      headerMessageId: 'project.materials.safetyInspection.queue.action',
-      size: 210,
+      // The custom-column spec requires a non-empty header; whitespace keeps this header visually blank.
+      header: ' ',
+      size: 48,
       cellClassName: 'text-right',
     },
   ],

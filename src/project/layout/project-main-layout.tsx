@@ -33,7 +33,7 @@ const OPERATION_MENU_ACCESS: Record<
     permission: MATERIAL_PERMISSION_CODES.view,
     messageId: 'project.navigation.materialLabelTemplates',
   },
-  [ROUTES.PROJECT.SAFETY_INSPECTION_CHECKLIST_TEMPLATES]: {
+  [ROUTES.PROJECT.SAFETY_INSPECTION_CATALOG]: {
     permission: MATERIAL_PERMISSION_CODES.view,
     messageId: 'project.navigation.safetyChecklistTemplates',
   },
@@ -76,9 +76,7 @@ export function ProjectMainLayout() {
       : group.title,
     items: group.items
       .filter((item) => {
-        if (
-          item.path === ROUTES.PROJECT.SAFETY_INSPECTION_CHECKLIST_TEMPLATES
-        ) {
+        if (item.path === ROUTES.PROJECT.SAFETY_INSPECTION_CATALOG) {
           return SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS.some(
             hasPermission,
           );

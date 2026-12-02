@@ -59,7 +59,7 @@ export const vi: Record<string, string> = {
   'project.navigation.qrTracking': 'Theo dõi mã QR',
   'project.navigation.materialsRequiringInspection': 'Vật tư cần kiểm định',
   'project.navigation.safetyInspections': 'Phiếu kiểm định an toàn',
-  'project.navigation.safetyChecklistTemplates': 'Mẫu bảng kiểm định an toàn',
+  'project.navigation.safetyChecklistTemplates': 'Danh mục kiểm định',
   'project.navigation.comingSoon': 'Sắp có',
   'project.navigation.reports': 'Báo cáo',
   'project.navigation.handovers': 'Phiếu bàn giao',

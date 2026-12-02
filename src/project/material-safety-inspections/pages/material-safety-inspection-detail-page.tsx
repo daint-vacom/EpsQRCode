@@ -1,8 +1,14 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { buildPath, ROUTES } from '@/constants/routes';
 import { useMaterialQuery } from '@/project/materials/hooks/use-materials';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
-import { ArrowDownToLine, Check, Save } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  Check,
+  Save,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -10,9 +16,11 @@ import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
+import { Alert, AlertDescription, AlertIcon } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorState } from '@/components/ui/error-state';
 import { PageLoading } from '@/components/ui/loading';
 import { useDetailEntryLayoutHeader } from '@/components/layouts/detail-entry-layout';
@@ -22,9 +30,15 @@ import {
   SafetyInspectionDraftForm,
 } from '../components/safety-inspection-draft-form';
 import {
+  useDeleteMaterialSafetyInspectionDraftMutation,
+  useMaterialSafetyInspectionTypesQuery,
   useSafetyInspectionQuery,
   useSaveMaterialSafetyInspectionMutation,
 } from '../hooks/use-safety-inspections';
+import type {
+  MaterialSafetyInspectionType,
+  SafetyInspectionGroupResult,
+} from '../model/safety-inspection';
 
 export function MaterialSafetyInspectionDetailPage() {
   const intl = useIntl();
@@ -41,8 +55,14 @@ export function MaterialSafetyInspectionDetailPage() {
     !isPermissionsPending && canView,
   );
   const saveMutation = useSaveMaterialSafetyInspectionMutation();
+  const deleteMutation = useDeleteMaterialSafetyInspectionDraftMutation();
   const material = materialQuery.data;
   const inspection = inspectionQuery.data;
+  const inspectionTypesQuery = useMaterialSafetyInspectionTypesQuery(
+    material?.id ?? id,
+    !isPermissionsPending && canView && inspection?.status === 'in_progress',
+  );
+  const [deleteDraftOpen, setDeleteDraftOpen] = useState(false);
   const materialPath = buildPath(ROUTES.PROJECT.MATERIAL_DETAIL, { id });
   const returnTo =
     typeof location.state === 'object' &&
@@ -71,6 +91,18 @@ export function MaterialSafetyInspectionDetailPage() {
       onBack: () => navigate(returnTo),
       actions: canEditInspection ? (
         <>
+          <Button
+            type="button"
+            variant="destructive"
+            size="md"
+            onClick={() => setDeleteDraftOpen(true)}
+            disabled={deleteMutation.isPending || saveMutation.isPending}
+          >
+            <Trash2 aria-hidden="true" />
+            {intl.formatMessage({
+              id: 'project.materials.safetyInspection.actions.deleteDraft',
+            })}
+          </Button>
           <Button
             type="submit"
             form={SAFETY_INSPECTION_DRAFT_FORM_ID}
@@ -112,6 +144,7 @@ export function MaterialSafetyInspectionDetailPage() {
     }),
     [
       canEditInspection,
+      deleteMutation.isPending,
       intl,
       navigate,
       returnTo,
@@ -124,6 +157,33 @@ export function MaterialSafetyInspectionDetailPage() {
   const isLoading =
     isPermissionsPending ||
     (canView && (materialQuery.isPending || inspectionQuery.isPending));
+  const currentType = inspectionTypesQuery.data?.find(
+    (type) => type.typeId === inspection?.inspectionTypeId,
+  );
+  const hasOutdatedChecklist = Boolean(
+    inspection?.status === 'in_progress' &&
+    inspectionTypesQuery.isSuccess &&
+    (!currentType ||
+      isChecklistSnapshotOutdated(
+        currentType.checklist,
+        inspection.checklistResult,
+      )),
+  );
+
+  const deleteDraft = async () => {
+    if (!inspection) return;
+    try {
+      await deleteMutation.mutateAsync(inspection.id);
+      toast.success(
+        intl.formatMessage({
+          id: 'project.materials.safetyInspection.toasts.draftDeleted',
+        }),
+      );
+      navigate(returnTo);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    }
+  };
 
   return (
     <div className="flex min-w-0 flex-col gap-4 p-4 lg:p-5">
@@ -226,6 +286,26 @@ export function MaterialSafetyInspectionDetailPage() {
             </CardContent>
           </Card>
 
+          {hasOutdatedChecklist ? (
+            <Alert variant="warning" appearance="light" size="sm">
+              <AlertIcon>
+                <TriangleAlert aria-hidden="true" />
+              </AlertIcon>
+              <AlertDescription>
+                <p className="font-semibold">
+                  {intl.formatMessage({
+                    id: 'project.materials.safetyInspection.draft.outdatedTitle',
+                  })}
+                </p>
+                <p>
+                  {intl.formatMessage({
+                    id: 'project.materials.safetyInspection.draft.outdatedDescription',
+                  })}
+                </p>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
           {inspection.status === 'in_progress' && canManage ? (
             <SafetyInspectionDraftForm
               inspection={inspection}
@@ -305,8 +385,47 @@ export function MaterialSafetyInspectionDetailPage() {
           )}
         </div>
       )}
+      <ConfirmDialog
+        open={deleteDraftOpen}
+        onOpenChange={setDeleteDraftOpen}
+        title={intl.formatMessage({
+          id: 'project.materials.safetyInspection.deleteDraft.title',
+        })}
+        description={intl.formatMessage({
+          id: 'project.materials.safetyInspection.deleteDraft.description',
+        })}
+        confirmLabel={intl.formatMessage({ id: 'common.actions.delete' })}
+        confirmVariant="destructive"
+        isConfirming={deleteMutation.isPending}
+        closeOnConfirm={false}
+        onConfirm={() => void deleteDraft()}
+      />
     </div>
   );
+}
+
+function isChecklistSnapshotOutdated(
+  current: MaterialSafetyInspectionType['checklist'],
+  snapshot: SafetyInspectionGroupResult[],
+): boolean {
+  if (current.length !== snapshot.length) return true;
+  return current.some((group, groupIndex) => {
+    const savedGroup = snapshot[groupIndex];
+    if (!savedGroup) return true;
+    return (
+      group.id !== savedGroup.id ||
+      group.name !== savedGroup.name ||
+      group.criteria.length !== savedGroup.criteria.length ||
+      group.criteria.some((criterion, criterionIndex) => {
+        const savedCriterion = savedGroup.criteria[criterionIndex];
+        if (!savedCriterion) return true;
+        return (
+          criterion.id !== savedCriterion.id ||
+          criterion.content !== savedCriterion.content
+        );
+      })
+    );
+  });
 }
 
 function DetailValue({

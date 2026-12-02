@@ -3,11 +3,10 @@ import type { SafetyInspectionChecklistGroup } from './safety-inspection-checkli
 export type SafetyInspectionConfigScope = 'group' | 'model' | 'material';
 export type SafetyInspectionIntervalUnit = 'day' | 'month' | 'quarter';
 
-export interface SafetyInspectionTypeConfigOverride {
-  isOverridden?: boolean;
+export interface SafetyInspectionTypeConfigDirect {
+  catalogTypeId: string | null;
   nameOverride: string | null;
   checklist: SafetyInspectionChecklistGroup[] | null;
-  checklistMode: 'replace' | 'append';
   intervalValue: number | null;
   intervalUnit: SafetyInspectionIntervalUnit | null;
   enabled: boolean | null;
@@ -16,6 +15,7 @@ export interface SafetyInspectionTypeConfigOverride {
 
 export interface SafetyInspectionTypeConfigView {
   typeId: string;
+  catalogTypeId: string;
   typeName: string;
   checklist: SafetyInspectionChecklistGroup[] | null;
   intervalValue: number | null;
@@ -25,37 +25,19 @@ export interface SafetyInspectionTypeConfigView {
   sourceKind: SafetyInspectionConfigScope;
   sourceId: string;
   hasParent: boolean;
-  directConfig: SafetyInspectionTypeConfigOverride | null;
+  directConfig: SafetyInspectionTypeConfigDirect | null;
 }
 
 export interface SaveSafetyInspectionTypeConfigInput {
   scopeKind: SafetyInspectionConfigScope;
   scopeId: string;
   typeId: string;
-  name: string | null;
+  removed?: boolean;
+  catalogTypeId: string | null;
+  typeName: string;
   checklist: SafetyInspectionChecklistGroup[] | null;
-  checklistMode: 'replace' | 'append';
   intervalValue: number | null;
   intervalUnit: SafetyInspectionIntervalUnit | null;
   enabled: boolean | null;
   startsOn: string | null;
-  recalculate: boolean;
-  expectedPreviewToken: string | null;
-  isOverridden?: boolean;
-}
-
-export interface SafetyInspectionSchedulePreviewItem {
-  materialId: string;
-  code: string;
-  name: string;
-  anchorDate: string;
-  lastCompletedAt: string | null;
-  oldDueDate: string | null;
-  newDueDate: string;
-}
-
-export interface SafetyInspectionSchedulePreview {
-  token: string;
-  total: number;
-  items: SafetyInspectionSchedulePreviewItem[];
 }

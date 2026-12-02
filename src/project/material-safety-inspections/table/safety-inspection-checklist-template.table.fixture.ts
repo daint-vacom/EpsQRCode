@@ -7,28 +7,36 @@ const spec: TableSpec = {
     'src/project/material-safety-inspections/table/safety-inspection-checklist-template.table.fixture.ts',
   columns: [
     {
-      kind: 'text',
+      kind: 'custom',
+      id: 'inspectionType',
+      header: 'Loại kiểm định',
+      headerMessageId:
+        'project.materials.safetyInspectionTemplates.fields.type',
+      size: 220,
+    },
+    {
+      kind: 'custom',
       id: 'name',
-      field: 'name',
-      header: 'Tên mẫu',
-      headerMessageId: 'project.materials.safetyChecklistTemplates.fields.name',
-      size: 300,
+      header: 'Mẫu kiểm định',
+      headerMessageId:
+        'project.materials.safetyInspectionTemplates.fields.name',
+      size: 280,
+    },
+    {
+      kind: 'custom',
+      id: 'interval',
+      header: 'Thời hạn',
+      headerMessageId:
+        'project.materials.safetyInspectionTemplates.fields.interval',
+      size: 150,
     },
     {
       kind: 'custom',
       id: 'contents',
       header: 'Nội dung',
       headerMessageId:
-        'project.materials.safetyChecklistTemplates.fields.contents',
+        'project.materials.safetyInspectionTemplates.fields.contents',
       size: 180,
-    },
-    {
-      kind: 'custom',
-      id: 'description',
-      header: 'Mô tả',
-      headerMessageId:
-        'project.materials.safetyChecklistTemplates.fields.description',
-      size: 360,
     },
     {
       kind: 'actions',

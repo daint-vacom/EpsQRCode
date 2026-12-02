@@ -1,13 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ClipboardCheck, Plus } from 'lucide-react';
+import { buildPath, ROUTES } from '@/constants/routes';
+import {
+  CircleAlert,
+  ClipboardCheck,
+  ClipboardList,
+  Eye,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
-import { useIntl } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { Link, useLocation } from 'react-router-dom';
+import { toast } from 'sonner';
+import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { formatDate } from '@/lib/date';
 import { getApiErrorMessage } from '@/lib/errors';
-import { Alert, AlertDescription, AlertIcon } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { useUser } from '@/providers/user-provider';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import {
@@ -15,17 +28,34 @@ import {
   FormField,
   FormItem,
   FormLabel,
+  FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { DatePickerInput } from '@/components/ui/inputs/date-picker-input';
 import { PageLoading } from '@/components/ui/loading';
 import { OptionSelect } from '@/components/ui/option-select';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  useSafetyInspectionSchedulePreviewQuery,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { useSafetyInspectionTypeCatalogQuery } from '../hooks/use-safety-inspection-type-catalog';
+import {
   useSafetyInspectionTypeConfigsQuery,
   useSaveSafetyInspectionTypeConfigMutation,
 } from '../hooks/use-safety-inspection-type-configs';
+import {
+  useMaterialSafetyInspectionTypesQuery,
+  useUpdateMaterialSafetyInspectionNextDueDateMutation,
+} from '../hooks/use-safety-inspections';
+import type { MaterialSafetyInspectionType } from '../model/safety-inspection';
+import { safetyInspectionChecklistSchema } from '../model/safety-inspection-checklist';
+import {
+  SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS,
+  type SafetyInspectionChecklistTemplate,
+} from '../model/safety-inspection-checklist-template';
 import type {
   SafetyInspectionConfigScope,
   SafetyInspectionTypeConfigView,
@@ -33,25 +63,17 @@ import type {
 } from '../model/safety-inspection-type-config';
 import { SafetyInspectionChecklistDisplay } from './safety-inspection-checklist-display';
 import { SafetyInspectionChecklistEditor } from './safety-inspection-checklist-editor';
-import {
-  formatSafetyInspectionInterval,
-  formatSafetyInspectionSource,
-} from './safety-inspection-schedule-cells';
+import { SafetyInspectionChecklistTemplatePicker } from './safety-inspection-checklist-template-picker';
+import { formatSafetyInspectionSource } from './safety-inspection-schedule-cells';
 
 interface ConfigDraft {
-  isOverridden: boolean;
-  name: string;
-  inheritName: boolean;
+  catalogTypeId: string;
+  typeName: string;
   checklist: SafetyInspectionTypeConfigView['checklist'];
-  checklistMode: 'replace' | 'append';
-  inheritChecklist: boolean;
   intervalValue: string;
   intervalUnit: 'day' | 'month' | 'quarter';
-  inheritInterval: boolean;
   enabled: boolean;
-  inheritEnabled: boolean;
   startsOn: string;
-  inheritStartsOn: boolean;
 }
 
 interface StagedConfigDraft {
@@ -60,35 +82,37 @@ interface StagedConfigDraft {
 }
 
 const EMPTY_CHECKLIST: NonNullable<ConfigDraft['checklist']> = [];
-const ADD_INSPECTION_TYPE_TAB = '__add_safety_inspection_type__';
 const INSPECTION_TYPE_TAB_CLASS_NAME =
-  'border border-border bg-background text-foreground hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:hover:bg-primary [&[data-state=active]_svg]:text-primary-foreground';
+  'group border border-border bg-background text-foreground hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:hover:bg-primary';
+const INSPECTION_SOURCE_ICON_KEYS = {
+  group: 'materialGroups',
+  model: 'materialModels',
+  material: 'materials',
+} as const;
+
+function hasInspectionTypeConfigError(draft: ConfigDraft): boolean {
+  if (!draft.catalogTypeId || !draft.typeName.trim()) return true;
+
+  const intervalValue = Number(draft.intervalValue);
+  const checklist = draft.checklist ?? EMPTY_CHECKLIST;
+  return (
+    !Number.isInteger(intervalValue) ||
+    intervalValue < 1 ||
+    checklist.length === 0 ||
+    !safetyInspectionChecklistSchema.safeParse(checklist).success
+  );
+}
 
 function getConfigDraft(type: SafetyInspectionTypeConfigView): ConfigDraft {
   const direct = type.directConfig;
-  const isOverridden =
-    direct?.isOverridden ??
-    (direct
-      ? direct.nameOverride != null ||
-        direct.checklist != null ||
-        direct.intervalValue != null ||
-        direct.intervalUnit != null ||
-        direct.enabled != null
-      : !type.hasParent);
   return {
-    isOverridden,
-    name: direct?.nameOverride ?? type.typeName,
-    inheritName: direct?.nameOverride == null && type.hasParent,
+    catalogTypeId: direct?.catalogTypeId ?? type.catalogTypeId,
+    typeName: direct?.nameOverride ?? type.typeName,
     checklist: direct?.checklist ?? type.checklist ?? EMPTY_CHECKLIST,
-    checklistMode: direct?.checklistMode ?? 'replace',
-    inheritChecklist: direct?.checklist == null && type.hasParent,
     intervalValue: String(direct?.intervalValue ?? type.intervalValue ?? 1),
     intervalUnit: direct?.intervalUnit ?? type.intervalUnit ?? 'month',
-    inheritInterval: direct?.intervalValue == null && type.hasParent,
     enabled: direct?.enabled ?? type.enabled,
-    inheritEnabled: direct?.enabled == null && type.hasParent,
     startsOn: direct?.startsOn ?? type.startsOn ?? '',
-    inheritStartsOn: false,
   };
 }
 
@@ -102,6 +126,44 @@ function cloneConfigDraft(draft: ConfigDraft): ConfigDraft {
   };
 }
 
+function getNewConfigDraft(
+  scopeKind: SafetyInspectionConfigScope,
+): ConfigDraft {
+  return {
+    catalogTypeId: '',
+    typeName: '',
+    checklist: [],
+    intervalValue: '1',
+    intervalUnit: 'month',
+    enabled: true,
+    startsOn:
+      scopeKind === 'material' ? new Date().toISOString().slice(0, 10) : '',
+  };
+}
+
+function SafetyInspectionSourceIcon({
+  sourceKind,
+  label,
+}: {
+  sourceKind: SafetyInspectionConfigScope;
+  label: string;
+}) {
+  const Icon = PROJECT_FEATURE_ICONS[INSPECTION_SOURCE_ICON_KEYS[sourceKind]];
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span role="img" aria-label={label} className="inline-flex">
+          <Icon
+            aria-hidden="true"
+            className="size-3.5 shrink-0 text-muted-foreground group-data-[state=active]:!text-primary-foreground"
+          />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 export interface SafetyInspectionTypeConfigsProps {
   scopeKind: SafetyInspectionConfigScope;
   scopeId: string;
@@ -112,6 +174,7 @@ export interface SafetyInspectionTypeConfigsProps {
   inheritedScopeKind?: SafetyInspectionConfigScope;
   inheritedScopeId?: string | null;
   onDraftsChange?: (drafts: SaveSafetyInspectionTypeConfigInput[]) => void;
+  onAppliedCountChange?: (count: number) => void;
 }
 
 export function SafetyInspectionTypeConfigs({
@@ -124,8 +187,20 @@ export function SafetyInspectionTypeConfigs({
   inheritedScopeKind,
   inheritedScopeId,
   onDraftsChange,
+  onAppliedCountChange,
 }: SafetyInspectionTypeConfigsProps) {
   const intl = useIntl();
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}`;
+  const typeNameRequiredMessage = intl.formatMessage({
+    id: 'project.materials.safetyInspection.typeConfig.validation.typeName',
+  });
+  const tabErrorMessage = intl.formatMessage({
+    id: 'project.materials.safetyInspection.typeConfig.tabError',
+  });
+  const { hasPermission } = useUser();
+  const canViewTemplates =
+    SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS.some(hasPermission);
   const query = useSafetyInspectionTypeConfigsQuery(
     scopeKind,
     scopeId,
@@ -136,39 +211,56 @@ export function SafetyInspectionTypeConfigs({
     inheritedScopeId ?? '',
     !scopeExists && Boolean(inheritedScopeKind && inheritedScopeId),
   );
-  const types = scopeExists
-    ? (query.data ?? [])
-    : (inheritedQuery.data ?? []).map((type) => ({
-        ...type,
-        hasParent: true,
-        directConfig: null,
-        sourceKind: inheritedScopeKind ?? type.sourceKind,
-        sourceId: inheritedScopeId ?? type.sourceId,
-      }));
+  const materialSchedulesQuery = useMaterialSafetyInspectionTypesQuery(
+    scopeId,
+    scopeKind === 'material' && scopeExists,
+  );
+  const types = useMemo(
+    () =>
+      scopeExists
+        ? (query.data ?? [])
+        : (inheritedQuery.data ?? []).map((type) => ({
+            ...type,
+            hasParent: true,
+            directConfig: null,
+          })),
+    [inheritedQuery.data, query.data, scopeExists],
+  );
   const saveMutation = useSaveSafetyInspectionTypeConfigMutation();
   const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [deleteTypeDialogOpen, setDeleteTypeDialogOpen] = useState(false);
   const [editingType, setEditingType] =
     useState<SafetyInspectionTypeConfigView | null>(null);
   const [newTypeId, setNewTypeId] = useState<string | null>(null);
-  const [recalculate, setRecalculate] = useState(false);
+  const [newTypeDrafts, setNewTypeDrafts] = useState<
+    Array<{ id: string; name: string }>
+  >([]);
+  const [removedTypeIds, setRemovedTypeIds] = useState<string[]>([]);
+  const [pendingEnabledByTypeId, setPendingEnabledByTypeId] = useState<
+    Record<string, boolean>
+  >({});
+  const catalogQuery = useSafetyInspectionTypeCatalogQuery(
+    Boolean(
+      newTypeId ||
+      editingType ||
+      types.some((type) => type.sourceKind !== scopeKind),
+    ) &&
+      canManage &&
+      !readOnly,
+  );
   const initializedTypeId = useRef<string | null>(null);
   const baselineDrafts = useRef(new Map<string, ConfigDraft>());
   const stagedDrafts = useRef(new Map<string, StagedConfigDraft>());
   const form = useForm<ConfigDraft>({
     defaultValues: {
-      name: '',
-      isOverridden: true,
-      inheritName: false,
+      catalogTypeId: '',
+      typeName: '',
       checklist: EMPTY_CHECKLIST,
-      checklistMode: 'replace',
-      inheritChecklist: false,
       intervalValue: '1',
       intervalUnit: 'month',
-      inheritInterval: false,
       enabled: true,
-      inheritEnabled: false,
       startsOn: '',
-      inheritStartsOn: false,
     },
   });
   const intervalUnitOptions = useMemo(
@@ -181,74 +273,220 @@ export function SafetyInspectionTypeConfigs({
       })),
     [intl],
   );
-  const watchedIntervalValue = useWatch({
-    control: form.control,
-    name: 'intervalValue',
-  });
-  const watchedIntervalUnit = useWatch({
-    control: form.control,
-    name: 'intervalUnit',
-  });
-  const watchedEnabled = useWatch({ control: form.control, name: 'enabled' });
-  const watchedIsOverridden = useWatch({
-    control: form.control,
-    name: 'isOverridden',
-  });
-  const canRecalculate = Boolean(
-    editingType?.enabled && watchedIsOverridden && watchedEnabled,
-  );
-  const shouldRecalculate = recalculate && canRecalculate;
   const selectedType =
-    types.find((type) => type.typeId === selectedTypeId) ??
-    (!selectedTypeId ? types[0] : undefined) ??
+    types.find(
+      (type) =>
+        type.typeId === selectedTypeId && !removedTypeIds.includes(type.typeId),
+    ) ??
+    (!selectedTypeId
+      ? types.find((type) => !removedTypeIds.includes(type.typeId))
+      : undefined) ??
     null;
-  const activeTabId = selectedTypeId ?? selectedType?.typeId ?? newTypeId;
-  const watchedName = useWatch({ control: form.control, name: 'name' });
+  const isTypeEnabled = (type: SafetyInspectionTypeConfigView) =>
+    pendingEnabledByTypeId[type.typeId] ?? type.enabled;
+
+  useEffect(() => {
+    if (!scopeExists) return;
+    setPendingEnabledByTypeId((current) => {
+      const next = { ...current };
+      for (const [typeId, enabled] of Object.entries(next)) {
+        const type = types.find((item) => item.typeId === typeId);
+        if (type?.enabled === enabled) delete next[typeId];
+      }
+      return next;
+    });
+  }, [scopeExists, types]);
+  const activeTabId =
+    selectedTypeId ??
+    selectedType?.typeId ??
+    newTypeId ??
+    newTypeDrafts[newTypeDrafts.length - 1]?.id;
   const watchedDraft = useWatch({ control: form.control });
   const watchedDraftSnapshot = JSON.stringify(watchedDraft);
-  const previewIntervalValue = Number(watchedIntervalValue);
-  const previewQuery = useSafetyInspectionSchedulePreviewQuery(
-    scopeKind,
-    scopeId,
-    editingType?.typeId ?? null,
-    Number.isInteger(previewIntervalValue) && previewIntervalValue > 0
-      ? previewIntervalValue
-      : null,
-    watchedIntervalUnit,
-    shouldRecalculate,
+  const watchedCatalogTypeId = useWatch({
+    control: form.control,
+    name: 'catalogTypeId',
+  });
+  const watchedTypeName = useWatch({ control: form.control, name: 'typeName' });
+  const availableCatalogTypes = (catalogQuery.data ?? [])
+    .filter(
+      (catalogType) =>
+        !catalogType.archivedAt || catalogType.id === watchedCatalogTypeId,
+    )
+    .sort(
+      (left, right) =>
+        Number(left.isSystem) - Number(right.isSystem) ||
+        left.name.localeCompare(right.name, 'vi'),
+    );
+  const currentDraftTypeId = newTypeId ?? editingType?.typeId ?? null;
+  const newTypeIsPersisted = Boolean(
+    newTypeId && types.some((type) => type.typeId === newTypeId),
   );
+  const unsavedNewTypeId = newTypeIsPersisted ? null : newTypeId;
+  const currentConfigTypeId =
+    newTypeId ?? editingType?.typeId ?? selectedType?.typeId ?? null;
+  const currentMaterialSchedule = materialSchedulesQuery.data?.find(
+    (type) => type.typeId === currentConfigTypeId,
+  );
+  const appliedTypeCount = useMemo(() => {
+    const isApplied = (typeId: string, fallback: boolean) => {
+      const staged = stagedDrafts.current.get(typeId);
+      const currentDraftEnabled =
+        typeId === currentDraftTypeId
+          ? (watchedDraft as ConfigDraft).enabled
+          : undefined;
+      return (
+        pendingEnabledByTypeId[typeId] ??
+        currentDraftEnabled ??
+        staged?.input.enabled ??
+        fallback
+      );
+    };
 
+    const configuredTypeIds = new Set(types.map((type) => type.typeId));
+    let count = types.reduce((total, type) => {
+      if (removedTypeIds.includes(type.typeId)) return total;
+      return total + Number(isApplied(type.typeId, type.enabled));
+    }, 0);
+
+    for (const draftType of newTypeDrafts) {
+      if (
+        configuredTypeIds.has(draftType.id) ||
+        removedTypeIds.includes(draftType.id)
+      ) {
+        continue;
+      }
+      count += Number(isApplied(draftType.id, true));
+    }
+
+    return count;
+  }, [
+    currentDraftTypeId,
+    newTypeDrafts,
+    pendingEnabledByTypeId,
+    removedTypeIds,
+    types,
+    watchedDraft,
+  ]);
+
+  useEffect(() => {
+    onAppliedCountChange?.(appliedTypeCount);
+  }, [appliedTypeCount, onAppliedCountChange]);
+
+  const errorTypeIds = useMemo(() => {
+    const errorIds = new Set<string>();
+    const getDraft = (typeId: string, fallback: ConfigDraft) =>
+      typeId === currentDraftTypeId
+        ? (watchedDraft as ConfigDraft)
+        : (stagedDrafts.current.get(typeId)?.values ?? fallback);
+
+    for (const type of types) {
+      if (removedTypeIds.includes(type.typeId)) continue;
+      if (
+        hasInspectionTypeConfigError(
+          getDraft(type.typeId, getConfigDraft(type)),
+        )
+      ) {
+        errorIds.add(type.typeId);
+      }
+    }
+    for (const draftType of newTypeDrafts) {
+      if (
+        hasInspectionTypeConfigError(
+          getDraft(draftType.id, getNewConfigDraft(scopeKind)),
+        )
+      ) {
+        errorIds.add(draftType.id);
+      }
+    }
+    if (saveMutation.isError && (currentDraftTypeId ?? selectedTypeId)) {
+      errorIds.add(currentDraftTypeId ?? selectedTypeId!);
+    }
+    return errorIds;
+  }, [
+    currentDraftTypeId,
+    newTypeDrafts,
+    removedTypeIds,
+    selectedTypeId,
+    saveMutation.isError,
+    scopeKind,
+    types,
+    watchedDraft,
+  ]);
   const buildSaveInput = useCallback(
     (
       typeId: string,
       draft: ConfigDraft,
     ): SaveSafetyInspectionTypeConfigInput => {
-      const intervalValue = !draft.isOverridden
-        ? null
-        : Number(draft.intervalValue);
+      const intervalValue = Number(draft.intervalValue);
       return {
         scopeKind,
         scopeId,
         typeId,
-        name: draft.isOverridden ? draft.name.trim() || null : null,
-        checklist: draft.isOverridden ? draft.checklist : null,
-        checklistMode: 'replace',
+        catalogTypeId: draft.catalogTypeId || null,
+        typeName: draft.typeName.trim(),
+        checklist: draft.checklist,
         intervalValue:
           intervalValue != null && Number.isInteger(intervalValue)
             ? intervalValue
             : null,
-        intervalUnit: draft.isOverridden ? draft.intervalUnit : null,
-        enabled: draft.isOverridden ? draft.enabled : null,
+        intervalUnit: draft.intervalUnit,
+        enabled: draft.enabled,
         startsOn: scopeKind === 'material' ? draft.startsOn || null : null,
-        isOverridden: draft.isOverridden,
-        recalculate: shouldRecalculate,
-        expectedPreviewToken: shouldRecalculate
-          ? (previewQuery.data?.token ?? null)
-          : null,
       };
     },
-    [previewQuery.data?.token, scopeId, scopeKind, shouldRecalculate],
+    [scopeId, scopeKind],
   );
+
+  const updateTypeEnabled = async (
+    type: SafetyInspectionTypeConfigView,
+    enabled: boolean,
+  ) => {
+    setPendingEnabledByTypeId((current) => ({
+      ...current,
+      [type.typeId]: enabled,
+    }));
+    saveMutation.reset();
+
+    const input: SaveSafetyInspectionTypeConfigInput =
+      type.sourceKind === scopeKind
+        ? buildSaveInput(type.typeId, {
+            ...getConfigDraft(type),
+            enabled,
+          })
+        : {
+            scopeKind,
+            scopeId,
+            typeId: type.typeId,
+            catalogTypeId: type.catalogTypeId,
+            typeName: '',
+            checklist: null,
+            intervalValue: null,
+            intervalUnit: null,
+            enabled,
+            startsOn: scopeKind === 'material' ? type.startsOn : null,
+          };
+
+    if (deferSave && onDraftsChange) {
+      const values = cloneConfigDraft(getConfigDraft(type));
+      values.enabled = enabled;
+      stagedDrafts.current.set(type.typeId, { values, input });
+      onDraftsChange(
+        [...stagedDrafts.current.values()].map((staged) => staged.input),
+      );
+      return;
+    }
+
+    try {
+      await saveMutation.mutateAsync(input);
+    } catch {
+      setPendingEnabledByTypeId((current) => {
+        const next = { ...current };
+        delete next[type.typeId];
+        return next;
+      });
+    }
+  };
 
   const stageCurrentDraft = useCallback(() => {
     if (!deferSave || !onDraftsChange) return;
@@ -260,8 +498,7 @@ export function SafetyInspectionTypeConfigs({
     const isDirty =
       Boolean(newTypeId) ||
       !baseline ||
-      JSON.stringify(values) !== JSON.stringify(baseline) ||
-      recalculate;
+      JSON.stringify(values) !== JSON.stringify(baseline);
     if (isDirty) {
       stagedDrafts.current.set(typeId, {
         values,
@@ -280,41 +517,60 @@ export function SafetyInspectionTypeConfigs({
     form,
     newTypeId,
     onDraftsChange,
-    recalculate,
   ]);
 
   useEffect(() => {
     stageCurrentDraft();
   }, [stageCurrentDraft, watchedDraftSnapshot]);
 
-  const openNew = () => {
-    setRecalculate(false);
+  useEffect(() => {
+    if (!newTypeId) return;
+    const name = watchedTypeName.trim();
+    setNewTypeDrafts((current) => {
+      const draft = current.find((item) => item.id === newTypeId);
+      if (!draft || draft.name === name) return current;
+      return current.map((item) =>
+        item.id === newTypeId ? { ...item, name } : item,
+      );
+    });
+  }, [newTypeId, watchedTypeName]);
+
+  const selectCatalogType = (catalogTypeId: string) => {
+    const catalogType = catalogQuery.data?.find(
+      (item) => item.id === catalogTypeId,
+    );
+    if (!catalogType) return;
+    form.setValue('catalogTypeId', catalogType.id, { shouldDirty: true });
+    if (!catalogType.isSystem) {
+      form.setValue('typeName', catalogType.name, { shouldDirty: true });
+    }
+  };
+
+  const createNewDraft = () => {
     const typeId = crypto.randomUUID();
+    setNewTypeDrafts((current) => [...current, { id: typeId, name: '' }]);
     setEditingType(null);
     setNewTypeId(typeId);
     setSelectedTypeId(typeId);
     baselineDrafts.current.delete(typeId);
     initializedTypeId.current = typeId;
     saveMutation.reset();
-    form.reset({
-      name: '',
-      isOverridden: true,
-      inheritName: false,
-      checklist: [],
-      checklistMode: 'replace',
-      inheritChecklist: false,
-      intervalValue: '1',
-      intervalUnit: 'month',
-      inheritInterval: false,
-      enabled: true,
-      inheritEnabled: false,
-      startsOn: new Date().toISOString().slice(0, 10),
-      inheritStartsOn: false,
-    });
+    form.reset(getNewConfigDraft(scopeKind));
+  };
+
+  const openNewDraft = (draftType: { id: string; name: string }) => {
+    setEditingType(null);
+    setNewTypeId(draftType.id);
+    setSelectedTypeId(draftType.id);
+    initializedTypeId.current = draftType.id;
+    saveMutation.reset();
+    form.reset(
+      stagedDrafts.current.get(draftType.id)?.values ??
+        getNewConfigDraft(scopeKind),
+    );
   };
 
   const openEdit = (type: SafetyInspectionTypeConfigView) => {
-    setRecalculate(false);
     const baseline = getConfigDraft(type);
     if (!baselineDrafts.current.has(type.typeId)) {
       baselineDrafts.current.set(type.typeId, baseline);
@@ -331,6 +587,7 @@ export function SafetyInspectionTypeConfigs({
     const type = selectedType;
     if (
       !type ||
+      type.sourceKind !== scopeKind ||
       newTypeId ||
       !canManage ||
       readOnly ||
@@ -345,55 +602,127 @@ export function SafetyInspectionTypeConfigs({
     setEditingType(type);
     form.reset(stagedDrafts.current.get(type.typeId)?.values ?? baseline);
     initializedTypeId.current = type.typeId;
-  }, [canManage, form, newTypeId, readOnly, selectedType]);
+  }, [canManage, form, newTypeId, readOnly, scopeKind, selectedType]);
 
   const cancelEditing = () => {
     if (saveMutation.isPending) return;
-    setRecalculate(false);
     saveMutation.reset();
     if (newTypeId) {
+      const cancelledTypeId = newTypeId;
+      const fallbackDraftType = newTypeDrafts.find(
+        (draftType) => draftType.id !== cancelledTypeId,
+      );
+      setNewTypeDrafts((current) =>
+        current.filter((draftType) => draftType.id !== cancelledTypeId),
+      );
       setNewTypeId(null);
       initializedTypeId.current = null;
-      const fallbackType = types.find((type) => type.typeId !== newTypeId);
-      stagedDrafts.current.delete(newTypeId);
+      const fallbackType = types.find(
+        (type) =>
+          type.typeId !== cancelledTypeId &&
+          !removedTypeIds.includes(type.typeId),
+      );
+      stagedDrafts.current.delete(cancelledTypeId);
       onDraftsChange?.(
         [...stagedDrafts.current.values()].map((staged) => staged.input),
       );
-      if (fallbackType) {
-        openEdit(fallbackType);
+      if (fallbackDraftType) {
+        openNewDraft(fallbackDraftType);
+      } else if (fallbackType) {
+        setSelectedTypeId(fallbackType.typeId);
+        if (canManage && !readOnly && fallbackType.sourceKind === scopeKind) {
+          openEdit(fallbackType);
+        } else {
+          setEditingType(null);
+          setNewTypeId(null);
+        }
       } else {
         setSelectedTypeId(null);
         setEditingType(null);
-        form.reset();
+        form.reset(getNewConfigDraft(scopeKind));
       }
       return;
     }
-    if (selectedType) openEdit(selectedType);
+    if (selectedType) {
+      if (canManage && !readOnly && selectedType.sourceKind === scopeKind) {
+        openEdit(selectedType);
+      } else {
+        setEditingType(null);
+        setNewTypeId(null);
+        setSelectedTypeId(selectedType.typeId);
+      }
+    }
+  };
+
+  const removeCurrentType = async () => {
+    const typeId = editingType?.typeId;
+    if (!typeId) return;
+
+    const input: SaveSafetyInspectionTypeConfigInput = {
+      scopeKind,
+      scopeId,
+      typeId,
+      removed: true,
+      catalogTypeId: null,
+      typeName: '',
+      checklist: null,
+      intervalValue: null,
+      intervalUnit: null,
+      enabled: null,
+      startsOn: null,
+    };
+
+    if (deferSave && onDraftsChange) {
+      stagedDrafts.current.set(typeId, {
+        values: cloneConfigDraft(form.getValues()),
+        input,
+      });
+      onDraftsChange(
+        [...stagedDrafts.current.values()].map((staged) => staged.input),
+      );
+    } else {
+      try {
+        await saveMutation.mutateAsync(input);
+      } catch {
+        return;
+      }
+    }
+
+    const remainingTypes = types.filter(
+      (type) => type.typeId !== typeId && !removedTypeIds.includes(type.typeId),
+    );
+    const fallbackDraft = newTypeDrafts[0];
+    setRemovedTypeIds((current) =>
+      current.includes(typeId) ? current : [...current, typeId],
+    );
+    if (fallbackDraft) {
+      openNewDraft(fallbackDraft);
+    } else if (remainingTypes[0]) {
+      const fallbackType = remainingTypes[0];
+      setSelectedTypeId(fallbackType.typeId);
+      if (canManage && !readOnly && fallbackType.sourceKind === scopeKind) {
+        openEdit(fallbackType);
+      } else {
+        setEditingType(null);
+        setNewTypeId(null);
+      }
+    } else {
+      setSelectedTypeId(null);
+      setEditingType(null);
+      setNewTypeId(null);
+      initializedTypeId.current = null;
+      form.reset(getNewConfigDraft(scopeKind));
+    }
   };
 
   const save = async () => {
-    const draft = form.getValues();
     const typeId = newTypeId ?? editingType?.typeId;
     if (!typeId) return;
-    const name = draft.isOverridden
-      ? draft.name.trim()
-      : (editingType?.typeName ?? '');
-    if (!name && !editingType) {
-      form.setError('name', {
-        type: 'required',
-        message: intl.formatMessage({
-          id: 'project.materials.safetyInspection.typeConfig.validation.name',
-        }),
-      });
-      return;
-    }
-    const intervalValue = !draft.isOverridden
-      ? null
-      : Number(draft.intervalValue);
-    if (
-      draft.isOverridden &&
-      (!Number.isInteger(intervalValue) || (intervalValue ?? 0) < 1)
-    ) {
+    if (!(await form.trigger('typeName'))) return;
+    const draft = form.getValues();
+    if (!draft.catalogTypeId) return;
+    const intervalValue = Number(draft.intervalValue);
+    if (!Number.isInteger(intervalValue) || intervalValue < 1) {
       form.setError('intervalValue', {
         type: 'validate',
         message: intl.formatMessage({
@@ -403,13 +732,11 @@ export function SafetyInspectionTypeConfigs({
       return;
     }
     if (
-      draft.isOverridden &&
-      (!draft.checklist?.length ||
-        draft.checklist.some((group) => group.criteria.length === 0))
+      !draft.checklist?.length ||
+      draft.checklist.some((group) => group.criteria.length === 0)
     ) {
       return;
     }
-    if (shouldRecalculate && !previewQuery.data?.token) return;
     try {
       await saveMutation.mutateAsync(buildSaveInput(typeId, draft));
     } catch {
@@ -418,10 +745,46 @@ export function SafetyInspectionTypeConfigs({
     setSelectedTypeId(typeId);
     setEditingType(null);
     setNewTypeId(null);
-    setRecalculate(false);
+    setNewTypeDrafts((current) =>
+      current.filter((draftType) => draftType.id !== typeId),
+    );
     initializedTypeId.current = null;
     stagedDrafts.current.delete(typeId);
     baselineDrafts.current.delete(typeId);
+  };
+
+  const applyTemplate = (template: SafetyInspectionChecklistTemplate) => {
+    if (
+      !template.inspectionTypeId ||
+      !template.inspectionTypeName ||
+      template.intervalValue == null ||
+      !template.intervalUnit
+    ) {
+      return;
+    }
+    const typeId = newTypeId ?? editingType?.typeId;
+    if (!typeId) return;
+    if (form.getValues('catalogTypeId') !== template.inspectionTypeId) {
+      selectCatalogType(template.inspectionTypeId);
+    }
+    form.setValue('intervalValue', String(template.intervalValue), {
+      shouldDirty: true,
+    });
+    form.setValue('intervalUnit', template.intervalUnit, {
+      shouldDirty: true,
+    });
+    form.setValue(
+      'checklist',
+      template.checklist.map((group) => ({
+        ...group,
+        id: crypto.randomUUID(),
+        criteria: group.criteria.map((criterion) => ({
+          ...criterion,
+          id: crypto.randomUUID(),
+        })),
+      })),
+      { shouldDirty: true },
+    );
   };
 
   return scopeExists && query.isPending ? (
@@ -450,69 +813,154 @@ export function SafetyInspectionTypeConfigs({
       <Tabs
         value={activeTabId ?? undefined}
         onValueChange={(value) => {
-          if (value === ADD_INSPECTION_TYPE_TAB) {
+          const draftType = newTypeDrafts.find((item) => item.id === value);
+          if (draftType) {
             stageCurrentDraft();
-            openNew();
+            openNewDraft(draftType);
             return;
           }
-          const type = types.find((item) => item.typeId === value);
+          const type = types.find(
+            (item) =>
+              item.typeId === value && !removedTypeIds.includes(item.typeId),
+          );
           if (type) {
-            if (canManage && !readOnly) {
-              stageCurrentDraft();
+            stageCurrentDraft();
+            if (canManage && !readOnly && type.sourceKind === scopeKind) {
               openEdit(type);
-            } else setSelectedTypeId(type.typeId);
+            } else {
+              setEditingType(null);
+              setNewTypeId(null);
+              setSelectedTypeId(type.typeId);
+              initializedTypeId.current = type.typeId;
+              saveMutation.reset();
+            }
           }
         }}
         className="min-w-0 space-y-4"
       >
         <div className="max-w-full overflow-x-auto">
-          <TabsList
-            aria-label={intl.formatMessage({
-              id: 'project.materials.safetyInspection.typeConfig.title',
-            })}
-            variant="button"
-            shape="pill"
-            size="sm"
-            className="w-max bg-transparent p-0"
-          >
-            {types.map((type) => (
-              <TabsTrigger
-                key={type.typeId}
-                value={type.typeId}
-                disabled={Boolean(newTypeId && type.typeId !== newTypeId)}
-                className={INSPECTION_TYPE_TAB_CLASS_NAME}
-              >
-                {type.typeId === selectedTypeId
-                  ? watchedName.trim() || type.typeName
-                  : type.typeName}
-              </TabsTrigger>
-            ))}
-            {newTypeId ? (
-              <TabsTrigger
-                value={newTypeId}
-                className={INSPECTION_TYPE_TAB_CLASS_NAME}
-              >
-                {watchedName.trim() ||
-                  intl.formatMessage({
-                    id: 'project.materials.safetyInspection.typeConfig.newDraftTab',
-                  })}
-              </TabsTrigger>
-            ) : null}
+          <div className="flex w-max items-center gap-1.5">
+            <TabsList
+              aria-label={intl.formatMessage({
+                id: 'project.materials.safetyInspection.typeConfig.title',
+              })}
+              variant="button"
+              shape="pill"
+              size="sm"
+              className="w-max bg-transparent p-0"
+            >
+              {types
+                .filter((type) => !removedTypeIds.includes(type.typeId))
+                .map((type) => (
+                  <TabsTrigger
+                    key={type.typeId}
+                    value={type.typeId}
+                    disabled={Boolean(
+                      !deferSave && newTypeId && type.typeId !== newTypeId,
+                    )}
+                    data-inactive={!isTypeEnabled(type)}
+                    className={`${INSPECTION_TYPE_TAB_CLASS_NAME} ${isTypeEnabled(type) ? '' : 'opacity-60'}`}
+                  >
+                    <SafetyInspectionSourceIcon
+                      sourceKind={type.sourceKind}
+                      label={formatSafetyInspectionSource(
+                        intl,
+                        type.sourceKind,
+                      )}
+                    />
+                    {editingType?.typeId === type.typeId
+                      ? watchedTypeName.trim() ||
+                        intl.formatMessage({
+                          id: 'project.materials.safetyInspection.typeConfig.newDraftTab',
+                        })
+                      : type.typeName.trim() ||
+                        intl.formatMessage({
+                          id: 'project.materials.safetyInspection.typeConfig.newDraftTab',
+                        })}
+                    {errorTypeIds.has(type.typeId) ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span
+                            role="img"
+                            aria-label={tabErrorMessage}
+                            className="inline-flex"
+                          >
+                            <CircleAlert
+                              aria-hidden="true"
+                              className="size-4 shrink-0 !text-destructive group-data-[state=active]:!text-primary-foreground"
+                            />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent variant="destructive">
+                          {tabErrorMessage}
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : null}
+                  </TabsTrigger>
+                ))}
+              {newTypeDrafts.map((draftType) => (
+                <TabsTrigger
+                  key={draftType.id}
+                  value={draftType.id}
+                  disabled={Boolean(
+                    !deferSave && newTypeId && draftType.id !== newTypeId,
+                  )}
+                  className={INSPECTION_TYPE_TAB_CLASS_NAME}
+                >
+                  <SafetyInspectionSourceIcon
+                    sourceKind={scopeKind}
+                    label={formatSafetyInspectionSource(intl, scopeKind)}
+                  />
+                  {draftType.name.trim() ||
+                    intl.formatMessage({
+                      id: 'project.materials.safetyInspection.typeConfig.newDraftTab',
+                    })}
+                  {errorTypeIds.has(draftType.id) ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span
+                          role="img"
+                          aria-label={tabErrorMessage}
+                          className="inline-flex"
+                        >
+                          <CircleAlert
+                            aria-hidden="true"
+                            className="size-4 shrink-0 !text-destructive group-data-[state=active]:!text-primary-foreground"
+                          />
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent variant="destructive">
+                        {tabErrorMessage}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : null}
+                </TabsTrigger>
+              ))}
+            </TabsList>
             {canManage && !readOnly ? (
-              <TabsTrigger
-                value={ADD_INSPECTION_TYPE_TAB}
-                disabled={Boolean(newTypeId)}
-                className="border border-dashed border-primary text-primary data-[state=active]:bg-transparent data-[state=active]:text-primary"
+              <Button
+                type="button"
+                variant="dashed"
+                size="sm"
+                shape="circle"
+                disabled={Boolean(!deferSave && newTypeId)}
+                className="h-8 border-primary text-primary hover:bg-primary/10 hover:text-primary"
+                onClick={() => {
+                  stageCurrentDraft();
+                  createNewDraft();
+                }}
               >
                 <Plus />
                 {intl.formatMessage({
                   id: 'project.materials.safetyInspection.typeConfig.add',
                 })}
-              </TabsTrigger>
+              </Button>
             ) : null}
-          </TabsList>
+          </div>
         </div>
-        {!types.length && !newTypeId ? (
+        {!types.some((type) => !removedTypeIds.includes(type.typeId)) &&
+        !newTypeDrafts.length &&
+        !newTypeId ? (
           <EmptyState
             icon={ClipboardCheck}
             title={intl.formatMessage({
@@ -525,48 +973,178 @@ export function SafetyInspectionTypeConfigs({
             value={activeTabId}
             className="mt-0 focus-visible:outline-none"
           >
-            {canManage && !readOnly ? (
+            {canManage && !readOnly && (newTypeId || editingType) ? (
               <div className="space-y-4">
                 <FormProvider {...form}>
                   <div className="space-y-4">
-                    {editingType?.hasParent ? (
-                      <Alert variant="info" appearance="light" size="sm">
-                        <AlertIcon />
-                        <AlertDescription>
-                          {intl.formatMessage(
-                            {
-                              id: watchedIsOverridden
-                                ? 'project.materials.safetyInspection.typeConfig.overrideNotice'
-                                : 'project.materials.safetyInspection.typeConfig.inheritedNotice',
-                            },
-                            {
-                              source: intl.formatMessage({
-                                id: `project.materials.safetyInspection.typeConfig.source.${scopeKind === 'material' ? 'model' : 'group'}`,
-                              }),
-                            },
+                    {newTypeId || editingType ? (
+                      <>
+                        <FormField
+                          control={form.control}
+                          name="enabled"
+                          render={({ field }) => (
+                            <FormItem layout="horizontal" labelWidth="md">
+                              <FormLabel>
+                                {intl.formatMessage({
+                                  id: 'project.materials.safetyInspection.typeConfig.enabled',
+                                })}
+                              </FormLabel>
+                              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                                <FormControl>
+                                  <Switch
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                    disabled={saveMutation.isPending}
+                                    aria-label={intl.formatMessage({
+                                      id: 'project.materials.safetyInspection.typeConfig.enabled',
+                                    })}
+                                  />
+                                </FormControl>
+                                <div className="ml-auto flex items-center gap-2">
+                                  {canViewTemplates ? (
+                                    <Button
+                                      type="button"
+                                      variant="primary"
+                                      appearance="ghost"
+                                      size="md"
+                                      onClick={() =>
+                                        setTemplatePickerOpen(true)
+                                      }
+                                    >
+                                      <ClipboardList />
+                                      {intl.formatMessage({
+                                        id: 'project.materials.safetyInspectionTemplates.select',
+                                      })}
+                                    </Button>
+                                  ) : null}
+                                  <Button
+                                    type="button"
+                                    variant="destructive"
+                                    appearance="ghost"
+                                    size="md"
+                                    onClick={() => {
+                                      if (newTypeId) {
+                                        cancelEditing();
+                                        return;
+                                      }
+                                      saveMutation.reset();
+                                      setDeleteTypeDialogOpen(true);
+                                    }}
+                                  >
+                                    <Trash2 />
+                                    {intl.formatMessage({
+                                      id: 'project.materials.safetyInspection.typeConfig.delete.action',
+                                    })}
+                                  </Button>
+                                </div>
+                              </div>
+                            </FormItem>
                           )}
-                        </AlertDescription>
-                      </Alert>
-                    ) : null}
-                    {editingType?.hasParent ? (
-                      <FormField
-                        control={form.control}
-                        name="isOverridden"
-                        render={({ field }) => (
-                          <label className="flex items-center gap-2 text-sm">
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={(checked) => {
-                                field.onChange(checked === true);
-                                if (checked !== true) setRecalculate(false);
-                              }}
-                            />
+                        />
+                        {scopeKind === 'material' &&
+                        scopeExists &&
+                        !unsavedNewTypeId &&
+                        currentConfigTypeId ? (
+                          <SafetyInspectionNextDueDateField
+                            materialId={scopeId}
+                            inspectionTypeId={currentConfigTypeId}
+                            type={currentMaterialSchedule}
+                            isLoading={materialSchedulesQuery.isPending}
+                            isError={materialSchedulesQuery.isError}
+                            error={materialSchedulesQuery.error}
+                            onRetry={() =>
+                              void materialSchedulesQuery.refetch()
+                            }
+                            canEdit={
+                              canManage &&
+                              Boolean(currentMaterialSchedule?.enabled) &&
+                              Boolean((watchedDraft as ConfigDraft).enabled)
+                            }
+                            returnTo={returnTo}
+                          />
+                        ) : null}
+                        <FormItem layout="horizontal" labelWidth="md">
+                          <FormLabel>
                             {intl.formatMessage({
-                              id: 'project.materials.safetyInspection.typeConfig.override',
+                              id: 'project.materials.safetyInspection.typeCatalog.title',
                             })}
-                          </label>
-                        )}
-                      />
+                            <span className="text-destructive">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <OptionSelect
+                              options={availableCatalogTypes.map(
+                                (catalogType) => ({
+                                  value: catalogType.id,
+                                  label: catalogType.name,
+                                }),
+                              )}
+                              value={watchedCatalogTypeId ?? ''}
+                              onChange={(value) => {
+                                if (value) selectCatalogType(value);
+                              }}
+                              loading={catalogQuery.isPending}
+                              disabled={
+                                catalogQuery.isPending ||
+                                catalogQuery.isError ||
+                                availableCatalogTypes.length === 0
+                              }
+                              canDeselect={false}
+                              aria-label={intl.formatMessage({
+                                id: 'project.materials.safetyInspection.typeCatalog.title',
+                              })}
+                              className="min-w-0 flex-1"
+                            />
+                          </FormControl>
+                        </FormItem>
+                        <FormField
+                          control={form.control}
+                          name="typeName"
+                          rules={{
+                            validate: (value) =>
+                              value.trim().length > 0 ||
+                              typeNameRequiredMessage,
+                          }}
+                          render={({ field }) => (
+                            <FormItem layout="horizontal" labelWidth="md">
+                              <FormLabel>
+                                {intl.formatMessage({
+                                  id: 'project.materials.safetyInspection.typeConfig.name',
+                                })}
+                                <span className="text-destructive"> *</span>
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  required
+                                  pattern={'.*\\S.*'}
+                                  title={typeNameRequiredMessage}
+                                  onBlur={() => {
+                                    field.onBlur();
+                                    void form.trigger('typeName');
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        {catalogQuery.isError ? (
+                          <ErrorState
+                            title={intl.formatMessage({
+                              id: 'project.materials.safetyInspection.typeCatalog.errors.load',
+                            })}
+                            description={getApiErrorMessage(catalogQuery.error)}
+                            onRetry={() => void catalogQuery.refetch()}
+                          />
+                        ) : !catalogQuery.isPending &&
+                          availableCatalogTypes.length === 0 ? (
+                          <p className="text-sm text-muted-foreground">
+                            {intl.formatMessage({
+                              id: 'project.materials.safetyInspection.typeConfig.noAvailableCatalogTypes',
+                            })}
+                          </p>
+                        ) : null}
+                      </>
                     ) : null}
                     {saveMutation.isError ? (
                       <ErrorState
@@ -577,212 +1155,88 @@ export function SafetyInspectionTypeConfigs({
                         className="py-2"
                       />
                     ) : null}
-                    <FormField
-                      control={form.control}
-                      name="inheritName"
-                      render={() => (
-                        <FormItem layout="horizontal" labelWidth="md">
-                          <FormLabel>
-                            {intl.formatMessage({
-                              id: 'project.materials.safetyInspection.typeConfig.name',
-                            })}
-                          </FormLabel>
-                          <div className="flex min-w-0 items-center gap-3">
-                            <FormField
-                              control={form.control}
-                              name="name"
-                              render={({ field }) => (
-                                <FormControl>
-                                  <Input
-                                    {...field}
-                                    disabled={!watchedIsOverridden}
-                                    aria-label={intl.formatMessage({
-                                      id: 'project.materials.safetyInspection.typeConfig.name',
-                                    })}
-                                  />
-                                </FormControl>
-                              )}
-                            />
-                          </div>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="inheritInterval"
-                      render={() => (
-                        <FormItem layout="horizontal" labelWidth="md">
-                          <FormLabel>
-                            {intl.formatMessage({
-                              id: 'project.materials.safetyInspection.typeConfig.interval',
-                            })}
-                          </FormLabel>
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_12rem] gap-2">
-                              <FormField
-                                control={form.control}
-                                name="intervalValue"
-                                render={({ field }) => (
-                                  <FormControl>
-                                    <Input
-                                      {...field}
-                                      type="number"
-                                      min={1}
-                                      disabled={!watchedIsOverridden}
-                                      aria-label={intl.formatMessage({
-                                        id: 'project.materials.safetyInspection.typeConfig.interval',
-                                      })}
-                                    />
-                                  </FormControl>
-                                )}
-                              />
-                              <FormField
-                                control={form.control}
-                                name="intervalUnit"
-                                render={({ field }) => (
-                                  <FormControl>
-                                    <OptionSelect
-                                      options={intervalUnitOptions}
-                                      value={field.value}
-                                      onChange={(value) =>
-                                        field.onChange(value ?? 'month')
-                                      }
-                                      disabled={!watchedIsOverridden}
-                                      aria-label={intl.formatMessage({
-                                        id: 'project.materials.safetyInspection.typeConfig.interval',
-                                      })}
-                                    />
-                                  </FormControl>
-                                )}
-                              />
-                            </div>
-                          </div>
-                        </FormItem>
-                      )}
-                    />
-                    {scopeKind === 'material' ? (
-                      <FormField
-                        control={form.control}
-                        name="inheritStartsOn"
-                        render={() => (
-                          <FormItem layout="horizontal" labelWidth="md">
-                            <FormLabel>
-                              {intl.formatMessage({
-                                id: 'project.materials.safetyInspection.typeConfig.startsOn',
-                              })}
-                            </FormLabel>
-                            <div className="flex items-center gap-3">
-                              <FormField
-                                control={form.control}
-                                name="startsOn"
-                                render={({ field }) => (
-                                  <FormControl>
-                                    <DatePickerInput
-                                      value={field.value}
-                                      onChange={field.onChange}
-                                      onBlur={field.onBlur}
-                                      calendarLabel={intl.formatMessage({
-                                        id: 'project.materials.safetyInspection.typeConfig.startsOn',
-                                      })}
-                                      valueMode="iso-date"
-                                      variant="md"
-                                    />
-                                  </FormControl>
-                                )}
-                              />
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              {intl.formatMessage({
-                                id: 'project.materials.safetyInspection.typeConfig.materialStartsOnHelp',
-                              })}
-                            </p>
-                          </FormItem>
-                        )}
-                      />
-                    ) : null}
-                    {canRecalculate ? (
-                      <div className="space-y-2">
-                        <label className="flex items-center gap-2 text-sm">
-                          <Checkbox
-                            checked={recalculate}
-                            onCheckedChange={(checked) =>
-                              setRecalculate(checked === true)
-                            }
-                          />
-                          {intl.formatMessage({
-                            id: 'project.materials.safetyInspection.typeConfig.recalculate',
-                          })}
-                        </label>
-                        {recalculate ? (
-                          previewQuery.isPending ? (
-                            <PageLoading
-                              label={intl.formatMessage({
-                                id: 'common.state.loading',
-                              })}
-                            />
-                          ) : previewQuery.isError ? (
-                            <ErrorState
-                              title={intl.formatMessage({
-                                id: 'project.materials.safetyInspection.typeConfig.previewError',
-                              })}
-                              description={getApiErrorMessage(
-                                previewQuery.error,
-                              )}
-                              onRetry={() => void previewQuery.refetch()}
-                            />
-                          ) : previewQuery.data ? (
-                            <div className="space-y-2 rounded-md border p-3">
-                              <p className="text-sm">
-                                {intl.formatMessage(
-                                  {
-                                    id: 'project.materials.safetyInspection.typeConfig.previewCount',
-                                  },
-                                  { count: previewQuery.data.total },
-                                )}
-                              </p>
-                              {previewQuery.data.items.length ? (
-                                <div className="max-h-48 space-y-2 overflow-y-auto">
-                                  {previewQuery.data.items.map((item) => (
-                                    <div
-                                      key={item.materialId}
-                                      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm"
-                                    >
-                                      <span className="min-w-0 truncate">
-                                        {item.name}{' '}
-                                        <span className="text-muted-foreground">
-                                          ({item.code})
-                                        </span>
-                                      </span>
-                                      <span className="shrink-0 text-muted-foreground">
-                                        {item.oldDueDate ?? '—'} →{' '}
-                                        {item.newDueDate}
-                                      </span>
-                                    </div>
-                                  ))}
-                                </div>
-                              ) : null}
-                            </div>
-                          ) : null
-                        ) : null}
-                      </div>
-                    ) : null}
-                    <div className="w-full min-w-0 space-y-3">
-                      <fieldset
-                        disabled={!watchedIsOverridden}
-                        className="w-full min-w-0"
-                      >
+                    <FormItem layout="horizontal" labelWidth="md">
+                      <FormLabel>
+                        {intl.formatMessage({
+                          id: 'project.materials.safetyInspection.typeConfig.interval',
+                        })}
+                      </FormLabel>
+                      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_12rem] gap-2">
                         <FormField
                           control={form.control}
-                          name="checklist"
+                          name="intervalValue"
                           render={({ field }) => (
-                            <SafetyInspectionChecklistEditor
-                              groups={field.value ?? EMPTY_CHECKLIST}
-                              onChange={field.onChange}
-                              showCount
-                            />
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="number"
+                                min={1}
+                                aria-label={intl.formatMessage({
+                                  id: 'project.materials.safetyInspection.typeConfig.interval',
+                                })}
+                              />
+                            </FormControl>
                           )}
                         />
-                      </fieldset>
+                        <FormField
+                          control={form.control}
+                          name="intervalUnit"
+                          render={({ field }) => (
+                            <FormControl>
+                              <OptionSelect
+                                options={intervalUnitOptions}
+                                value={field.value}
+                                onChange={(value) =>
+                                  field.onChange(value ?? 'month')
+                                }
+                                aria-label={intl.formatMessage({
+                                  id: 'project.materials.safetyInspection.typeConfig.interval',
+                                })}
+                              />
+                            </FormControl>
+                          )}
+                        />
+                      </div>
+                    </FormItem>
+                    {scopeKind === 'material' && unsavedNewTypeId ? (
+                      <FormItem layout="horizontal" labelWidth="md">
+                        <FormLabel>
+                          {intl.formatMessage({
+                            id: 'project.materials.safetyInspection.typeConfig.startsOn',
+                          })}
+                        </FormLabel>
+                        <FormField
+                          control={form.control}
+                          name="startsOn"
+                          render={({ field }) => (
+                            <FormControl>
+                              <DatePickerInput
+                                value={field.value}
+                                onChange={field.onChange}
+                                onBlur={field.onBlur}
+                                calendarLabel={intl.formatMessage({
+                                  id: 'project.materials.safetyInspection.typeConfig.startsOn',
+                                })}
+                                valueMode="iso-date"
+                                variant="md"
+                              />
+                            </FormControl>
+                          )}
+                        />
+                      </FormItem>
+                    ) : null}
+                    <div className="w-full min-w-0 space-y-3">
+                      <FormField
+                        control={form.control}
+                        name="checklist"
+                        render={({ field }) => (
+                          <SafetyInspectionChecklistEditor
+                            groups={field.value ?? EMPTY_CHECKLIST}
+                            onChange={field.onChange}
+                            showCount
+                          />
+                        )}
+                      />
                     </div>
                     {!deferSave ? (
                       <div className="flex justify-end gap-2 border-t pt-4">
@@ -804,7 +1258,8 @@ export function SafetyInspectionTypeConfigs({
                             id: 'common.state.saving',
                           })}
                           disabled={
-                            shouldRecalculate && !previewQuery.data?.token
+                            (!editingType && !newTypeId) ||
+                            !watchedCatalogTypeId
                           }
                         >
                           {intl.formatMessage({
@@ -820,11 +1275,65 @@ export function SafetyInspectionTypeConfigs({
               <SafetyInspectionTypeConfigDetails
                 type={selectedType}
                 scopeKind={scopeKind}
+                enabled={isTypeEnabled(selectedType)}
+                canToggle={canManage && !readOnly}
+                isSaving={saveMutation.isPending}
+                materialId={scopeId}
+                inspectionTypeId={selectedType.typeId}
+                showNextDueDate={scopeExists}
+                nextDueType={currentMaterialSchedule}
+                nextDueDateLoading={materialSchedulesQuery.isPending}
+                nextDueDateError={materialSchedulesQuery.isError}
+                nextDueDateErrorValue={materialSchedulesQuery.error}
+                onRetryNextDueDate={() => void materialSchedulesQuery.refetch()}
+                canEditNextDueDate={canManage && isTypeEnabled(selectedType)}
+                returnTo={returnTo}
+                catalogTypeOptions={(catalogQuery.data ?? []).map(
+                  (catalogType) => ({
+                    value: catalogType.id,
+                    label: catalogType.name,
+                  }),
+                )}
+                intervalUnitOptions={intervalUnitOptions}
+                onEnabledChange={(enabled) =>
+                  void updateTypeEnabled(selectedType, enabled)
+                }
               />
             ) : null}
           </TabsContent>
         ) : null}
       </Tabs>
+      <SafetyInspectionChecklistTemplatePicker
+        open={templatePickerOpen}
+        onOpenChange={setTemplatePickerOpen}
+        onSelect={applyTemplate}
+        inspectionTypeId={watchedCatalogTypeId ?? ''}
+        inspectionTypeOptions={availableCatalogTypes
+          .filter((catalogType) => !catalogType.archivedAt)
+          .map((catalogType) => ({
+            value: catalogType.id,
+            label: catalogType.name,
+          }))}
+        onInspectionTypeChange={(value) => {
+          if (value) selectCatalogType(value);
+          else form.setValue('catalogTypeId', '', { shouldDirty: true });
+        }}
+        inspectionTypeLoading={catalogQuery.isPending}
+      />
+      <ConfirmDialog
+        open={deleteTypeDialogOpen}
+        onOpenChange={setDeleteTypeDialogOpen}
+        title={intl.formatMessage({
+          id: 'project.materials.safetyInspection.typeConfig.delete.title',
+        })}
+        description={intl.formatMessage({
+          id: 'project.materials.safetyInspection.typeConfig.delete.description',
+        })}
+        confirmLabel={intl.formatMessage({ id: 'common.actions.delete' })}
+        confirmVariant="destructive"
+        isConfirming={saveMutation.isPending}
+        onConfirm={() => void removeCurrentType()}
+      />
     </div>
   );
 }
@@ -832,91 +1341,356 @@ export function SafetyInspectionTypeConfigs({
 function SafetyInspectionTypeConfigDetails({
   type,
   scopeKind,
+  enabled,
+  canToggle,
+  isSaving,
+  materialId,
+  inspectionTypeId,
+  showNextDueDate,
+  nextDueType,
+  nextDueDateLoading,
+  nextDueDateError,
+  nextDueDateErrorValue,
+  onRetryNextDueDate,
+  canEditNextDueDate,
+  returnTo,
+  catalogTypeOptions,
+  intervalUnitOptions,
+  onEnabledChange,
 }: {
   type: SafetyInspectionTypeConfigView;
   scopeKind: SafetyInspectionConfigScope;
+  enabled: boolean;
+  canToggle: boolean;
+  isSaving: boolean;
+  materialId: string;
+  inspectionTypeId: string;
+  showNextDueDate: boolean;
+  nextDueType?: MaterialSafetyInspectionType;
+  nextDueDateLoading: boolean;
+  nextDueDateError: boolean;
+  nextDueDateErrorValue: unknown;
+  onRetryNextDueDate: () => void;
+  canEditNextDueDate: boolean;
+  returnTo: string;
+  catalogTypeOptions: Array<{ value: string; label: string }>;
+  intervalUnitOptions: Array<{
+    value: ConfigDraft['intervalUnit'];
+    label: string;
+  }>;
+  onEnabledChange: (enabled: boolean) => void;
 }) {
   const intl = useIntl();
+  const form = useForm<ConfigDraft>({
+    defaultValues: { ...getConfigDraft(type), enabled },
+  });
+  const selectedCatalogOption = catalogTypeOptions.find(
+    (option) => option.value === type.catalogTypeId,
+  ) ?? { value: type.catalogTypeId, label: type.catalogTypeId };
+
+  useEffect(() => {
+    form.reset({ ...getConfigDraft(type), enabled });
+  }, [enabled, form, type]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold text-foreground">
-            {type.typeName}
-          </h3>
-          <Badge variant={type.enabled ? 'success' : 'secondary'}>
-            {intl.formatMessage({
-              id: type.enabled
-                ? 'project.materials.safetyInspection.typeConfig.active'
-                : 'project.materials.safetyInspection.typeConfig.inactive',
-            })}
-          </Badge>
-        </div>
-      </div>
-
-      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="space-y-1">
-          <dt className="text-xs text-muted-foreground">
-            {intl.formatMessage({
-              id: 'project.materials.safetyInspection.schedule.interval',
-            })}
-          </dt>
-          <dd className="text-sm text-foreground">
-            {formatSafetyInspectionInterval(
-              intl,
-              type.intervalValue,
-              type.intervalUnit,
-            )}
-          </dd>
-        </div>
-        <div className="space-y-1">
-          <dt className="text-xs text-muted-foreground">
-            {intl.formatMessage({
-              id: 'project.materials.safetyInspection.schedule.source',
-            })}
-          </dt>
-          <dd className="text-sm text-foreground">
-            {formatSafetyInspectionSource(intl, type.sourceKind)}
-          </dd>
-        </div>
-        {scopeKind === 'material' ? (
-          <div className="space-y-1">
-            <dt className="text-xs text-muted-foreground">
-              {intl.formatMessage({
-                id: 'project.materials.safetyInspection.typeConfig.startsOn',
-              })}
-            </dt>
-            <dd className="text-sm text-foreground">
-              {type.startsOn
-                ? formatDate(new Date(`${type.startsOn}T00:00:00`))
-                : '—'}
-            </dd>
-          </div>
-        ) : null}
-      </dl>
-
-      <div className="space-y-2">
-        <p className="text-sm text-foreground">
-          {intl.formatMessage(
-            {
-              id: 'project.materials.safetyInspection.checklist.count',
-            },
-            {
-              groups: type.checklist?.length ?? 0,
-              criteria:
-                type.checklist?.reduce(
-                  (count, group) => count + group.criteria.length,
-                  0,
-                ) ?? 0,
-            },
+    <FormProvider {...form}>
+      <div className="space-y-4">
+        <FormField
+          control={form.control}
+          name="enabled"
+          render={({ field }) => (
+            <FormItem layout="horizontal" labelWidth="md">
+              <FormLabel>
+                {intl.formatMessage({
+                  id: 'project.materials.safetyInspection.typeConfig.enabled',
+                })}
+              </FormLabel>
+              <FormControl>
+                <Switch
+                  checked={enabled}
+                  onCheckedChange={(value) => {
+                    field.onChange(value);
+                    onEnabledChange(value);
+                  }}
+                  disabled={!canToggle || isSaving}
+                  aria-label={intl.formatMessage({
+                    id: 'project.materials.safetyInspection.typeConfig.enabled',
+                  })}
+                />
+              </FormControl>
+            </FormItem>
           )}
-        </p>
-        <SafetyInspectionChecklistDisplay
-          groups={type.checklist ?? []}
-          showCount={false}
         />
+        {scopeKind === 'material' && showNextDueDate ? (
+          <SafetyInspectionNextDueDateField
+            materialId={materialId}
+            inspectionTypeId={inspectionTypeId}
+            type={nextDueType}
+            isLoading={nextDueDateLoading}
+            isError={nextDueDateError}
+            error={nextDueDateErrorValue}
+            onRetry={onRetryNextDueDate}
+            canEdit={canEditNextDueDate}
+            returnTo={returnTo}
+          />
+        ) : null}
+        <FormField
+          control={form.control}
+          name="catalogTypeId"
+          render={() => (
+            <FormItem layout="horizontal" labelWidth="md">
+              <FormLabel>
+                {intl.formatMessage({
+                  id: 'project.materials.safetyInspection.typeCatalog.title',
+                })}
+                <span className="text-destructive"> *</span>
+              </FormLabel>
+              <FormControl>
+                <Input
+                  value={selectedCatalogOption.label}
+                  readOnly
+                  aria-label={intl.formatMessage({
+                    id: 'project.materials.safetyInspection.typeCatalog.title',
+                  })}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="typeName"
+          render={({ field }) => (
+            <FormItem layout="horizontal" labelWidth="md">
+              <FormLabel>
+                {intl.formatMessage({
+                  id: 'project.materials.safetyInspection.typeConfig.name',
+                })}
+                <span className="text-destructive"> *</span>
+              </FormLabel>
+              <FormControl>
+                <Input {...field} readOnly />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="intervalValue"
+          render={({ field }) => (
+            <FormItem layout="horizontal" labelWidth="md">
+              <FormLabel>
+                {intl.formatMessage({
+                  id: 'project.materials.safetyInspection.typeConfig.interval',
+                })}
+              </FormLabel>
+              <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_12rem] gap-2">
+                <FormControl>
+                  <Input {...field} type="number" readOnly />
+                </FormControl>
+                <FormField
+                  control={form.control}
+                  name="intervalUnit"
+                  render={({ field: unitField }) => (
+                    <FormControl>
+                      <Input
+                        value={
+                          intervalUnitOptions.find(
+                            (option) => option.value === unitField.value,
+                          )?.label ?? unitField.value
+                        }
+                        readOnly
+                        aria-label={intl.formatMessage({
+                          id: 'project.materials.safetyInspection.typeConfig.interval',
+                        })}
+                      />
+                    </FormControl>
+                  )}
+                />
+              </div>
+            </FormItem>
+          )}
+        />
+        <div className="space-y-2">
+          <p className="text-sm text-foreground">
+            <FormattedMessage
+              id="project.materials.safetyInspection.checklist.count"
+              values={{
+                strong: (chunks) => (
+                  <strong className="font-semibold">{chunks}</strong>
+                ),
+                groups: type.checklist?.length ?? 0,
+                criteria:
+                  type.checklist?.reduce(
+                    (count, group) => count + group.criteria.length,
+                    0,
+                  ) ?? 0,
+              }}
+            />
+          </p>
+          <SafetyInspectionChecklistDisplay
+            groups={type.checklist ?? []}
+            showCount={false}
+          />
+        </div>
       </div>
-    </div>
+    </FormProvider>
+  );
+}
+
+function SafetyInspectionNextDueDateField({
+  materialId,
+  inspectionTypeId,
+  type,
+  isLoading,
+  isError,
+  error,
+  onRetry,
+  canEdit,
+  returnTo,
+}: {
+  materialId: string;
+  inspectionTypeId: string;
+  type?: MaterialSafetyInspectionType;
+  isLoading: boolean;
+  isError: boolean;
+  error?: unknown;
+  onRetry: () => void;
+  canEdit: boolean;
+  returnTo: string;
+}) {
+  const intl = useIntl();
+  const [isEditing, setIsEditing] = useState(false);
+  const [nextDueDate, setNextDueDate] = useState(type?.dueDate ?? '');
+  const updateMutation = useUpdateMaterialSafetyInspectionNextDueDateMutation();
+  const savedDate = type?.dueDate ?? '';
+
+  useEffect(() => {
+    if (!isEditing) setNextDueDate(savedDate);
+  }, [isEditing, savedDate]);
+
+  const saveNextDueDate = async () => {
+    if (!nextDueDate || nextDueDate === savedDate) return;
+    try {
+      await updateMutation.mutateAsync({
+        materialId,
+        inspectionTypeId,
+        nextDueDate,
+      });
+      setIsEditing(false);
+      toast.success(
+        intl.formatMessage({
+          id: 'project.materials.safetyInspection.toasts.nextDueUpdated',
+        }),
+      );
+    } catch (saveError) {
+      toast.error(getApiErrorMessage(saveError));
+    }
+  };
+
+  const inspectionPath = type?.activeInspectionId
+    ? buildPath(ROUTES.PROJECT.MATERIAL_SAFETY_INSPECTION_DETAIL, {
+        id: materialId,
+        inspectionId: type.activeInspectionId,
+      })
+    : null;
+
+  return (
+    <FormItem layout="horizontal" labelWidth="md">
+      <FormLabel>
+        {intl.formatMessage({
+          id: 'project.materials.safetyInspection.queue.nextDue',
+        })}
+      </FormLabel>
+      {isError ? (
+        <ErrorState
+          title={intl.formatMessage({
+            id: 'project.materials.safetyInspection.schedule.loadTitle',
+          })}
+          description={getApiErrorMessage(error)}
+          onRetry={onRetry}
+        />
+      ) : (
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          {isEditing ? (
+            <DatePickerInput
+              value={nextDueDate}
+              onChange={(value) =>
+                setNextDueDate(typeof value === 'string' ? value : '')
+              }
+              calendarLabel={intl.formatMessage({
+                id: 'project.materials.safetyInspection.queue.nextDue',
+              })}
+              valueMode="iso-date"
+              variant="md"
+              disabled={updateMutation.isPending}
+              className="min-w-0 flex-1"
+            />
+          ) : (
+            <span className="min-w-0 flex-1 text-sm text-foreground">
+              {isLoading
+                ? intl.formatMessage({ id: 'common.state.loading' })
+                : savedDate
+                  ? formatDate(new Date(`${savedDate}T00:00:00`))
+                  : '—'}
+            </span>
+          )}
+          {isEditing ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => void saveNextDueDate()}
+                loading={updateMutation.isPending}
+                loadingText={intl.formatMessage({ id: 'common.state.saving' })}
+                disabled={
+                  !canEdit ||
+                  isLoading ||
+                  !nextDueDate ||
+                  nextDueDate === savedDate
+                }
+              >
+                <Save />
+                {intl.formatMessage({ id: 'common.actions.save' })}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsEditing(false)}
+                disabled={updateMutation.isPending}
+              >
+                <X />
+                {intl.formatMessage({ id: 'common.actions.cancel' })}
+              </Button>
+            </>
+          ) : canEdit ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setNextDueDate(savedDate);
+                setIsEditing(true);
+              }}
+              disabled={isLoading}
+            >
+              <Pencil />
+              {intl.formatMessage({ id: 'common.actions.edit' })}
+            </Button>
+          ) : null}
+          {inspectionPath ? (
+            <Button type="button" variant="ghost" size="sm" asChild>
+              <Link to={inspectionPath} state={{ returnTo }}>
+                <Eye />
+                {intl.formatMessage({
+                  id: 'project.materials.safetyInspection.actions.view',
+                })}
+              </Link>
+            </Button>
+          ) : null}
+        </div>
+      )}
+    </FormItem>
   );
 }

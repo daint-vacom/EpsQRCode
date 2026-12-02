@@ -127,6 +127,8 @@ export function MaterialGroupForm({
 }: MaterialGroupFormProps) {
   const intl = useIntl();
   const codeMode = form.watch('codeMode');
+  const specificationCount = form.watch('specifications')?.length ?? 0;
+  const [inspectionTypeCount, setInspectionTypeCount] = useState(0);
   const [activeTab, setActiveTab] = useState('general');
   const parentGroups = useMemo(
     () =>
@@ -162,11 +164,11 @@ export function MaterialGroupForm({
               <Info className="size-4" aria-hidden="true" />
               {intl.formatMessage({ id: 'materialGroups.tabs.general' })}
             </TabsTrigger>
-            <TabsTrigger value="technical">
+            <TabsTrigger value="technical" count={specificationCount}>
               <SlidersHorizontal className="size-4" aria-hidden="true" />
               {intl.formatMessage({ id: 'materialGroups.tabs.technical' })}
             </TabsTrigger>
-            <TabsTrigger value="inspection">
+            <TabsTrigger value="inspection" count={inspectionTypeCount}>
               <ClipboardCheck className="size-4" aria-hidden="true" />
               {intl.formatMessage({ id: 'materialGroups.tabs.inspection' })}
             </TabsTrigger>
@@ -307,7 +309,8 @@ export function MaterialGroupForm({
           </TabsContent>
           <TabsContent
             value="inspection"
-            className="mt-0 min-h-0 flex-1 overflow-y-auto px-6 pb-5 pt-4"
+            forceMount
+            className="data-[state=inactive]:hidden mt-0 min-h-0 flex-1 overflow-y-auto px-6 pb-5 pt-4"
           >
             {inspectionScopeId ? (
               <SafetyInspectionTypeConfigs
@@ -316,6 +319,7 @@ export function MaterialGroupForm({
                 scopeExists={mode === 'edit'}
                 deferSave
                 onDraftsChange={onInspectionDraftsChange}
+                onAppliedCountChange={setInspectionTypeCount}
               />
             ) : (
               <p className="text-sm text-muted-foreground">

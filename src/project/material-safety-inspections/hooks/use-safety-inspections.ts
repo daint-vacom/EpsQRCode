@@ -3,6 +3,7 @@ import { pendingDocumentCountsKey } from '@/project/layout/use-my-pending-docume
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/providers/user-provider';
 import {
+  deleteMaterialSafetyInspectionDraft,
   loadMaterialSafetyInspectionHistoryTypes,
   loadMaterialSafetyInspectionPlan,
   loadMaterialSafetyInspectionQueue,
@@ -13,6 +14,7 @@ import {
   loadSafetyInspectionList,
   saveMaterialSafetyInspection,
   startMaterialSafetyInspectionDraft,
+  updateMaterialSafetyInspectionNextDueDate,
 } from '../api/safety-inspections.api';
 import type {
   MaterialSafetyInspectionPlanFilters,
@@ -217,6 +219,45 @@ export function useSaveMaterialSafetyInspectionMutation() {
         queryClient.invalidateQueries({
           queryKey: safetyInspectionKeys.detail(input.inspectionId),
         }),
+      ]),
+  });
+}
+
+export function useDeleteMaterialSafetyInspectionDraftMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (inspectionId: string) =>
+      deleteMaterialSafetyInspectionDraft(inspectionId),
+    onSuccess: (_result, inspectionId) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: materialDashboardKeys.all }),
+        queryClient.invalidateQueries({ queryKey: pendingDocumentCountsKey }),
+        queryClient.invalidateQueries({ queryKey: safetyInspectionKeys.all }),
+        queryClient.removeQueries({
+          queryKey: safetyInspectionKeys.detail(inspectionId),
+        }),
+      ]),
+  });
+}
+
+export function useUpdateMaterialSafetyInspectionNextDueDateMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      materialId: string;
+      inspectionTypeId: string;
+      nextDueDate: string;
+    }) =>
+      updateMaterialSafetyInspectionNextDueDate(
+        input.materialId,
+        input.inspectionTypeId,
+        input.nextDueDate,
+      ),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: materialDashboardKeys.all }),
+        queryClient.invalidateQueries({ queryKey: pendingDocumentCountsKey }),
+        queryClient.invalidateQueries({ queryKey: safetyInspectionKeys.all }),
       ]),
   });
 }

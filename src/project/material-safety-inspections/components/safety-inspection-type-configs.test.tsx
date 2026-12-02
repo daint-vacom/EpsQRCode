@@ -1,6 +1,6 @@
 import { vi as messagesVi } from '@/i18n/messages/vi';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IntlProvider } from 'react-intl';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,22 +8,6 @@ import { SafetyInspectionTypeConfigs } from './safety-inspection-type-configs';
 
 const mocks = vi.hoisted(() => ({
   save: vi.fn().mockResolvedValue('type-1'),
-  refetch: vi.fn(),
-  preview: {
-    token: 'preview-token-1',
-    total: 1,
-    items: [
-      {
-        materialId: 'material-1',
-        code: 'MAT-001',
-        name: 'Máy đo',
-        anchorDate: '2026-10-01',
-        lastCompletedAt: '2026-10-01T00:00:00Z',
-        oldDueDate: '2026-11-01',
-        newDueDate: '2026-12-01',
-      },
-    ],
-  },
 }));
 
 vi.mock('../hooks/use-safety-inspection-type-configs', () => ({
@@ -67,12 +51,6 @@ vi.mock('../hooks/use-safety-inspection-type-configs', () => ({
     isError: false,
     reset: vi.fn(),
   }),
-  useSafetyInspectionSchedulePreviewQuery: (...args: unknown[]) => ({
-    data: args[5] ? mocks.preview : undefined,
-    isPending: false,
-    isError: false,
-    refetch: mocks.refetch,
-  }),
 }));
 
 function renderEditor() {
@@ -88,38 +66,25 @@ function renderEditor() {
   );
 }
 
-describe('SafetyInspectionTypeConfigs schedule preview', () => {
-  it('starts unchecked, saves the preview token, and resets on reopen', async () => {
+describe('SafetyInspectionTypeConfigs', () => {
+  it('saves configuration without a manual schedule recalculation control', async () => {
     const user = userEvent.setup();
     renderEditor();
 
-    const recalculateLabel =
-      'Tính lại hạn hiện tại cho các vật tư áp dụng chu kỳ này';
-    const recalculate = screen.getByRole('checkbox', {
-      name: recalculateLabel,
-    });
-    expect(recalculate).toHaveAttribute('aria-checked', 'false');
-
-    await user.click(recalculate);
-    expect(await screen.findByText('Máy đo')).toBeInTheDocument();
-    expect(screen.getByText('2026-11-01 → 2026-12-01')).toBeInTheDocument();
     expect(
-      screen.getByText('Xem trước hạn mới của 1 vật tư'),
-    ).toBeInTheDocument();
+      screen.queryByText(
+        'Tính lại hạn hiện tại cho các vật tư áp dụng chu kỳ này',
+      ),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
     await waitFor(() =>
       expect(mocks.save).toHaveBeenCalledWith(
-        expect.objectContaining({
-          typeId: 'type-1',
-          recalculate: true,
-          expectedPreviewToken: 'preview-token-1',
+        expect.not.objectContaining({
+          recalculate: expect.anything(),
+          expectedPreviewToken: expect.anything(),
         }),
       ),
     );
-    expect(
-      screen.getByRole('checkbox', { name: recalculateLabel }),
-    ).toHaveAttribute('aria-checked', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
   });
 });

@@ -1,6 +1,6 @@
 import { Controller } from 'react-hook-form';
 import type { Path, UseFormReturn } from 'react-hook-form';
-import { useIntl } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
@@ -93,10 +93,16 @@ function SafetyInspectionChecklistTable({
     <div className="flex min-w-0 flex-col gap-3">
       {showCount ? (
         <span className="shrink-0 text-sm text-foreground">
-          {intl.formatMessage(
-            { id: 'project.materials.safetyInspection.checklist.count' },
-            { groups: groups.length, criteria: criteriaCount },
-          )}
+          <FormattedMessage
+            id="project.materials.safetyInspection.checklist.count"
+            values={{
+              strong: (chunks) => (
+                <strong className="font-semibold">{chunks}</strong>
+              ),
+              groups: groups.length,
+              criteria: criteriaCount,
+            }}
+          />
         </span>
       ) : null}
       <ScrollArea

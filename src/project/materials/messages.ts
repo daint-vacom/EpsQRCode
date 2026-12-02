@@ -502,12 +502,80 @@ export const materialMessagesVi: Record<string, string> = {
     'Dữ liệu bảng kiểm định an toàn thiết lập riêng cho vật tư này sẽ bị xóa và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục không?',
   'project.materials.safetyInspection.typeConfig.title':
     'Các loại kiểm định an toàn',
-  'project.materials.safetyInspection.typeConfig.newDraftTab':
-    'Loại kiểm định mới',
-  'project.materials.safetyChecklistTemplates.page.title':
-    'Mẫu bảng kiểm định an toàn',
+  'project.materials.safetyInspection.typeConfig.newDraftTab': 'Kiểm định mới',
+  'project.materials.safetyInspection.typeConfig.tabError':
+    'Có lỗi cấu hình kiểm định, vui lòng kiểm tra lại các trường thông tin',
+  'project.materials.safetyInspection.typeConfig.delete.action':
+    'Xóa loại kiểm định',
+  'project.materials.safetyInspection.typeConfig.delete.title':
+    'Gỡ loại kiểm định khỏi cấu hình?',
+  'project.materials.safetyInspection.typeConfig.delete.description':
+    'Loại kiểm định sẽ bị gỡ khỏi phạm vi hiện tại và các phạm vi con đang kế thừa. Cấu hình riêng ở phạm vi con vẫn được giữ.',
+  'project.materials.safetyInspection.typeConfig.noAvailableCatalogTypes':
+    'Danh mục chưa có loại kiểm định nào.',
+  'project.materials.safetyInspection.typeConfig.addSelected': 'Thêm cấu hình',
+  'project.materials.safetyInspection.typeCatalog.title': 'Danh mục kiểm định',
+  'project.materials.safetyInspection.typeCatalog.actions.create': 'Thêm loại',
+  'project.materials.safetyInspection.typeCatalog.actions.edit': 'Sửa',
+  'project.materials.safetyInspection.typeCatalog.actions.editSelected':
+    'Sửa loại',
+  'project.materials.safetyInspection.typeCatalog.delete.title':
+    'Xóa loại kiểm định?',
+  'project.materials.safetyInspection.typeCatalog.delete.description':
+    'Loại kiểm định “{name}” sẽ được lưu trữ và ẩn khỏi danh mục áp dụng mới. Các mẫu, cấu hình và phiếu kiểm định liên quan vẫn được giữ lại.',
+  'project.materials.safetyInspection.typeCatalog.fields.name':
+    'Tên loại kiểm định',
+  'project.materials.safetyInspection.typeCatalog.count': 'loại kiểm định',
+  'project.materials.safetyInspection.typeCatalog.empty':
+    'Chưa có loại kiểm định trong danh mục.',
+  'project.materials.safetyInspection.typeCatalog.errors.permission':
+    'Bạn không có quyền xem danh mục kiểm định.',
+  'project.materials.safetyInspection.typeCatalog.errors.load':
+    'Không thể tải danh mục kiểm định.',
+  'project.materials.safetyInspection.typeCatalog.dialog.create':
+    'Thêm loại kiểm định an toàn',
+  'project.materials.safetyInspection.typeCatalog.dialog.edit':
+    'Sửa loại kiểm định an toàn',
+  'project.materials.safetyInspection.typeCatalog.toasts.saved':
+    'Đã lưu loại kiểm định.',
+  'project.materials.safetyInspection.typeCatalog.toasts.archived':
+    'Đã xóa loại kiểm định.',
+  'project.materials.safetyInspection.typeCatalog.archived': 'Đã lưu trữ',
+  'project.materials.safetyInspectionTemplates.page.title':
+    'Danh mục kiểm định',
+  'project.materials.safetyInspectionTemplates.actions.create': 'Thêm mẫu',
+  'project.materials.safetyInspectionTemplates.fields.type': 'Loại kiểm định',
+  'project.materials.safetyInspectionTemplates.fields.name': 'Mẫu kiểm định',
+  'project.materials.safetyInspectionTemplates.fields.interval': 'Thời hạn',
+  'project.materials.safetyInspectionTemplates.fields.contents':
+    'Nội dung kiểm định',
+  'project.materials.safetyInspectionTemplates.count': 'mẫu kiểm định',
+  'project.materials.safetyInspectionTemplates.empty':
+    'Chưa có mẫu kiểm định trong danh mục này.',
+  'project.materials.safetyInspectionTemplates.dialog.addTitle':
+    'Thêm mẫu kiểm định an toàn',
+  'project.materials.safetyInspectionTemplates.dialog.editTitle':
+    'Sửa mẫu kiểm định an toàn',
+  'project.materials.safetyInspectionTemplates.toasts.saved':
+    'Đã lưu mẫu kiểm định an toàn.',
+  'project.materials.safetyInspectionTemplates.toasts.deleted':
+    'Đã xóa mẫu kiểm định an toàn.',
+  'project.materials.safetyInspectionTemplates.delete.title':
+    'Xóa mẫu kiểm định an toàn?',
+  'project.materials.safetyInspectionTemplates.delete.description':
+    'Mẫu kiểm định “{name}” sẽ bị xóa khỏi danh mục. Các cấu hình đã áp dụng trước đó không thay đổi.',
+  'project.materials.safetyInspectionTemplates.validation.name':
+    'Vui lòng nhập tên mẫu kiểm định.',
+  'project.materials.safetyInspectionTemplates.discard.title': 'Bỏ thay đổi?',
+  'project.materials.safetyInspectionTemplates.discard.description':
+    'Nội dung đang chỉnh sửa sẽ không được lưu.',
+  'project.materials.safetyInspectionTemplates.discard.confirm': 'Bỏ thay đổi',
+  'project.materials.safetyInspectionTemplates.select': 'Chọn mẫu có sẵn',
+  'project.materials.safetyInspectionTemplates.validation.type':
+    'Vui lòng chọn loại kiểm định từ danh mục.',
+  'project.materials.safetyChecklistTemplates.page.title': 'Danh mục kiểm định',
   'project.materials.safetyChecklistTemplates.actions.create': 'Thêm mẫu',
-  'project.materials.safetyChecklistTemplates.fields.name': 'Tên mẫu',
+  'project.materials.safetyChecklistTemplates.fields.name': 'Mẫu kiểm định',
   'project.materials.safetyChecklistTemplates.fields.description': 'Mô tả',
   'project.materials.safetyChecklistTemplates.fields.contents':
     'Nội dung kiểm định',
@@ -515,21 +583,25 @@ export const materialMessagesVi: Record<string, string> = {
     '{groups} nhóm · {criteria} nội dung',
   'project.materials.safetyChecklistTemplates.count': 'mẫu',
   'project.materials.safetyChecklistTemplates.dialog.addTitle':
-    'Thêm mẫu bảng kiểm định an toàn',
+    'Thêm mẫu kiểm định an toàn',
   'project.materials.safetyChecklistTemplates.dialog.editTitle':
-    'Sửa mẫu bảng kiểm định an toàn',
+    'Sửa mẫu kiểm định an toàn',
   'project.materials.safetyChecklistTemplates.errors.permission':
-    'Bạn không có quyền xem danh mục mẫu bảng kiểm định an toàn.',
+    'Bạn không có quyền xem danh mục kiểm định.',
   'project.materials.safetyChecklistTemplates.errors.load':
-    'Không thể tải danh mục mẫu bảng kiểm định an toàn.',
+    'Không thể tải danh mục kiểm định.',
   'project.materials.safetyChecklistTemplates.select.label': 'Chọn mẫu',
   'project.materials.safetyChecklistTemplates.picker.dialog.title':
-    'Chọn mẫu bảng kiểm định an toàn',
+    'Chọn mẫu kiểm định an toàn',
   'project.materials.safetyChecklistTemplates.picker.confirm': 'Dùng mẫu',
   'project.materials.safetyChecklistTemplates.picker.selectedCount':
     '{count} mẫu đã chọn',
   'project.materials.safetyChecklistTemplates.picker.search':
-    'Tìm mẫu bảng kiểm định',
+    'Tìm mẫu kiểm định',
+  'project.materials.safetyChecklistTemplates.picker.typeFilter':
+    'Loại kiểm định',
+  'project.materials.safetyChecklistTemplates.picker.allTypes':
+    'Tất cả loại kiểm định',
   'project.materials.safetyChecklistTemplates.picker.emptySearch':
     'Không tìm thấy mẫu phù hợp.',
   'project.materials.safetyChecklistTemplates.select.loading': 'Đang tải mẫu…',
@@ -537,19 +609,17 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyChecklistTemplates.select.error':
     'Không tải được mẫu',
   'project.materials.safetyChecklistTemplates.toasts.saved':
-    'Đã lưu mẫu bảng kiểm định.',
+    'Đã lưu mẫu kiểm định an toàn.',
   'project.materials.safetyChecklistTemplates.toasts.deleted':
-    'Đã xóa mẫu bảng kiểm định.',
+    'Đã xóa mẫu kiểm định an toàn.',
   'project.materials.safetyChecklistTemplates.delete.title':
-    'Xóa mẫu bảng kiểm định?',
+    'Xóa mẫu kiểm định?',
   'project.materials.safetyChecklistTemplates.delete.description':
-    'Mẫu “{name}” sẽ bị xóa khỏi danh mục. Các bảng kiểm định đã dùng mẫu này không bị thay đổi.',
+    'Mẫu “{name}” sẽ bị xóa khỏi danh mục. Các cấu hình đã áp dụng mẫu này không bị thay đổi.',
   'project.materials.safetyChecklistTemplates.discard.title': 'Bỏ thay đổi?',
   'project.materials.safetyChecklistTemplates.discard.description':
     'Nội dung đang chỉnh sửa sẽ không được lưu.',
   'project.materials.safetyChecklistTemplates.discard.confirm': 'Bỏ thay đổi',
-  'project.materials.safetyInspection.typeConfig.active': 'Đang áp dụng',
-  'project.materials.safetyInspection.typeConfig.inactive': 'Đang tắt',
   'project.materials.safetyInspection.typeConfig.add': 'Thêm loại kiểm định',
   'project.materials.safetyInspection.typeConfig.edit':
     'Chỉnh sửa loại kiểm định',
@@ -557,29 +627,22 @@ export const materialMessagesVi: Record<string, string> = {
     'Chưa cấu hình loại kiểm định an toàn.',
   'project.materials.safetyInspection.typeConfig.inherited':
     'Đang kế thừa từ {source}',
-  'project.materials.safetyInspection.typeConfig.override':
-    'Tùy chỉnh toàn bộ cấu hình loại kiểm định này',
-  'project.materials.safetyInspection.typeConfig.inheritedNotice':
-    'Đang sử dụng cấu hình kiểm định an toàn từ {source}. Bật tùy chỉnh để sửa toàn bộ cấu hình; khi tắt, thay đổi từ cấp trên sẽ được cập nhật tự động.',
-  'project.materials.safetyInspection.typeConfig.overrideNotice':
-    'Đang tùy chỉnh toàn bộ cấu hình loại kiểm định này. Thay đổi từ {source} sẽ không áp dụng cho cấu hình này.',
   'project.materials.safetyInspection.typeConfig.interval': 'Chu kỳ kiểm định',
-  'project.materials.safetyInspection.typeConfig.name': 'Tên loại kiểm định',
-  'project.materials.safetyInspection.typeConfig.enabled':
-    'Áp dụng loại kiểm định này',
+  'project.materials.safetyInspection.typeConfig.name': 'Tên kiểm định',
+  'project.materials.safetyInspection.typeConfig.enabled': 'Áp dụng',
   'project.materials.safetyInspection.typeConfig.startsOn':
     'Hạn kiểm định đầu tiên',
   'project.materials.safetyInspection.typeConfig.materialScopeHelp':
-    'Tên loại và bảng kiểm định mặc định được kế thừa từ nhóm hoặc mẫu vật tư. Có thể điều chỉnh tên, chu kỳ, trạng thái và hạn ban đầu riêng cho vật tư này.',
-  'project.materials.safetyInspection.typeConfig.materialStartsOnHelp':
-    'Chỉ áp dụng cho vật tư này. Để trống để dùng ngày đưa vào sử dụng hoặc ngày tạo vật tư làm mốc đầu tiên.',
+    'Loại kiểm định kế thừa nội dung từ nhóm hoặc mẫu vật tư. Có thể bật hoặc tắt loại này; nếu cần nội dung riêng, hãy tạo loại kiểm định mới.',
   'project.materials.safetyInspection.typeConfig.source.group': 'nhóm vật tư',
   'project.materials.safetyInspection.typeConfig.source.model': 'mẫu vật tư',
   'project.materials.safetyInspection.typeConfig.source.material': 'vật tư',
   'project.materials.safetyInspection.typeConfig.inherit':
     'Dùng cấu hình được kế thừa',
   'project.materials.safetyInspection.typeConfig.validation.name':
-    'Vui lòng nhập tên loại kiểm định.',
+    'Vui lòng chọn loại kiểm định từ danh mục.',
+  'project.materials.safetyInspection.typeConfig.validation.typeName':
+    'Vui lòng nhập tên kiểm định.',
   'project.materials.safetyInspection.typeConfig.validation.interval':
     'Chu kỳ phải là số nguyên dương.',
   'project.materials.safetyInspection.typeConfig.errors.saveTitle':
@@ -593,12 +656,6 @@ export const materialMessagesVi: Record<string, string> = {
     'Bổ sung vào bảng kiểm định được kế thừa',
   'project.materials.safetyInspection.typeConfig.checklistMode.label':
     'Cách áp dụng bảng kiểm định',
-  'project.materials.safetyInspection.typeConfig.recalculate':
-    'Tính lại hạn hiện tại cho các vật tư áp dụng chu kỳ này',
-  'project.materials.safetyInspection.typeConfig.previewCount':
-    'Xem trước hạn mới của {count} vật tư',
-  'project.materials.safetyInspection.typeConfig.previewError':
-    'Không tải được xem trước lịch kiểm định',
   'project.materials.fields.group': 'Nhóm vật tư',
   'project.materials.fields.createdAt': 'Ngày tạo',
   'project.materials.fields.updatedAt': 'Cập nhật gần nhất',
@@ -684,7 +741,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.checklist.criteriaCount':
     '{count} nội dung',
   'project.materials.safetyInspection.checklist.count':
-    'Bảng kiểm định: {groups} nhóm - {criteria} nội dung',
+    '<strong>Bảng kiểm định:</strong> {groups} nhóm - {criteria} nội dung',
   'project.materials.safetyInspection.checklist.rowNumber': 'STT',
   'project.materials.safetyInspection.checklist.note': 'Ghi chú',
   'project.materials.safetyInspection.checklist.addCriterion': 'Thêm nội dung',
@@ -722,7 +779,18 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.actions.continue': 'Tiếp tục kiểm định',
   'project.materials.safetyInspection.actions.saveDraft': 'Lưu nháp',
   'project.materials.safetyInspection.actions.complete': 'Hoàn tất phiếu',
+  'project.materials.safetyInspection.actions.deleteDraft': 'Xóa phiếu',
   'project.materials.safetyInspection.actions.back': 'Quay lại',
+  'project.materials.safetyInspection.draft.outdatedTitle':
+    'Dữ liệu kiểm định đã cũ',
+  'project.materials.safetyInspection.draft.outdatedDescription':
+    'Bảng kiểm định của phiếu đã thay đổi sau khi phiếu được tạo. Nội dung đã lưu vẫn được giữ nguyên; bạn có thể tiếp tục phiếu này hoặc xóa phiếu nếu không còn phù hợp.',
+  'project.materials.safetyInspection.deleteDraft.title':
+    'Xóa phiếu kiểm định đang làm dở?',
+  'project.materials.safetyInspection.deleteDraft.description':
+    'Phiếu và các tệp đính kèm của phiếu sẽ bị xóa. Thao tác này không thể hoàn tác.',
+  'project.materials.safetyInspection.toasts.draftDeleted':
+    'Đã xóa phiếu kiểm định.',
   'project.materials.safetyInspection.attachments.download': 'Tải tệp',
   'project.materials.safetyInspection.attachments.saved': 'Tệp đã đính kèm',
   'project.materials.safetyInspection.attachments.unavailable':
@@ -769,6 +837,9 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.queue.lastInspection':
     'Kiểm định lần cuối',
   'project.materials.safetyInspection.queue.nextDue': 'Hạn kiểm định kế tiếp',
+  'project.materials.safetyInspection.actions.view': 'Xem phiếu kiểm định',
+  'project.materials.safetyInspection.toasts.nextDueUpdated':
+    'Đã cập nhật hạn kiểm định kế tiếp.',
   'project.materials.safetyInspection.queue.status': 'Trạng thái',
   'project.materials.safetyInspection.queue.status.due': 'Cần kiểm định',
   'project.materials.safetyInspection.queue.status.upcoming':
@@ -1441,12 +1512,86 @@ export const materialMessagesEn: Record<string, string> = {
     'The safety checklist configured for this material will be deleted and cannot be recovered. Do you want to continue?',
   'project.materials.safetyInspection.typeConfig.title':
     'Safety inspection types',
-  'project.materials.safetyInspection.typeConfig.newDraftTab':
-    'New inspection type',
-  'project.materials.safetyChecklistTemplates.page.title':
-    'Safety inspection checklist templates',
+  'project.materials.safetyInspection.typeConfig.newDraftTab': 'New inspection',
+  'project.materials.safetyInspection.typeConfig.tabError':
+    'There is an error in the inspection configuration. Please review the information fields.',
+  'project.materials.safetyInspection.typeConfig.delete.action':
+    'Remove inspection type',
+  'project.materials.safetyInspection.typeConfig.delete.title':
+    'Remove inspection type from this configuration?',
+  'project.materials.safetyInspection.typeConfig.delete.description':
+    'The type will be removed from this scope and child scopes that inherit it. Child scopes with their own configuration will be kept.',
+  'project.materials.safetyInspection.typeConfig.noAvailableCatalogTypes':
+    'There are no inspection categories in the catalog.',
+  'project.materials.safetyInspection.typeConfig.addSelected':
+    'Add configuration',
+  'project.materials.safetyInspection.typeCatalog.title': 'Inspection catalog',
+  'project.materials.safetyInspection.typeCatalog.actions.create': 'Add type',
+  'project.materials.safetyInspection.typeCatalog.actions.edit': 'Edit',
+  'project.materials.safetyInspection.typeCatalog.actions.editSelected':
+    'Edit type',
+  'project.materials.safetyInspection.typeCatalog.delete.title':
+    'Delete inspection type?',
+  'project.materials.safetyInspection.typeCatalog.delete.description':
+    'Inspection type “{name}” will be archived and hidden from new configurations. Related templates, configurations, and inspection records will be kept.',
+  'project.materials.safetyInspection.typeCatalog.fields.name':
+    'Inspection type name',
+  'project.materials.safetyInspection.typeCatalog.count': 'inspection types',
+  'project.materials.safetyInspection.typeCatalog.empty':
+    'The inspection type catalog is empty.',
+  'project.materials.safetyInspection.typeCatalog.errors.permission':
+    'You do not have permission to view the inspection catalog.',
+  'project.materials.safetyInspection.typeCatalog.errors.load':
+    'Could not load the inspection catalog.',
+  'project.materials.safetyInspection.typeCatalog.dialog.create':
+    'Add safety inspection type',
+  'project.materials.safetyInspection.typeCatalog.dialog.edit':
+    'Edit safety inspection type',
+  'project.materials.safetyInspection.typeCatalog.toasts.saved':
+    'Inspection type saved.',
+  'project.materials.safetyInspection.typeCatalog.toasts.archived':
+    'Inspection type deleted.',
+  'project.materials.safetyInspection.typeCatalog.archived': 'Archived',
+  'project.materials.safetyInspectionTemplates.page.title':
+    'Inspection catalog',
+  'project.materials.safetyInspectionTemplates.actions.create': 'Add template',
+  'project.materials.safetyInspectionTemplates.fields.type': 'Inspection type',
+  'project.materials.safetyInspectionTemplates.fields.name':
+    'Inspection template',
+  'project.materials.safetyInspectionTemplates.fields.interval': 'Interval',
+  'project.materials.safetyInspectionTemplates.fields.contents':
+    'Inspection checklist',
+  'project.materials.safetyInspectionTemplates.count': 'templates',
+  'project.materials.safetyInspectionTemplates.empty':
+    'No inspection templates in this catalog.',
+  'project.materials.safetyInspectionTemplates.dialog.addTitle':
+    'Add safety inspection template',
+  'project.materials.safetyInspectionTemplates.dialog.editTitle':
+    'Edit safety inspection template',
+  'project.materials.safetyInspectionTemplates.toasts.saved':
+    'Safety inspection template saved.',
+  'project.materials.safetyInspectionTemplates.toasts.deleted':
+    'Safety inspection template deleted.',
+  'project.materials.safetyInspectionTemplates.delete.title':
+    'Delete safety inspection template?',
+  'project.materials.safetyInspectionTemplates.delete.description':
+    'Inspection template “{name}” will be removed. Existing configurations will not change.',
+  'project.materials.safetyInspectionTemplates.validation.name':
+    'Enter an inspection template name.',
+  'project.materials.safetyInspectionTemplates.discard.title':
+    'Discard changes?',
+  'project.materials.safetyInspectionTemplates.discard.description':
+    'Your edits will not be saved.',
+  'project.materials.safetyInspectionTemplates.discard.confirm':
+    'Discard changes',
+  'project.materials.safetyInspectionTemplates.select':
+    'Choose an existing template',
+  'project.materials.safetyInspectionTemplates.validation.type':
+    'Choose an inspection type from the catalog.',
+  'project.materials.safetyChecklistTemplates.page.title': 'Inspection catalog',
   'project.materials.safetyChecklistTemplates.actions.create': 'Add template',
-  'project.materials.safetyChecklistTemplates.fields.name': 'Template name',
+  'project.materials.safetyChecklistTemplates.fields.name':
+    'Inspection template',
   'project.materials.safetyChecklistTemplates.fields.description':
     'Description',
   'project.materials.safetyChecklistTemplates.fields.contents':
@@ -1455,21 +1600,25 @@ export const materialMessagesEn: Record<string, string> = {
     '{groups} groups · {criteria} items',
   'project.materials.safetyChecklistTemplates.count': 'templates',
   'project.materials.safetyChecklistTemplates.dialog.addTitle':
-    'Add safety inspection checklist template',
+    'Add safety inspection template',
   'project.materials.safetyChecklistTemplates.dialog.editTitle':
-    'Edit safety inspection checklist template',
+    'Edit safety inspection template',
   'project.materials.safetyChecklistTemplates.errors.permission':
-    'You do not have permission to view safety checklist templates.',
+    'You do not have permission to view the inspection catalog.',
   'project.materials.safetyChecklistTemplates.errors.load':
-    'Could not load safety checklist templates.',
+    'Could not load the inspection catalog.',
   'project.materials.safetyChecklistTemplates.select.label': 'Choose template',
   'project.materials.safetyChecklistTemplates.picker.dialog.title':
-    'Choose safety inspection checklist template',
+    'Choose a safety inspection template',
   'project.materials.safetyChecklistTemplates.picker.confirm': 'Use template',
   'project.materials.safetyChecklistTemplates.picker.selectedCount':
     '{count, plural, one {# template selected} other {# templates selected}}',
   'project.materials.safetyChecklistTemplates.picker.search':
-    'Search checklist templates',
+    'Search safety inspection templates',
+  'project.materials.safetyChecklistTemplates.picker.typeFilter':
+    'Inspection type',
+  'project.materials.safetyChecklistTemplates.picker.allTypes':
+    'All inspection types',
   'project.materials.safetyChecklistTemplates.picker.emptySearch':
     'No matching templates found.',
   'project.materials.safetyChecklistTemplates.select.loading':
@@ -1479,44 +1628,33 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.safetyChecklistTemplates.select.error':
     'Could not load templates',
   'project.materials.safetyChecklistTemplates.toasts.saved':
-    'Checklist template saved.',
+    'Safety inspection template saved.',
   'project.materials.safetyChecklistTemplates.toasts.deleted':
-    'Checklist template deleted.',
+    'Safety inspection template deleted.',
   'project.materials.safetyChecklistTemplates.delete.title':
-    'Delete checklist template?',
+    'Delete inspection template?',
   'project.materials.safetyChecklistTemplates.delete.description':
-    '“{name}” will be removed from the catalog. Checklists that already used it will not change.',
+    '“{name}” will be removed from the catalog. Configurations that already applied it will not change.',
   'project.materials.safetyChecklistTemplates.discard.title':
     'Discard changes?',
   'project.materials.safetyChecklistTemplates.discard.description':
     'The edits in progress will not be saved.',
   'project.materials.safetyChecklistTemplates.discard.confirm':
     'Discard changes',
-  'project.materials.safetyInspection.typeConfig.active': 'Enabled',
-  'project.materials.safetyInspection.typeConfig.inactive': 'Disabled',
   'project.materials.safetyInspection.typeConfig.add': 'Add inspection type',
   'project.materials.safetyInspection.typeConfig.edit': 'Edit inspection type',
   'project.materials.safetyInspection.typeConfig.empty':
     'No safety inspection types are configured.',
   'project.materials.safetyInspection.typeConfig.inherited':
     'Inherited from {source}',
-  'project.materials.safetyInspection.typeConfig.override':
-    'Override this inspection type configuration',
-  'project.materials.safetyInspection.typeConfig.inheritedNotice':
-    'Using the safety inspection configuration from {source}. Turn on override to edit the full configuration; when off, changes from the parent are synced automatically.',
-  'project.materials.safetyInspection.typeConfig.overrideNotice':
-    'This inspection type configuration is overridden. Changes from {source} will not update it.',
   'project.materials.safetyInspection.typeConfig.interval':
     'Inspection interval',
-  'project.materials.safetyInspection.typeConfig.name': 'Inspection type name',
-  'project.materials.safetyInspection.typeConfig.enabled':
-    'Apply this inspection type',
+  'project.materials.safetyInspection.typeConfig.name': 'Inspection name',
+  'project.materials.safetyInspection.typeConfig.enabled': 'Apply',
   'project.materials.safetyInspection.typeConfig.startsOn':
     'First inspection due date',
   'project.materials.safetyInspection.typeConfig.materialScopeHelp':
-    'The type name and checklist are inherited by default from the group or model. You can adjust the name, interval, status, and initial due date for this material.',
-  'project.materials.safetyInspection.typeConfig.materialStartsOnHelp':
-    'Applies only to this material. Leave blank to use its in-service date or creation date as the initial schedule date.',
+    'The inspection type inherits its content from the group or model. You can enable or disable it; create a new inspection type for different content.',
   'project.materials.safetyInspection.typeConfig.source.group':
     'material group',
   'project.materials.safetyInspection.typeConfig.source.model':
@@ -1525,7 +1663,9 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.safetyInspection.typeConfig.inherit':
     'Use inherited configuration',
   'project.materials.safetyInspection.typeConfig.validation.name':
-    'Enter an inspection type name.',
+    'Choose an inspection type from the catalog.',
+  'project.materials.safetyInspection.typeConfig.validation.typeName':
+    'Enter an inspection name.',
   'project.materials.safetyInspection.typeConfig.validation.interval':
     'The interval must be a positive whole number.',
   'project.materials.safetyInspection.typeConfig.errors.saveTitle':
@@ -1539,12 +1679,6 @@ export const materialMessagesEn: Record<string, string> = {
     'Add to the inherited checklist',
   'project.materials.safetyInspection.typeConfig.checklistMode.label':
     'Checklist behavior',
-  'project.materials.safetyInspection.typeConfig.recalculate':
-    'Recalculate current due dates for materials using this interval',
-  'project.materials.safetyInspection.typeConfig.previewCount':
-    'Preview new due dates for {count} materials',
-  'project.materials.safetyInspection.typeConfig.previewError':
-    'Could not load the inspection schedule preview',
   'project.materials.fields.group': 'Material group',
   'project.materials.fields.createdAt': 'Created',
   'project.materials.fields.updatedAt': 'Last updated',
@@ -1627,7 +1761,7 @@ export const materialMessagesEn: Record<string, string> = {
     'Expand group {group}',
   'project.materials.safetyInspection.checklist.criteriaCount': '{count} items',
   'project.materials.safetyInspection.checklist.count':
-    'Checklist: {groups} groups - {criteria} items',
+    '<strong>Checklist:</strong> {groups} groups - {criteria} items',
   'project.materials.safetyInspection.checklist.rowNumber': 'No.',
   'project.materials.safetyInspection.checklist.note': 'Note',
   'project.materials.safetyInspection.checklist.addCriterion': 'Add content',
@@ -1666,7 +1800,18 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.safetyInspection.actions.continue': 'Continue inspection',
   'project.materials.safetyInspection.actions.saveDraft': 'Save draft',
   'project.materials.safetyInspection.actions.complete': 'Complete inspection',
+  'project.materials.safetyInspection.actions.deleteDraft': 'Delete draft',
   'project.materials.safetyInspection.actions.back': 'Back',
+  'project.materials.safetyInspection.draft.outdatedTitle':
+    'Inspection data is out of date',
+  'project.materials.safetyInspection.draft.outdatedDescription':
+    'The inspection checklist changed after this draft was created. Its saved content is unchanged; you can continue this draft or delete it if it no longer applies.',
+  'project.materials.safetyInspection.deleteDraft.title':
+    'Delete this unfinished inspection?',
+  'project.materials.safetyInspection.deleteDraft.description':
+    'The inspection and its attachments will be deleted. This action cannot be undone.',
+  'project.materials.safetyInspection.toasts.draftDeleted':
+    'Inspection draft deleted.',
   'project.materials.safetyInspection.attachments.download': 'Download file',
   'project.materials.safetyInspection.attachments.saved': 'Attached files',
   'project.materials.safetyInspection.attachments.unavailable':
@@ -1712,6 +1857,9 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.safetyInspection.queue.allStatuses': 'All statuses',
   'project.materials.safetyInspection.queue.lastInspection': 'Last inspection',
   'project.materials.safetyInspection.queue.nextDue': 'Next due date',
+  'project.materials.safetyInspection.actions.view': 'View inspection form',
+  'project.materials.safetyInspection.toasts.nextDueUpdated':
+    'Next inspection due date updated.',
   'project.materials.safetyInspection.queue.status': 'Status',
   'project.materials.safetyInspection.queue.status.due': 'Inspection due',
   'project.materials.safetyInspection.queue.status.upcoming': 'Not due',

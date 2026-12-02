@@ -299,6 +299,7 @@ export function SafetyInspectionsPage() {
                   placeholder={intl.formatMessage({
                     id: 'project.materials.safetyInspection.allTypes',
                   })}
+                  className="w-64 shrink-0"
                   options={(summary?.inspectionTypes ?? []).map((type) => ({
                     value: type.id,
                     label: type.name,

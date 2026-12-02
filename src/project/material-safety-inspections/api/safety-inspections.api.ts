@@ -165,6 +165,28 @@ export async function loadMaterialSafetyInspectionTypes(
   );
 }
 
+export async function updateMaterialSafetyInspectionNextDueDate(
+  materialId: string,
+  inspectionTypeId: string,
+  nextDueDate: string,
+): Promise<void> {
+  assertSupabaseConfigured();
+  const result = await request<{ removedAttachmentPaths?: string[] }>(
+    supabaseApi.post('/rpc/update_material_safety_inspection_next_due_date', {
+      p_material_id: materialId,
+      p_inspection_type_id: inspectionTypeId,
+      p_next_due_date: nextDueDate,
+    }),
+  );
+  const attachmentPaths = result.removedAttachmentPaths ?? [];
+  if (attachmentPaths.length > 0) {
+    await removeStorageObjects(
+      MATERIAL_SAFETY_INSPECTIONS_BUCKET,
+      attachmentPaths,
+    ).catch(() => undefined);
+  }
+}
+
 export async function loadMaterialSafetyInspectionHistoryTypes(
   materialId: string,
   signal?: AbortSignal,
@@ -224,6 +246,33 @@ export async function loadSafetyInspection(
       })),
     ),
   };
+}
+
+export async function deleteMaterialSafetyInspectionDraft(
+  inspectionId: string,
+): Promise<void> {
+  assertSupabaseConfigured();
+  const inspection = await loadSafetyInspection(inspectionId);
+  const deleted = await request<Array<{ id: string }>>(
+    supabaseApi.delete('/material_safety_inspections', {
+      params: {
+        id: `eq.${inspectionId}`,
+        status: 'eq.in_progress',
+      },
+      headers: { Prefer: 'return=representation' },
+    }),
+  );
+  if (!deleted.some((row) => row.id === inspectionId)) {
+    throw new Error('Phiếu đã được hoàn tất hoặc không còn tồn tại.');
+  }
+  const storagePaths =
+    inspection?.attachments.map((attachment) => attachment.storagePath) ?? [];
+  if (storagePaths.length > 0) {
+    await removeStorageObjects(
+      MATERIAL_SAFETY_INSPECTIONS_BUCKET,
+      storagePaths,
+    ).catch(() => undefined);
+  }
 }
 
 function safeFileName(fileName: string) {

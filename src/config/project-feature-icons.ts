@@ -28,7 +28,7 @@ export const PROJECT_FEATURE_ICONS = {
   materialsRequiringInspection: ClipboardCheck,
   warehouseStock: Warehouse,
   safetyInspections: ClipboardList,
-  safetyChecklistTemplates: ClipboardCheck,
+  safetyInspectionCatalog: ClipboardCheck,
   handovers: ArrowRightLeft,
   receipts: ClipboardPlus,
   materialGroups: Folder,

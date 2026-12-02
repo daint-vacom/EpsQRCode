@@ -8,28 +8,37 @@ const spec: TableSpec = {
   columns: [
     { kind: 'select' },
     {
+      kind: 'custom',
+      id: 'inspectionType',
+      header: 'Loại kiểm định',
+      headerMessageId:
+        'project.materials.safetyInspectionTemplates.fields.type',
+      size: 280,
+    },
+    {
       kind: 'text',
       id: 'name',
       field: 'name',
-      header: 'Tên mẫu',
-      headerMessageId: 'project.materials.safetyChecklistTemplates.fields.name',
-      size: 300,
+      header: 'Mẫu kiểm định',
+      headerMessageId:
+        'project.materials.safetyInspectionTemplates.fields.name',
+      size: 280,
+    },
+    {
+      kind: 'custom',
+      id: 'interval',
+      header: 'Thời hạn',
+      headerMessageId:
+        'project.materials.safetyInspectionTemplates.fields.interval',
+      size: 140,
     },
     {
       kind: 'custom',
       id: 'contents',
       header: 'Nội dung',
       headerMessageId:
-        'project.materials.safetyChecklistTemplates.fields.contents',
+        'project.materials.safetyInspectionTemplates.fields.contents',
       size: 220,
-    },
-    {
-      kind: 'custom',
-      id: 'description',
-      header: 'Mô tả',
-      headerMessageId:
-        'project.materials.safetyChecklistTemplates.fields.description',
-      size: 360,
     },
   ],
 };

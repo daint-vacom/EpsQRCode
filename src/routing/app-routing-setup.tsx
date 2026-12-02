@@ -263,7 +263,7 @@ export function AppRoutingSetup() {
             element={<SafetyInspectionsPage />}
           />
           <Route
-            path={ROUTES.PROJECT.SAFETY_INSPECTION_CHECKLIST_TEMPLATES}
+            path={ROUTES.PROJECT.SAFETY_INSPECTION_CATALOG}
             element={<SafetyInspectionChecklistTemplatesPage />}
           />
           <Route

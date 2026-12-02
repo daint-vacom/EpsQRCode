@@ -15,6 +15,7 @@ import { DataGridPagination } from '@/components/ui/data-grid-pagination';
 import { DataGridTable } from '@/components/ui/data-grid-table';
 import { ErrorState } from '@/components/ui/error-state';
 import { SearchInput } from '@/components/ui/inputs/search-input';
+import { OptionSelect, type SelectOption } from '@/components/ui/option-select';
 import { useSafetyInspectionChecklistTemplatesQuery } from '../hooks/use-safety-inspection-checklist-templates';
 import type {
   SafetyInspectionChecklistTemplate,
@@ -25,6 +26,7 @@ import {
   useSafetyInspectionChecklistTemplateSelectionRowColumns,
 } from '../table/safety-inspection-checklist-template-selection.columns.generated';
 import { SafetyInspectionChecklistTemplatePickerDialogShell } from './safety-inspection-checklist-template-picker-dialog.generated';
+import { formatSafetyInspectionInterval } from './safety-inspection-schedule-cells';
 
 const PAGE_SIZE = 10;
 
@@ -32,12 +34,20 @@ export interface SafetyInspectionChecklistTemplatePickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect: (template: SafetyInspectionChecklistTemplate) => void;
+  inspectionTypeId: string;
+  inspectionTypeOptions: SelectOption[];
+  onInspectionTypeChange: (value: string) => void;
+  inspectionTypeLoading?: boolean;
 }
 
 export function SafetyInspectionChecklistTemplatePicker({
   open,
   onOpenChange,
   onSelect,
+  inspectionTypeId,
+  inspectionTypeOptions,
+  onInspectionTypeChange,
+  inspectionTypeLoading = false,
 }: SafetyInspectionChecklistTemplatePickerProps) {
   const intl = useIntl();
   const query = useSafetyInspectionChecklistTemplatesQuery(open);
@@ -50,15 +60,35 @@ export function SafetyInspectionChecklistTemplatePicker({
   const items = useMemo<SafetyInspectionChecklistTemplateSelectionRow[]>(() => {
     const keyword = search.trim().toLocaleLowerCase();
     return (query.data ?? [])
+      .filter(
+        (template) =>
+          template.inspectionTypeId !== null &&
+          template.inspectionTypeName !== null &&
+          template.inspectionTypeArchivedAt === null &&
+          template.intervalValue !== null &&
+          template.intervalUnit !== null,
+      )
+      .filter(
+        (template) =>
+          !inspectionTypeId || template.inspectionTypeId === inspectionTypeId,
+      )
       .filter((template) =>
-        `${template.name} ${template.description ?? ''}`
+        `${template.name} ${template.inspectionTypeName} ${formatSafetyInspectionInterval(
+          intl,
+          template.intervalValue,
+          template.intervalUnit,
+        )}`
           .toLocaleLowerCase()
           .includes(keyword),
       )
       .map((template) => ({
         id: template.id,
         name: template.name,
-        description: template.description,
+        inspectionTypeId: template.inspectionTypeId,
+        inspectionTypeName: template.inspectionTypeName,
+        inspectionTypeArchivedAt: template.inspectionTypeArchivedAt,
+        intervalValue: template.intervalValue,
+        intervalUnit: template.intervalUnit,
         updatedAt: template.updatedAt,
         groupCount: template.checklist.length,
         criterionCount: template.checklist.reduce(
@@ -66,7 +96,7 @@ export function SafetyInspectionChecklistTemplatePicker({
           0,
         ),
       }));
-  }, [query.data, search]);
+  }, [inspectionTypeId, intl, query.data, search]);
   const columns = useSafetyInspectionChecklistTemplateSelectionRowColumns();
   const table = useReactTable({
     data: items,
@@ -106,6 +136,12 @@ export function SafetyInspectionChecklistTemplatePicker({
     setPagination({ pageIndex: 0, pageSize: PAGE_SIZE });
     setRowSelection({});
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    setPagination((current) => ({ ...current, pageIndex: 0 }));
+    setRowSelection({});
+  }, [inspectionTypeId, open]);
 
   const confirmSelection = () => {
     const selectedTemplate = query.data?.find(
@@ -163,17 +199,35 @@ export function SafetyInspectionChecklistTemplatePicker({
               id: 'project.materials.safetyChecklistTemplates.count',
             })}
             stats={
-              <SearchInput
-                aria-label={intl.formatMessage({
-                  id: 'project.materials.safetyChecklistTemplates.picker.search',
-                })}
-                value={search}
-                className="w-72 shrink-0"
-                onSearch={(value) => {
-                  setSearch(value);
-                  setPagination((current) => ({ ...current, pageIndex: 0 }));
-                }}
-              />
+              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+                <SearchInput
+                  aria-label={intl.formatMessage({
+                    id: 'project.materials.safetyChecklistTemplates.picker.search',
+                  })}
+                  value={search}
+                  className="w-72 shrink-0"
+                  onSearch={(value) => {
+                    setSearch(value);
+                    setPagination((current) => ({ ...current, pageIndex: 0 }));
+                  }}
+                />
+                <div className="flex min-w-0 items-center gap-2">
+                  <OptionSelect
+                    aria-label={intl.formatMessage({
+                      id: 'project.materials.safetyChecklistTemplates.picker.typeFilter',
+                    })}
+                    placeholder={intl.formatMessage({
+                      id: 'project.materials.safetyChecklistTemplates.picker.allTypes',
+                    })}
+                    options={inspectionTypeOptions}
+                    value={inspectionTypeId}
+                    onChange={onInspectionTypeChange}
+                    loading={inspectionTypeLoading}
+                    canDeselect
+                    className="w-60 shrink-0"
+                  />
+                </div>
+              </div>
             }
           />
           <CardTable className="min-h-0 flex-1 overflow-auto">
