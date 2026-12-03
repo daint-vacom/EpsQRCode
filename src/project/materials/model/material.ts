@@ -94,6 +94,29 @@ export interface MaterialPublicDetailSpecification {
   valueLabels: string[];
 }
 
+export interface MaterialPublicSafetyInspectionSchedule {
+  typeId: string;
+  typeName: string;
+  enabled: boolean;
+  intervalValue: number | null;
+  intervalUnit: 'day' | 'month' | 'quarter' | null;
+  nextDueDate: string | null;
+  daysRemaining: number | null;
+  status: 'disabled' | 'not_scheduled' | 'due' | 'upcoming' | 'in_progress';
+}
+
+export interface MaterialPublicSafetyInspectionHistoryItem {
+  id: string;
+  typeName: string;
+  inspectedAt: string;
+  result: 'passed' | 'failed' | null;
+}
+
+export interface MaterialPublicSafetyInspection {
+  schedules: MaterialPublicSafetyInspectionSchedule[];
+  history: MaterialPublicSafetyInspectionHistoryItem[];
+}
+
 export interface MaterialPublicDetail {
   basicInfo: {
     code: string;
@@ -113,6 +136,7 @@ export interface MaterialPublicDetail {
     } | null;
   } | null;
   specifications: MaterialPublicDetailSpecification[] | null;
+  safetyInspection: MaterialPublicSafetyInspection | null;
 }
 
 export type MaterialBorrowerSnapshot = Pick<

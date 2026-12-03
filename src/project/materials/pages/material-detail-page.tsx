@@ -55,6 +55,10 @@ import { CardLoading } from '@/components/ui/loading';
 import { PageBackButton } from '@/components/ui/page-back-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  MaterialPublicSafetyInspectionHistoryTab,
+  MaterialPublicSafetyInspectionScheduleTab,
+} from '../components/material-public-safety-inspection';
 import { MaterialQrCodeHoverCard } from '../components/material-qr-code-hover-card';
 import { useRecordMaterialQrScanMutation } from '../hooks/use-material-qr-tracking';
 import {
@@ -81,6 +85,11 @@ const MATERIAL_DETAIL_TABS = [
     value: 'safety',
     messageId: 'project.materials.tabs.safety',
     icon: ClipboardPenLine,
+  },
+  {
+    value: 'safetyHistory',
+    messageId: 'project.materials.tabs.safetyHistory',
+    icon: History,
   },
   {
     value: 'repairs',
@@ -115,10 +124,14 @@ export function MaterialDetailPage({
   const publicDetailQuery = usePublicMaterialDetailQuery(id, publicMode);
   const material = publicMode ? undefined : materialQuery.data;
   const publicDetail = publicMode ? publicDetailQuery.data : undefined;
+  const hasPublicDetail = Boolean(
+    publicDetail &&
+    (publicDetail.basicInfo ||
+      publicDetail.specifications != null ||
+      publicDetail.safetyInspection),
+  );
   const scanRequested = new URLSearchParams(search).get('open') === 'scan';
-  const hasLoadedMaterial = publicMode
-    ? Boolean(publicDetail?.basicInfo)
-    : Boolean(material);
+  const hasLoadedMaterial = publicMode ? hasPublicDetail : Boolean(material);
   const scanAttemptedForMaterial = useRef<string | null>(null);
   const { mutate: mutateQrScan } = useRecordMaterialQrScanMutation();
 
@@ -170,6 +183,32 @@ export function MaterialDetailPage({
   ]);
   const groupsQuery = useMaterialGroupsQuery(queryEnabled && Boolean(material));
   const [activeTab, setActiveTab] = useState<MaterialDetailTabValue>('general');
+  const visibleTabs = useMemo(() => {
+    if (!publicMode) {
+      return MATERIAL_DETAIL_TABS.filter(
+        (tab) => tab.value !== 'safetyHistory',
+      );
+    }
+    if (!publicDetail) return [MATERIAL_DETAIL_TABS[0]];
+
+    const visibleValues: MaterialDetailTabValue[] = [];
+    if (publicDetail.basicInfo || publicDetail.specifications != null) {
+      visibleValues.push('general');
+    }
+    if (publicDetail.safetyInspection) {
+      visibleValues.push('safety', 'safetyHistory');
+    }
+
+    return MATERIAL_DETAIL_TABS.filter((tab) =>
+      visibleValues.includes(tab.value),
+    );
+  }, [publicDetail, publicMode]);
+
+  useEffect(() => {
+    if (!visibleTabs.some((tab) => tab.value === activeTab)) {
+      setActiveTab(visibleTabs[0]?.value ?? 'general');
+    }
+  }, [activeTab, visibleTabs]);
   const modelName = publicMode
     ? publicDetail?.basicInfo?.name ||
       intl.formatMessage({ id: 'project.materials.page.detailTitle' })
@@ -187,7 +226,7 @@ export function MaterialDetailPage({
     publicMode &&
     !isLoading &&
     !publicDetailQuery.isError &&
-    !publicDetail?.basicInfo
+    !hasPublicDetail
   ) {
     return (
       <div className="fixed inset-0 flex h-dvh w-full items-center justify-center bg-muted">
@@ -250,7 +289,7 @@ export function MaterialDetailPage({
               variant="line"
               className="w-full min-w-0 overflow-x-auto border-b-0"
             >
-              {MATERIAL_DETAIL_TABS.map((tab) => {
+              {visibleTabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <TabsTrigger key={tab.value} value={tab.value}>
@@ -317,74 +356,106 @@ export function MaterialDetailPage({
                   className="mt-0 data-[state=inactive]:hidden"
                   forceMount
                 >
-                  <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]">
-                    <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
-                      <div className="order-1 min-w-0 xl:order-none">
-                        {publicMode ? (
-                          publicDetail?.basicInfo ? (
+                  <div
+                    className={cn(
+                      'grid grid-cols-1 gap-6',
+                      (!publicMode || publicDetail?.basicInfo) &&
+                        'xl:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]',
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        'contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6',
+                        publicMode &&
+                          !publicDetail?.basicInfo &&
+                          'xl:col-span-full',
+                      )}
+                    >
+                      {(!publicMode || publicDetail?.basicInfo) && (
+                        <div className="order-1 min-w-0 xl:order-none">
+                          {publicMode ? (
+                            publicDetail?.basicInfo ? (
+                              <MaterialGalleryCard
+                                title={modelName}
+                                publicImages={publicDetail.basicInfo.images}
+                              />
+                            ) : null
+                          ) : material ? (
                             <MaterialGalleryCard
+                              material={material}
                               title={modelName}
-                              publicImages={publicDetail.basicInfo.images}
                             />
-                          ) : null
-                        ) : material ? (
-                          <MaterialGalleryCard
+                          ) : null}
+                        </div>
+                      )}
+                      {(!publicMode ||
+                        publicDetail?.specifications != null) && (
+                        <div className="order-3 min-w-0 xl:order-none">
+                          <MaterialSpecificationsCard
                             material={material}
-                            title={modelName}
+                            publicMode={publicMode}
+                            publicSpecifications={publicDetail?.specifications}
                           />
-                        ) : null}
-                      </div>
-                      <div className="order-3 min-w-0 xl:order-none">
-                        <MaterialSpecificationsCard
+                        </div>
+                      )}
+                    </div>
+                    {(!publicMode || publicDetail?.basicInfo) && (
+                      <div className="order-2 min-w-0 xl:order-none">
+                        <MaterialSummarySidebar
                           material={material}
+                          materialId={id}
                           publicMode={publicMode}
-                          publicSpecifications={publicDetail?.specifications}
+                          publicBasicInfo={publicDetail?.basicInfo}
+                          groupName={group?.name}
+                          groupLoading={groupsQuery.isPending}
+                          groupError={groupsQuery.isError}
+                          onRetryGroup={() => void groupsQuery.refetch()}
+                          ownerName={material?.ownerSnapshot.name}
+                          representativeName={
+                            material?.ownerSnapshot.representativeName
+                          }
+                          ownerLoading={false}
+                          ownerError={false}
                         />
                       </div>
-                    </div>
-                    <div className="order-2 min-w-0 xl:order-none">
-                      <MaterialSummarySidebar
-                        material={material}
-                        materialId={id}
-                        publicMode={publicMode}
-                        publicBasicInfo={publicDetail?.basicInfo}
-                        groupName={group?.name}
-                        groupLoading={groupsQuery.isPending}
-                        groupError={groupsQuery.isError}
-                        onRetryGroup={() => void groupsQuery.refetch()}
-                        ownerName={material?.ownerSnapshot.name}
-                        representativeName={
-                          material?.ownerSnapshot.representativeName
-                        }
-                        ownerLoading={false}
-                        ownerError={false}
-                      />
-                    </div>
+                    )}
                   </div>
                 </TabsContent>
-                {MATERIAL_DETAIL_TABS.filter(
-                  (tab) => tab.value !== 'general',
-                ).map((tab) => (
-                  <TabsContent
-                    key={tab.value}
-                    value={tab.value}
-                    className="mt-0"
-                  >
-                    {tab.value === 'safety' && !publicMode && material ? (
-                      <div className="space-y-4">
-                        <MaterialSafetyInspectionSchedules
-                          materialId={material.id}
-                          canManage={canManage}
+                {visibleTabs
+                  .filter((tab) => tab.value !== 'general')
+                  .map((tab) => (
+                    <TabsContent
+                      key={tab.value}
+                      value={tab.value}
+                      className="mt-0"
+                    >
+                      {tab.value === 'safety' &&
+                      publicMode &&
+                      publicDetail?.safetyInspection ? (
+                        <MaterialPublicSafetyInspectionScheduleTab
+                          schedules={publicDetail.safetyInspection.schedules}
                         />
-                        <MaterialSafetyInspectionsPanel
-                          key={material.id}
-                          materialId={material.id}
-                          canManage={canManage}
+                      ) : tab.value === 'safetyHistory' &&
+                        publicMode &&
+                        publicDetail?.safetyInspection ? (
+                        <MaterialPublicSafetyInspectionHistoryTab
+                          history={publicDetail.safetyInspection.history}
                         />
-                      </div>
-                    ) : null}
-                  </TabsContent>
-                ))}
+                      ) : tab.value === 'safety' && !publicMode && material ? (
+                        <div className="space-y-4">
+                          <MaterialSafetyInspectionSchedules
+                            materialId={material.id}
+                            canManage={canManage}
+                          />
+                          <MaterialSafetyInspectionsPanel
+                            key={material.id}
+                            materialId={material.id}
+                            canManage={canManage}
+                          />
+                        </div>
+                      ) : null}
+                    </TabsContent>
+                  ))}
               </>
             )}
           </DetailShell>

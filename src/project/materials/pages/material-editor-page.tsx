@@ -540,7 +540,6 @@ export function MaterialEditorPage() {
                     <Checkbox
                       id="material-public-specifications"
                       checked={publicDisplaySettings.specifications}
-                      disabled={!publicDisplaySettings.basicInfo}
                       onCheckedChange={(specifications) =>
                         setPublicDisplaySettings((current) => ({
                           ...current,
@@ -557,6 +556,26 @@ export function MaterialEditorPage() {
                       })}
                     </Label>
                   </div>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Checkbox
+                      id="material-public-safety-inspection"
+                      checked={publicDisplaySettings.safetyInspection}
+                      onCheckedChange={(safetyInspection) =>
+                        setPublicDisplaySettings((current) => ({
+                          ...current,
+                          safetyInspection: safetyInspection === true,
+                        }))
+                      }
+                    />
+                    <Label
+                      className="cursor-pointer peer-disabled:cursor-not-allowed"
+                      htmlFor="material-public-safety-inspection"
+                    >
+                      {intl.formatMessage({
+                        id: 'project.materials.form.publicDisplay.safetyInspection',
+                      })}
+                    </Label>
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -569,7 +588,6 @@ export function MaterialEditorPage() {
                   <MaterialSpecificationsTable
                     mode="material"
                     specifications={snapshotSpecifications}
-                    publicVisibilityDisabled={!publicDisplaySettings.basicInfo}
                     values={form.watch('specificationOverrides') ?? {}}
                     valueLabels={
                       form.watch('specificationOverrideLabels') ?? {}
@@ -598,7 +616,6 @@ export function MaterialEditorPage() {
                   <MaterialSpecificationsTable
                     mode="material"
                     specifications={null}
-                    publicVisibilityDisabled={!publicDisplaySettings.basicInfo}
                     values={form.watch('specificationOverrides') ?? {}}
                     valueLabels={
                       form.watch('specificationOverrideLabels') ?? {}

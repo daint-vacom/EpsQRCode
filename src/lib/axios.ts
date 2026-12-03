@@ -121,6 +121,7 @@ export function configureApiAuth(options: {
 
 type AuthRequestConfig = InternalAxiosRequestConfig & {
   _authRetry?: boolean;
+  _authToken?: string | null;
 };
 
 export type ApiAuthMode = 'bearer' | 'cookie' | 'none';
@@ -149,6 +150,25 @@ async function handleResponseError(
   if (error.response?.status === 401) {
     const requestConfig = error.config as AuthRequestConfig | undefined;
     const authTokenRequest = isAuthTokenRequest(requestConfig);
+    const currentToken = getToken();
+
+    // Another request may have refreshed the session while this response was
+    // in flight. Retry with that newer token instead of rotating its refresh
+    // token a second time.
+    if (
+      authMode === 'bearer' &&
+      !authTokenRequest &&
+      requestConfig &&
+      !requestConfig._authRetry &&
+      requestConfig._authToken &&
+      currentToken &&
+      requestConfig._authToken !== currentToken
+    ) {
+      requestConfig._authRetry = true;
+      requestConfig.headers.set('Authorization', `Bearer ${currentToken}`);
+      return instance.request(requestConfig);
+    }
+
     const currentRefreshToken = getRefreshToken();
 
     if (
@@ -235,6 +255,14 @@ export function createApiClient(
       const token = authMode === 'bearer' ? getToken() : null;
       if (token && !requestConfig.headers.has('Authorization')) {
         requestConfig.headers.set('Authorization', `Bearer ${token}`);
+      }
+      if (authMode === 'bearer') {
+        const authorization = requestConfig.headers.get('Authorization');
+        requestConfig._authToken =
+          typeof authorization === 'string' &&
+          authorization.startsWith('Bearer ')
+            ? authorization.slice('Bearer '.length)
+            : null;
       }
       return requestConfig;
     },

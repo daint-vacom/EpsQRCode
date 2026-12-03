@@ -527,7 +527,11 @@ export function buildMaterialModelImportProposals(
         useGroupSafetyInspectionChecklist: true,
         specifications,
         safetyInspectionChecklist: [],
-        publicDisplaySettings: { basicInfo: true, specifications: true },
+        publicDisplaySettings: {
+          basicInfo: true,
+          specifications: true,
+          safetyInspection: false,
+        },
         isActive: true,
         createdAt: '',
         updatedAt: '',

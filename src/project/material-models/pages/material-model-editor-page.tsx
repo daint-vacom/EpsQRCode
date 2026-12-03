@@ -367,7 +367,6 @@ export function MaterialModelEditorPage() {
                     <Checkbox
                       id="model-public-specifications"
                       checked={publicDisplaySettings.specifications}
-                      disabled={!publicDisplaySettings.basicInfo}
                       onCheckedChange={(specifications) =>
                         setPublicDisplaySettings((current) => ({
                           ...current,
@@ -381,6 +380,26 @@ export function MaterialModelEditorPage() {
                     >
                       {intl.formatMessage({
                         id: 'project.materials.form.publicDisplay.specifications',
+                      })}
+                    </Label>
+                  </div>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Checkbox
+                      id="model-public-safety-inspection"
+                      checked={publicDisplaySettings.safetyInspection}
+                      onCheckedChange={(safetyInspection) =>
+                        setPublicDisplaySettings((current) => ({
+                          ...current,
+                          safetyInspection: safetyInspection === true,
+                        }))
+                      }
+                    />
+                    <Label
+                      className="cursor-pointer peer-disabled:cursor-not-allowed"
+                      htmlFor="model-public-safety-inspection"
+                    >
+                      {intl.formatMessage({
+                        id: 'project.materials.form.publicDisplay.safetyInspection',
                       })}
                     </Label>
                   </div>
@@ -404,7 +423,6 @@ export function MaterialModelEditorPage() {
                 <MaterialSpecificationsTable
                   mode="model"
                   form={form}
-                  publicVisibilityDisabled={!publicDisplaySettings.basicInfo}
                   title={intl.formatMessage({
                     id: 'materialModels.specifications.modelTableTitle',
                   })}

@@ -112,7 +112,11 @@ describe('receipt Excel mapping', () => {
     skipInitialInspection: false,
     useGroupSafetyInspectionChecklist: false,
     specifications: [],
-    publicDisplaySettings: { basicInfo: false, specifications: false },
+    publicDisplaySettings: {
+      basicInfo: false,
+      specifications: false,
+      safetyInspection: false,
+    },
     isActive: true,
     createdAt: '',
     updatedAt: '',

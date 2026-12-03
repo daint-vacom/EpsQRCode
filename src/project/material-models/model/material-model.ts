@@ -61,12 +61,14 @@ export const materialModelFormSchema = z.object({
 export interface MaterialPublicDisplaySettings {
   basicInfo: boolean;
   specifications: boolean;
+  safetyInspection: boolean;
 }
 
 export const DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS: MaterialPublicDisplaySettings =
   {
     basicInfo: true,
     specifications: true,
+    safetyInspection: false,
   };
 
 export function mapPublicSpecificationSettings(

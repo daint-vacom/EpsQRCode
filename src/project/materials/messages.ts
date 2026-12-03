@@ -707,6 +707,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.tabs.handoverHistory': 'Lịch sử bàn giao',
   'project.materials.tabs.inventoryHistory': 'Lịch sử kiểm kê',
   'project.materials.tabs.safety': 'Kiểm định an toàn',
+  'project.materials.tabs.safetyHistory': 'Lịch sử kiểm định',
   'project.materials.tabs.safetyChecklist': 'Kiểm định an toàn',
   'project.materials.safetyInspection.checklist.empty':
     'Chưa có nhóm nội dung kiểm định.',
@@ -936,8 +937,10 @@ export const materialMessagesVi: Record<string, string> = {
     'Có thể để trống để tự sinh theo mã mẫu và bộ đếm. Ví dụ: {example}',
   'project.materials.form.publicDisplay.title': 'Thông tin hiển thị công khai',
   'project.materials.form.publicDisplay.basicInfo':
-    'Công khai thông tin vật tư',
+    'Thông tin cơ bản: gồm ảnh vật tư, mã QR, tình trạng vật tư và đơn vị đang sở hữu',
   'project.materials.form.publicDisplay.specifications': 'Thông số kỹ thuật',
+  'project.materials.form.publicDisplay.safetyInspection': 'Kiểm định an toàn',
+  'project.materials.safetyInspection.schedule.notScheduled': 'Chưa có lịch',
   'project.materials.publicDetail.title': 'Thông tin vật tư',
   'project.materials.publicDetail.basicInfo': 'Thông tin cơ bản',
   'project.materials.publicDetail.specifications': 'Thông số kỹ thuật',
@@ -1729,6 +1732,7 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.tabs.handoverHistory': 'Handover history',
   'project.materials.tabs.inventoryHistory': 'Inventory history',
   'project.materials.tabs.safety': 'Safety checks',
+  'project.materials.tabs.safetyHistory': 'Inspection history',
   'project.materials.tabs.safetyChecklist': 'Safety checks',
   'project.materials.safetyInspection.checklist.empty':
     'No safety check groups have been added.',
@@ -1958,9 +1962,11 @@ export const materialMessagesEn: Record<string, string> = {
     'Leave blank to generate the code from the model code and a counter. Example: {example}',
   'project.materials.form.publicDisplay.title': 'Publicly visible information',
   'project.materials.form.publicDisplay.basicInfo':
-    'Make material information public',
+    'Basic information: material photos, QR code, condition, and owning organization',
   'project.materials.form.publicDisplay.specifications':
     'Technical specifications',
+  'project.materials.form.publicDisplay.safetyInspection': 'Safety inspection',
+  'project.materials.safetyInspection.schedule.notScheduled': 'Not scheduled',
   'project.materials.publicDetail.title': 'Material information',
   'project.materials.publicDetail.basicInfo': 'Basic information',
   'project.materials.publicDetail.specifications': 'Technical specifications',
