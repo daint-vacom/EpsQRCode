@@ -19,6 +19,8 @@ export interface SafetyInspectionReportItem {
   unitShortName: string | null;
   unitSourceType: 'eps_department';
   materialCount: number;
+  completedMaterialCount: number;
+  dueMaterialCount: number;
 }
 
 export interface SafetyInspectionReportModel {
@@ -44,6 +46,16 @@ export interface SafetyInspectionReportResult {
   models: SafetyInspectionReportModel[];
   units: SafetyInspectionReportUnit[];
   totalMaterials: number;
+  completedMaterials: number;
+  dueMaterials: number;
+  inProgressMaterials: number;
+  notInspectedMaterials: number;
+}
+
+export interface SafetyInspectionReportStatusChartPoint {
+  name: string;
+  value: number;
+  fill: string;
 }
 
 export interface SafetyInspectionReportChartPoint {

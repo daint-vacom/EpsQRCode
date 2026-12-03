@@ -2,7 +2,7 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.page.title': 'Báo cáo',
   'reports.safetyInspection.title': 'Thống kê kiểm định thiết bị an toàn',
   'reports.safetyInspection.menu.description':
-    'Thống kê số lượng vật tư được kiểm định theo nhóm, mẫu vật tư và đơn vị EPS.',
+    'Thống kê vật tư cần kiểm định hoặc đã kiểm định trong kỳ theo nhóm, mẫu vật tư và đơn vị EPS.',
   'reports.safetyInspection.back': 'Quay lại báo cáo',
   'reports.safetyInspection.filters.group': 'Nhóm vật tư',
   'reports.safetyInspection.filters.allGroups': 'Tất cả nhóm vật tư',
@@ -20,16 +20,24 @@ export const reportMessagesVi: Record<string, string> = {
     'Vui lòng chọn khoảng thời gian hợp lệ.',
   'reports.safetyInspection.table.group': 'Nhóm vật tư',
   'reports.safetyInspection.table.model': 'Mẫu vật tư',
-  'reports.safetyInspection.table.quantity': 'Số lượng',
+  'reports.safetyInspection.table.quantity': 'Tổng trong kỳ',
+  'reports.safetyInspection.table.completed': 'Đã kiểm định',
+  'reports.safetyInspection.table.due': 'Cần kiểm định',
   'reports.safetyInspection.table.total': 'Tổng số',
   'reports.safetyInspection.table.empty':
-    'Không có thiết bị được kiểm định trong khoảng thời gian này.',
+    'Không có vật tư đến hạn hoặc được kiểm định trong khoảng thời gian này.',
   'reports.safetyInspection.chart.groupCode': 'Mã nhóm',
-  'reports.safetyInspection.chart.countLabel': 'Số lượng vật tư được kiểm định',
-  'reports.safetyInspection.results.total': 'Tổng vật tư được kiểm định',
+  'reports.safetyInspection.chart.countLabel':
+    'Vật tư đến hạn hoặc đã kiểm định trong kỳ',
+  'reports.safetyInspection.chart.statusCountLabel': 'Vật tư',
+  'reports.safetyInspection.chart.statusTotalLabel': 'Vật tư trong kỳ',
+  'reports.safetyInspection.results.total':
+    'Tổng vật tư trong kỳ (không trùng)',
+  'reports.safetyInspection.results.completed': 'Đã kiểm định trong kỳ',
+  'reports.safetyInspection.results.due': 'Cần kiểm định trong kỳ',
   'reports.safetyInspection.results.emptyTitle': 'Chưa có số liệu kiểm định',
   'reports.safetyInspection.results.emptyDescription':
-    'Không có thiết bị an toàn nào được kiểm định trong khoảng thời gian đã chọn.',
+    'Không có vật tư đến hạn hoặc có phiếu kiểm định hoàn thành trong khoảng thời gian đã chọn.',
   'reports.safetyInspection.results.selectGroupTitle': 'Chưa chọn nhóm vật tư',
   'reports.safetyInspection.results.selectGroupDescription':
     'Chọn nhóm vật tư để xem thống kê kiểm định.',
@@ -45,7 +53,7 @@ export const reportMessagesEn: Record<string, string> = {
   'reports.page.title': 'Reports',
   'reports.safetyInspection.title': 'Safety inspection equipment statistics',
   'reports.safetyInspection.menu.description':
-    'View inspected equipment counts by material group, model, and EPS unit.',
+    'View material due or inspected during a period by group, model, and EPS unit.',
   'reports.safetyInspection.back': 'Back to reports',
   'reports.safetyInspection.filters.group': 'Material group',
   'reports.safetyInspection.filters.allGroups': 'All material groups',
@@ -63,16 +71,23 @@ export const reportMessagesEn: Record<string, string> = {
   'reports.safetyInspection.filters.invalidRange': 'Choose a valid date range.',
   'reports.safetyInspection.table.group': 'Material group',
   'reports.safetyInspection.table.model': 'Material model',
-  'reports.safetyInspection.table.quantity': 'Quantity',
+  'reports.safetyInspection.table.quantity': 'Total in period',
+  'reports.safetyInspection.table.completed': 'Inspected',
+  'reports.safetyInspection.table.due': 'Due for inspection',
   'reports.safetyInspection.table.total': 'Total',
   'reports.safetyInspection.table.empty':
-    'No equipment was inspected during this date range.',
+    'No materials were due or inspected during this date range.',
   'reports.safetyInspection.chart.groupCode': 'Group code',
-  'reports.safetyInspection.chart.countLabel': 'Inspected material count',
-  'reports.safetyInspection.results.total': 'Total inspected materials',
+  'reports.safetyInspection.chart.countLabel':
+    'Materials due or inspected during the period',
+  'reports.safetyInspection.chart.statusCountLabel': 'Materials',
+  'reports.safetyInspection.chart.statusTotalLabel': 'Materials in period',
+  'reports.safetyInspection.results.total': 'Unique materials in period',
+  'reports.safetyInspection.results.completed': 'Inspected in period',
+  'reports.safetyInspection.results.due': 'Due for inspection in period',
   'reports.safetyInspection.results.emptyTitle': 'No inspection data',
   'reports.safetyInspection.results.emptyDescription':
-    'No safety equipment was inspected during the selected date range.',
+    'No materials were due or had a completed inspection during the selected date range.',
   'reports.safetyInspection.results.selectGroupTitle':
     'No material group selected',
   'reports.safetyInspection.results.selectGroupDescription':

@@ -55,6 +55,7 @@ import {
 } from '@/components/ui/tooltip';
 import { MaterialIdentity } from '@/components/material-identity';
 import { SafetyInspectionReportGroupChart } from '../charts/safety-inspection-group.chart.generated';
+import { SafetyInspectionReportStatusChart } from '../charts/safety-inspection-status.chart.generated';
 import { useSafetyInspectionReportQuery } from '../hooks/use-safety-inspection-report';
 import type {
   SafetyInspectionReportChartPoint,
@@ -62,6 +63,7 @@ import type {
   SafetyInspectionReportFilters,
   SafetyInspectionReportItem,
   SafetyInspectionReportModel,
+  SafetyInspectionReportStatusChartPoint,
   SafetyInspectionReportUnit,
 } from '../model/safety-inspection-report';
 
@@ -71,6 +73,11 @@ const EMPTY_REPORT_MODELS: SafetyInspectionReportModel[] = [];
 const EMPTY_REPORT_UNITS: SafetyInspectionReportUnit[] = [];
 const EMPTY_SELECTED_MODEL_IDS: string[] = [];
 const YEAR_OPTIONS_PAGE_SIZE = 10;
+const INSPECTION_STATUS_COLORS = {
+  notInspected: 'var(--admin-red-primary)',
+  inProgress: 'var(--admin-amber-primary)',
+  completed: 'var(--color-success-accent,var(--color-green-600))',
+} as const;
 
 function getCurrentVietnameseYear() {
   return Number(
@@ -173,6 +180,52 @@ export function SafetyInspectionReportPage() {
     }
     return counts;
   }, [items]);
+  const statusCountsByModel = useMemo(() => {
+    const counts = new Map<string, { completed: number; due: number }>();
+    for (const item of items) {
+      const modelCounts = counts.get(item.modelId) ?? { completed: 0, due: 0 };
+      modelCounts.completed += item.completedMaterialCount;
+      modelCounts.due += item.dueMaterialCount;
+      counts.set(item.modelId, modelCounts);
+    }
+    return counts;
+  }, [items]);
+  const statusChartData = useMemo<
+    SafetyInspectionReportStatusChartPoint[]
+  >(() => {
+    const report = reportQuery.data;
+    const isEmpty = !report || report.totalMaterials === 0;
+
+    return [
+      {
+        name: intl.formatMessage({
+          id: 'project.materials.safetyInspection.queue.chart.notInspected',
+        }),
+        value: report?.notInspectedMaterials ?? 0,
+        fill: isEmpty
+          ? 'var(--admin-chart-empty)'
+          : INSPECTION_STATUS_COLORS.notInspected,
+      },
+      {
+        name: intl.formatMessage({
+          id: 'project.materials.safetyInspection.queue.chart.inProgress',
+        }),
+        value: report?.inProgressMaterials ?? 0,
+        fill: isEmpty
+          ? 'var(--admin-chart-empty)'
+          : INSPECTION_STATUS_COLORS.inProgress,
+      },
+      {
+        name: intl.formatMessage({
+          id: 'project.materials.safetyInspection.queue.chart.completed',
+        }),
+        value: report?.completedMaterials ?? 0,
+        fill: isEmpty
+          ? 'var(--admin-chart-empty)'
+          : INSPECTION_STATUS_COLORS.completed,
+      },
+    ];
+  }, [intl, reportQuery.data]);
   const modelColorIndexById = useMemo(() => {
     const sortedModels = [...models].sort((left, right) =>
       left.modelCode.localeCompare(right.modelCode, 'vi'),
@@ -560,14 +613,6 @@ export function SafetyInspectionReportPage() {
           {isAuthorized && groupId ? (
             <>
               <Card className="min-w-0">
-                <CardHeader>
-                  <CardTitle>
-                    {intl.formatMessage({
-                      id: 'reports.safetyInspection.results.total',
-                    })}
-                    : {intl.formatNumber(reportQuery.data?.totalMaterials ?? 0)}
-                  </CardTitle>
-                </CardHeader>
                 <CardContent className="min-w-0 p-0">
                   {!validDateRange ? null : groupsQuery.isError ? null : reportQuery.isError ? (
                     <ErrorState
@@ -581,162 +626,256 @@ export function SafetyInspectionReportPage() {
                       onRetry={() => void reportQuery.refetch()}
                     />
                   ) : reportQuery.isPending ? (
-                    <div className="space-y-3 px-5 pb-5">
-                      <Skeleton className="h-8 w-56" />
+                    <div className="space-y-5 px-4 pb-5">
+                      <div className="mx-auto grid min-h-[15rem] w-full max-w-4xl items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(150px,0.9fr)]">
+                        <Skeleton className="mx-auto size-48 rounded-full" />
+                        <div className="space-y-4">
+                          <Skeleton className="h-5 w-full" />
+                          <Skeleton className="h-5 w-full" />
+                          <Skeleton className="h-5 w-full" />
+                        </div>
+                      </div>
                       <Skeleton className="h-64 w-full" />
                     </div>
                   ) : (
-                    <Table
-                      containerClassName="max-h-[34rem] border-y border-border"
-                      className="w-max min-w-full border-separate border-spacing-0"
-                    >
-                      <TableHeader>
-                        <TableRow hoverable={false}>
-                          <TableHead
-                            scope="col"
-                            className="sticky top-0 z-20 w-40 min-w-40 max-w-40"
-                          >
-                            {intl.formatMessage({
-                              id: 'reports.safetyInspection.table.group',
-                            })}
-                          </TableHead>
-                          <TableHead
-                            scope="col"
-                            className="sticky top-0 z-20 min-w-64"
-                          >
-                            {intl.formatMessage({
-                              id: 'reports.safetyInspection.table.model',
-                            })}
-                          </TableHead>
-                          <TableHead
-                            scope="col"
-                            className="sticky top-0 z-10 min-w-28 text-end"
-                          >
-                            {intl.formatMessage({
-                              id: 'reports.safetyInspection.table.quantity',
-                            })}
-                          </TableHead>
-                          {hasData
-                            ? visibleUnits.map((unit) => (
-                                <TableHead
-                                  key={unit.unitId}
-                                  scope="col"
-                                  className="sticky top-0 z-10 min-w-32 text-end"
-                                >
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <span className="block cursor-help truncate">
-                                        {unit.unitShortName?.trim() ||
-                                          unit.unitName}
-                                      </span>
-                                    </TooltipTrigger>
-                                    <TooltipContent className="max-w-lg whitespace-normal break-words">
-                                      {unit.unitName}
-                                    </TooltipContent>
-                                  </Tooltip>
-                                </TableHead>
-                              ))
-                            : null}
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {models.length === 0 ? (
-                          <TableRow hoverable={false}>
-                            <TableCell colSpan={3} className="h-28 text-center">
-                              <span className="text-muted-foreground">
+                    <>
+                      <section className="mx-auto mb-5 w-full max-w-4xl border-b border-border px-4 pb-5">
+                        <div className="grid min-h-[15rem] items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(150px,0.9fr)]">
+                          <div className="relative mx-auto w-full max-w-56">
+                            <SafetyInspectionReportStatusChart
+                              data={statusChartData}
+                              countLabel={intl.formatMessage({
+                                id: 'reports.safetyInspection.chart.statusCountLabel',
+                              })}
+                              isEmpty={
+                                (reportQuery.data?.totalMaterials ?? 0) === 0
+                              }
+                            />
+                            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                              <span className="text-metric font-semibold tabular-nums text-foreground">
+                                {intl.formatNumber(
+                                  reportQuery.data?.totalMaterials ?? 0,
+                                )}
+                              </span>
+                              <span className="max-w-24 text-xs text-muted-foreground">
                                 {intl.formatMessage({
-                                  id: 'common.state.empty',
+                                  id: 'reports.safetyInspection.chart.statusTotalLabel',
                                 })}
                               </span>
-                            </TableCell>
+                            </div>
+                          </div>
+                          <div className="divide-y divide-border">
+                            {statusChartData.map((point) => (
+                              <div
+                                key={point.name}
+                                className="flex items-center justify-between gap-3 py-3 text-sm first:pt-0 last:pb-0"
+                              >
+                                <span className="flex min-w-0 items-center gap-2 text-foreground">
+                                  <span
+                                    className="size-2.5 shrink-0 rounded-full"
+                                    style={{ backgroundColor: point.fill }}
+                                    aria-hidden="true"
+                                  />
+                                  <span className="truncate">{point.name}</span>
+                                </span>
+                                <span className="shrink-0 font-semibold tabular-nums text-foreground">
+                                  {intl.formatNumber(point.value)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </section>
+                      <Table
+                        containerClassName="max-h-[34rem] border-y border-border"
+                        className="w-max min-w-full border-separate border-spacing-0"
+                      >
+                        <TableHeader>
+                          <TableRow hoverable={false}>
+                            <TableHead
+                              scope="col"
+                              className="sticky top-0 z-20 w-40 min-w-40 max-w-40"
+                            >
+                              {intl.formatMessage({
+                                id: 'reports.safetyInspection.table.group',
+                              })}
+                            </TableHead>
+                            <TableHead
+                              scope="col"
+                              className="sticky top-0 z-20 min-w-64"
+                            >
+                              {intl.formatMessage({
+                                id: 'reports.safetyInspection.table.model',
+                              })}
+                            </TableHead>
+                            <TableHead
+                              scope="col"
+                              className="sticky top-0 z-10 min-w-28 text-end"
+                            >
+                              {intl.formatMessage({
+                                id: 'reports.safetyInspection.table.quantity',
+                              })}
+                            </TableHead>
+                            <TableHead
+                              scope="col"
+                              className="sticky top-0 z-10 min-w-32 text-end"
+                            >
+                              {intl.formatMessage({
+                                id: 'reports.safetyInspection.table.completed',
+                              })}
+                            </TableHead>
+                            <TableHead
+                              scope="col"
+                              className="sticky top-0 z-10 min-w-32 text-end"
+                            >
+                              {intl.formatMessage({
+                                id: 'reports.safetyInspection.table.due',
+                              })}
+                            </TableHead>
+                            {hasData
+                              ? visibleUnits.map((unit) => (
+                                  <TableHead
+                                    key={unit.unitId}
+                                    scope="col"
+                                    className="sticky top-0 z-10 min-w-32 text-end"
+                                  >
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <span className="block cursor-help truncate">
+                                          {unit.unitShortName?.trim() ||
+                                            unit.unitName}
+                                        </span>
+                                      </TooltipTrigger>
+                                      <TooltipContent className="max-w-lg whitespace-normal break-words">
+                                        {unit.unitName}
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TableHead>
+                                ))
+                              : null}
                           </TableRow>
-                        ) : (
-                          models.map((model) => {
-                            const counts =
-                              countsByModel.get(model.modelId) ??
-                              new Map<string, number>();
-                            const rowTotal = [...counts.values()].reduce(
-                              (sum, count) => sum + count,
-                              0,
-                            );
-                            return (
-                              <TableRow key={model.modelId}>
-                                <TableRowHeader
-                                  scope="row"
-                                  className="w-40 min-w-40 max-w-40 font-medium"
-                                >
-                                  <MaterialGroupIdentity
-                                    name={model.groupName}
-                                  />
-                                </TableRowHeader>
-                                <TableCell className="min-w-64">
-                                  <MaterialIdentity
-                                    name={model.modelName}
-                                    code={model.modelCode}
-                                    imageUrl={
-                                      modelCatalogById.get(model.modelId)
-                                        ?.imageUrl
-                                    }
-                                  />
-                                </TableCell>
-                                <TableCell className="min-w-28 text-end font-semibold tabular-nums">
-                                  {intl.formatNumber(rowTotal)}
-                                </TableCell>
-                                {visibleUnits.map((unit) => (
+                        </TableHeader>
+                        <TableBody>
+                          {models.length === 0 ? (
+                            <TableRow hoverable={false}>
+                              <TableCell
+                                colSpan={5}
+                                className="h-28 text-center"
+                              >
+                                <span className="text-muted-foreground">
+                                  {intl.formatMessage({
+                                    id: 'common.state.empty',
+                                  })}
+                                </span>
+                              </TableCell>
+                            </TableRow>
+                          ) : (
+                            models.map((model) => {
+                              const counts =
+                                countsByModel.get(model.modelId) ??
+                                new Map<string, number>();
+                              const rowTotal = [...counts.values()].reduce(
+                                (sum, count) => sum + count,
+                                0,
+                              );
+                              const statusCounts = statusCountsByModel.get(
+                                model.modelId,
+                              ) ?? { completed: 0, due: 0 };
+                              return (
+                                <TableRow key={model.modelId}>
+                                  <TableRowHeader
+                                    scope="row"
+                                    className="w-40 min-w-40 max-w-40 font-medium"
+                                  >
+                                    <MaterialGroupIdentity
+                                      name={model.groupName}
+                                    />
+                                  </TableRowHeader>
+                                  <TableCell className="min-w-64">
+                                    <MaterialIdentity
+                                      name={model.modelName}
+                                      code={model.modelCode}
+                                      imageUrl={
+                                        modelCatalogById.get(model.modelId)
+                                          ?.imageUrl
+                                      }
+                                    />
+                                  </TableCell>
+                                  <TableCell className="min-w-28 text-end font-semibold tabular-nums">
+                                    {intl.formatNumber(rowTotal)}
+                                  </TableCell>
+                                  <TableCell className="min-w-32 text-end tabular-nums">
+                                    {intl.formatNumber(statusCounts.completed)}
+                                  </TableCell>
+                                  <TableCell className="min-w-32 text-end tabular-nums">
+                                    {intl.formatNumber(statusCounts.due)}
+                                  </TableCell>
+                                  {visibleUnits.map((unit) => (
+                                    <TableCell
+                                      key={unit.unitId}
+                                      title={unit.unitName}
+                                      className="min-w-32 text-end tabular-nums"
+                                    >
+                                      {intl.formatNumber(
+                                        counts.get(unit.unitId) ?? 0,
+                                      )}
+                                    </TableCell>
+                                  ))}
+                                </TableRow>
+                              );
+                            })
+                          )}
+                        </TableBody>
+                        {hasData ? (
+                          <TableFooter className="sticky bottom-0 z-10">
+                            <TableRow hoverable={false}>
+                              <TableRowHeader
+                                scope="row"
+                                colSpan={2}
+                                className="font-semibold"
+                              >
+                                {intl.formatMessage({
+                                  id: 'reports.safetyInspection.table.total',
+                                })}
+                              </TableRowHeader>
+                              <TableCell className="text-end font-semibold tabular-nums">
+                                {intl.formatNumber(
+                                  reportQuery.data?.totalMaterials ?? 0,
+                                )}
+                              </TableCell>
+                              <TableCell className="text-end font-semibold tabular-nums">
+                                {intl.formatNumber(
+                                  reportQuery.data?.completedMaterials ?? 0,
+                                )}
+                              </TableCell>
+                              <TableCell className="text-end font-semibold tabular-nums">
+                                {intl.formatNumber(
+                                  reportQuery.data?.dueMaterials ?? 0,
+                                )}
+                              </TableCell>
+                              {visibleUnits.map((unit) => {
+                                const total = items.reduce(
+                                  (sum, item) =>
+                                    item.unitId === unit.unitId
+                                      ? sum + item.materialCount
+                                      : sum,
+                                  0,
+                                );
+                                return (
                                   <TableCell
                                     key={unit.unitId}
                                     title={unit.unitName}
-                                    className="min-w-32 text-end tabular-nums"
+                                    className="text-end font-semibold tabular-nums"
                                   >
-                                    {intl.formatNumber(
-                                      counts.get(unit.unitId) ?? 0,
-                                    )}
+                                    {intl.formatNumber(total)}
                                   </TableCell>
-                                ))}
-                              </TableRow>
-                            );
-                          })
-                        )}
-                      </TableBody>
-                      {hasData ? (
-                        <TableFooter className="sticky bottom-0 z-10">
-                          <TableRow hoverable={false}>
-                            <TableRowHeader
-                              scope="row"
-                              colSpan={2}
-                              className="font-semibold"
-                            >
-                              {intl.formatMessage({
-                                id: 'reports.safetyInspection.table.total',
+                                );
                               })}
-                            </TableRowHeader>
-                            <TableCell className="text-end font-semibold tabular-nums">
-                              {intl.formatNumber(
-                                reportQuery.data?.totalMaterials ?? 0,
-                              )}
-                            </TableCell>
-                            {visibleUnits.map((unit) => {
-                              const total = items.reduce(
-                                (sum, item) =>
-                                  item.unitId === unit.unitId
-                                    ? sum + item.materialCount
-                                    : sum,
-                                0,
-                              );
-                              return (
-                                <TableCell
-                                  key={unit.unitId}
-                                  title={unit.unitName}
-                                  className="text-end font-semibold tabular-nums"
-                                >
-                                  {intl.formatNumber(total)}
-                                </TableCell>
-                              );
-                            })}
-                          </TableRow>
-                        </TableFooter>
-                      ) : null}
-                    </Table>
+                            </TableRow>
+                          </TableFooter>
+                        ) : null}
+                      </Table>
+                    </>
                   )}
                 </CardContent>
               </Card>
