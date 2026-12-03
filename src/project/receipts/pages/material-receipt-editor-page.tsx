@@ -1116,6 +1116,7 @@ export function MaterialReceiptEditorPage() {
             toast.success(
               intl.formatMessage({ id: 'receipts.toasts.importedFromExcel' }),
             );
+            setConfirmStepOpen(false);
             setActiveStep(2);
             navigate(
               `${ROUTES.PROJECT.RECEIPT_EDIT.replace(':id', savedId)}?step=2`,

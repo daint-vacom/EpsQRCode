@@ -39,6 +39,7 @@ const buttonVariants = cva(
       appearance: {
         default: '',
         ghost: '',
+        light: '',
       },
       underline: {
         solid: '',
@@ -329,6 +330,12 @@ const buttonVariants = cva(
         appearance: 'ghost',
         className:
           'bg-transparent text-destructive/90 hover:bg-destructive/5 data-[state=open]:bg-destructive/5',
+      },
+      {
+        variant: 'destructive',
+        appearance: 'light',
+        className:
+          'bg-[var(--color-destructive-soft,var(--color-red-50))] text-[var(--color-destructive-accent,var(--color-red-700))] hover:opacity-90 data-[state=open]:opacity-90 dark:bg-[var(--color-red-950)] dark:text-[var(--color-red-400)]',
       },
       // Size
       {

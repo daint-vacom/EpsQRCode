@@ -1585,7 +1585,7 @@ export function MaterialSpreadsheetImportPanel({
             </div>
           </div>
 
-          {modelProposals.length > 0 ? (
+          {modelProposals.length > 0 && !onImportToDraft ? (
             <section className="shrink-0 space-y-3 rounded-md border border-admin-blue-border bg-admin-blue-light/30 p-3">
               <div className="space-y-1">
                 <h3 className="text-sm font-medium">

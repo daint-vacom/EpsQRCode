@@ -4,7 +4,8 @@
 
 Variant (giữ nguyên tên API): `primary` (CTA xanh template), `light` (nền primary nhẹ), `secondary`,
 `outline`, `outline-primary` (nền trong suốt, viền neutral, chữ primary), `ghost`, `dashed`,
-`destructive`, `mono`. Size: `sm | md | lg | icon`. `mode="icon"` cho nút chỉ có icon;
+`destructive`, `mono`. `appearance="light"` dùng nền nhẹ cho `destructive`.
+Size: `sm | md | lg | icon`. `mode="icon"` cho nút chỉ có icon;
 `mode="input"` cho nút trông như ô field (dùng làm trigger Combobox/MultiSelect).
 
 ```tsx
@@ -17,6 +18,7 @@ import { Button } from '@/components/ui/button';
 <Button variant="outline-primary"><Filter /> Lọc</Button>
 
 <Button variant="secondary" size="sm"><ShieldCheck /> Phân quyền</Button>
+<Button variant="destructive" appearance="light" size="md">Từ chối</Button>
 ```
 
 - Nút icon **bắt buộc** có `aria-label`.

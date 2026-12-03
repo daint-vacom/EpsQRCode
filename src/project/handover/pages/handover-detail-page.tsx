@@ -350,7 +350,8 @@ export function HandoverDetailPage({
             <>
               <Button
                 type="button"
-                variant="secondary"
+                variant="destructive"
+                appearance="light"
                 size="md"
                 onClick={() => {
                   setReasonAction('reject');
@@ -375,7 +376,8 @@ export function HandoverDetailPage({
           {!actionsOnly && canReject ? (
             <Button
               type="button"
-              variant="secondary"
+              variant="destructive"
+              appearance="light"
               size="md"
               onClick={() => {
                 setReasonAction('reject');
@@ -493,7 +495,8 @@ export function HandoverDetailPage({
           {canReject ? (
             <Button
               type="button"
-              variant="secondary"
+              variant="destructive"
+              appearance="light"
               size="md"
               onClick={() => {
                 setReasonAction('reject');
