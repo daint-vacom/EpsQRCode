@@ -30,6 +30,15 @@ const spec: FormSpec = {
       optionsFrom: 'prop',
     },
     {
+      kind: 'switch',
+      name: 'useModelImages',
+      label: 'Sử dụng ảnh từ mẫu',
+      labelMessageId: 'project.materials.fields.useModelImages',
+      width: 'full',
+      layout: 'horizontal',
+      labelWidth: 'md',
+    },
+    {
       kind: 'text',
       name: 'serialNumber',
       label: 'Số sê-ri',

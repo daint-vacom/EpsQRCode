@@ -16,6 +16,7 @@ interface MaterialModelGalleryCardProps {
   images: MaterialModelImageDraft[];
   onImagesChange: (images: MaterialModelImageDraft[]) => void;
   messagePrefix?: string;
+  readOnlyImageIds?: string[];
 }
 
 function imageSource(image: MaterialModelImageDraft) {
@@ -26,6 +27,7 @@ export function MaterialModelGalleryCard({
   images,
   onImagesChange,
   messagePrefix = 'materialModels.gallery',
+  readOnlyImageIds = [],
 }: MaterialModelGalleryCardProps) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -66,10 +68,14 @@ export function MaterialModelGalleryCard({
       Number(second.isCover) - Number(first.isCover) ||
       first.sortOrder - second.sortOrder,
   );
+  const readOnlyIds = new Set(readOnlyImageIds);
+  const editableImageCount = images.filter(
+    (image) => !readOnlyIds.has(image.id),
+  ).length;
 
   const handleFiles = (files: File[], rejections: FileRejection[] = []) => {
     if (files.length === 0 && rejections.length === 0) return;
-    const availableSlots = MAX_IMAGES - images.length;
+    const availableSlots = MAX_IMAGES - editableImageCount;
     const acceptedFiles: File[] = [];
     const sawInvalidType = rejections.some((rejection) =>
       rejection.errors.some((error) => error.code === 'file-invalid-type'),
@@ -216,7 +222,7 @@ export function MaterialModelGalleryCard({
                 variant="outline"
                 size="sm"
                 className="shrink-0 gap-1.5"
-                disabled={images.length >= MAX_IMAGES}
+                disabled={editableImageCount >= MAX_IMAGES}
                 onClick={() => inputRef.current?.click()}
               >
                 <ImagePlus className="size-4" />
@@ -256,6 +262,7 @@ export function MaterialModelGalleryCard({
                       variant={image.isCover ? 'primary' : 'outline'}
                       size="icon"
                       className="size-7 rounded-full bg-background/95 shadow-sm"
+                      disabled={readOnlyIds.has(image.id)}
                       aria-label={intl.formatMessage({
                         id: `${messagePrefix}.setCover`,
                       })}
@@ -276,6 +283,7 @@ export function MaterialModelGalleryCard({
                       variant="ghost"
                       size="icon"
                       className="size-7 rounded-full bg-background/95 text-destructive shadow-sm hover:bg-destructive/10 hover:text-destructive"
+                      disabled={readOnlyIds.has(image.id)}
                       aria-label={intl.formatMessage({
                         id: `${messagePrefix}.remove`,
                       })}

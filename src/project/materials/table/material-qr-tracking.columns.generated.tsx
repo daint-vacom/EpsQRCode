@@ -95,7 +95,10 @@ export function useMaterialQrTrackingColumns(
           <MaterialIdentity
             name={row.nameOverride?.trim() || row.modelSnapshot.name}
             code={row.code}
-            imageUrl={row.images.find((image) => image.isCover)?.url}
+            imageUrl={
+              row.images.find((image) => image.isCover)?.url ??
+              (row.useModelImages ? row.modelImageUrl : undefined)
+            }
           />
         ),
       }),

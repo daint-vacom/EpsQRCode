@@ -11,6 +11,7 @@ export const materialFormSchema = z
     code: z.string().trim(),
     codeMode: z.enum(['auto', 'manual']),
     modelId: z.string().uuid('Vui lòng chọn mẫu vật tư.'),
+    useModelImages: z.boolean(),
     nameOverride: z.string().trim(),
     descriptionOverride: z.string().trim(),
     unit: z.string().trim(),

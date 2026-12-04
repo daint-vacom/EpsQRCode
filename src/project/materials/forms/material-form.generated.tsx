@@ -38,6 +38,7 @@ import { NumericInput } from '@/components/ui/inputs/numeric-input';
 import { OptionSelect } from '@/components/ui/option-select';
 import type { SelectOption } from '@/components/ui/option-select';
 import { ShortcutTooltip } from '@/components/ui/shortcut-tooltip';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { LinkedCodesEditor } from '../components/linked-codes-editor';
 import {
@@ -54,6 +55,7 @@ export const materialDefaultValues: MaterialFormSchemaValues = {
   code: '',
   codeMode: 'auto',
   modelId: '',
+  useModelImages: true,
   serialNumber: '',
   linkedCodes: [],
   placedIntoServiceDate: '',
@@ -196,6 +198,27 @@ export function MaterialForm({
               />
             </FormControl>
             <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={form.control}
+        name="useModelImages"
+        render={({ field }) => (
+          <FormItem
+            className="md:col-span-12 flex-row items-center gap-2.5"
+            layout="horizontal"
+            labelWidth="md"
+          >
+            <FormControl>
+              <Switch checked={field.value} onCheckedChange={field.onChange} />
+            </FormControl>
+            <FormLabel className="font-normal text-foreground">
+              {intl.formatMessage({
+                id: 'project.materials.fields.useModelImages',
+              })}
+            </FormLabel>
           </FormItem>
         )}
       />

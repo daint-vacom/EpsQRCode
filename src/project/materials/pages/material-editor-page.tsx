@@ -103,6 +103,7 @@ export function MaterialEditorPage() {
   const saveMutation = useSaveMaterialMutation();
   const editingMaterial = materialQuery.data;
   const selectedModelId = form.watch('modelId');
+  const useModelImages = form.watch('useModelImages');
   const previousModelId = useRef('');
   const hydratedModelId = useRef('');
   const hydratedMaterialRef = useRef<{ id: string; version: number } | null>(
@@ -111,6 +112,31 @@ export function MaterialEditorPage() {
   const currentModel = modelsQuery.data?.find(
     (model) =>
       model.id === (isEdit ? editingMaterial?.modelId : selectedModelId),
+  );
+  const modelGalleryImages = useMemo(() => {
+    if (!useModelImages) return [];
+    const modelImages = isEdit
+      ? (editingMaterial?.modelImages ?? [])
+      : (currentModel?.images ?? []);
+    const ownCoverExists = galleryImages.some((image) => image.isCover);
+    return modelImages.map((image, index) => ({
+      ...image,
+      id: image.id,
+      url: image.url ?? image.externalUrl ?? '',
+      storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
+      sortOrder: index,
+      isCover: ownCoverExists ? false : image.isCover,
+    }));
+  }, [
+    currentModel?.images,
+    editingMaterial?.modelImages,
+    galleryImages,
+    isEdit,
+    useModelImages,
+  ]);
+  const galleryImagesForDisplay = useMemo(
+    () => [...modelGalleryImages, ...galleryImages],
+    [galleryImages, modelGalleryImages],
   );
   const snapshot = isEdit ? editingMaterial?.modelSnapshot : currentModel;
   const snapshotSpecifications =
@@ -178,23 +204,10 @@ export function MaterialEditorPage() {
         mapPublicSpecificationSettings(currentModel.specifications),
       );
 
-      const inheritedImages = (currentModel.images ?? []).map((image) => ({
-        ...image,
-        storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
-      }));
       const uploadedImages = galleryImages.filter(
-        (image) => image.storageBucket === MATERIAL_IMAGES_BUCKET,
+        (image) => image.storageBucket !== MATERIAL_MODEL_IMAGES_BUCKET,
       );
-      const uploadedImageHasCover = uploadedImages.some(
-        (image) => image.isCover,
-      );
-      setGalleryImages([
-        ...inheritedImages.map((image) => ({
-          ...image,
-          isCover: uploadedImageHasCover ? false : image.isCover,
-        })),
-        ...uploadedImages,
-      ]);
+      setGalleryImages(uploadedImages);
     }
 
     if (shouldHydrateModelValues) {
@@ -300,8 +313,8 @@ export function MaterialEditorPage() {
   const handleSubmit = (values: MaterialFormSchemaValues) => {
     if (!canManage || (isEdit && !editingMaterial)) return;
     if (
-      galleryImages.length > 0 &&
-      !galleryImages.some((image) => image.isCover)
+      galleryImagesForDisplay.length > 0 &&
+      !galleryImagesForDisplay.some((image) => image.isCover)
     ) {
       toast.error(
         intl.formatMessage({ id: 'project.materials.gallery.coverRequired' }),
@@ -427,15 +440,21 @@ export function MaterialEditorPage() {
         >
           <MaterialModelGalleryCard
             key={id ?? 'create'}
-            images={galleryImages}
+            images={galleryImagesForDisplay}
+            readOnlyImageIds={modelGalleryImages.map((image) => image.id)}
             messagePrefix="project.materials.gallery"
             onImagesChange={(images) =>
               setGalleryImages(
-                images.map((image) =>
-                  image.file
-                    ? { ...image, storageBucket: MATERIAL_IMAGES_BUCKET }
-                    : image,
-                ),
+                images
+                  .map((image) =>
+                    image.file
+                      ? { ...image, storageBucket: MATERIAL_IMAGES_BUCKET }
+                      : image,
+                  )
+                  .filter(
+                    (image) =>
+                      image.storageBucket !== MATERIAL_MODEL_IMAGES_BUCKET,
+                  ),
               )
             }
           />
@@ -672,6 +691,7 @@ function mapMaterialToForm(material: Material): MaterialFormSchemaValues {
     code: material.code,
     codeMode: 'manual',
     modelId: material.modelId,
+    useModelImages: material.useModelImages,
     nameOverride: material.nameOverride ?? '',
     descriptionOverride: material.descriptionOverride ?? '',
     unit: material.modelSnapshot.unit,

@@ -199,6 +199,9 @@ const sample: Material = {
     images: [],
     capturedAt: '2026-10-01T00:00:00Z',
   },
+  modelImage: null,
+  modelImages: [],
+  useModelImages: true,
   modelSafetyInspectionConfig: {
     requiresInspection: false,
     inspectionIntervalValue: 1,

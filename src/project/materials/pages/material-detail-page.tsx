@@ -500,13 +500,17 @@ function MaterialGalleryCard({
   const [slides, setSlides] = useState<GallerySlide[]>([]);
   const sourceImages = useMemo(() => {
     if (!material) return publicImages ?? [];
-    return material.images.length > 0
-      ? material.images
-      : material.modelSnapshot.images.map((image) => ({
+    const modelImages = material.useModelImages
+      ? material.modelImages.map((image) => ({
           ...image,
           storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
-          url: '',
-        }));
+          url: image.url ?? image.externalUrl ?? '',
+          isCover: material.images.some((ownImage) => ownImage.isCover)
+            ? false
+            : image.isCover,
+        }))
+      : [];
+    return [...modelImages, ...material.images];
   }, [material, publicImages]);
 
   useEffect(() => {

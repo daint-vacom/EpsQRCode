@@ -108,7 +108,11 @@ function renderMaterialOption(
 }
 
 function materialImageUrl(material: Material) {
-  return material.images?.find((image) => image.isCover)?.url || undefined;
+  return (
+    material.images?.find((image) => image.isCover)?.url ||
+    (material.useModelImages ? material.modelImageUrl : undefined) ||
+    undefined
+  );
 }
 
 function renderMaterialTrigger(

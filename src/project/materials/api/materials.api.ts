@@ -56,16 +56,50 @@ export async function loadMaterials(
   const result = await request<MaterialListResult>(
     supabaseApi.post('/rpc/list_materials', { p_filters: filters }, { signal }),
   );
+  const modelImageUrls = new Map<string, Promise<string | null>>();
+  const materialsWithOwnImagesOnly = result.items.map((material) => ({
+    ...material,
+    images: material.images.filter(
+      (image) => image.storageBucket !== MATERIAL_MODEL_IMAGES_BUCKET,
+    ),
+    modelImages: [],
+  }));
+  const items =
+    options.resolveImages === false
+      ? materialsWithOwnImagesOnly
+      : await Promise.all(
+          materialsWithOwnImagesOnly.map(async (material) => {
+            let modelImageUrl = material.useModelImages
+              ? modelImageUrls.get(material.modelId)
+              : undefined;
+            if (!modelImageUrl) {
+              modelImageUrl = material.useModelImages
+                ? material.modelImage?.externalUrl
+                  ? Promise.resolve(material.modelImage.externalUrl)
+                  : material.modelImage?.storagePath
+                    ? createSignedStorageUrl(
+                        MATERIAL_MODEL_IMAGES_BUCKET,
+                        material.modelImage.storagePath,
+                        3600,
+                      )
+                    : Promise.resolve(null)
+                : Promise.resolve(null);
+              if (material.useModelImages) {
+                modelImageUrls.set(material.modelId, modelImageUrl);
+              }
+            }
+            const [resolvedMaterial, resolvedModelImageUrl] = await Promise.all(
+              [resolveMaterialImages(material, true, false), modelImageUrl],
+            );
+            return {
+              ...resolvedMaterial,
+              modelImageUrl: resolvedModelImageUrl,
+            };
+          }),
+        );
   return {
     ...result,
-    items:
-      options.resolveImages === false
-        ? result.items
-        : await Promise.all(
-            result.items.map((material) =>
-              resolveMaterialImages(material, true),
-            ),
-          ),
+    items,
   };
 }
 
@@ -242,25 +276,45 @@ export async function loadPublicMaterialDetail(
 async function resolveMaterialImages(
   material: Material,
   coverOnly = false,
+  resolveModelGallery = true,
 ): Promise<Material> {
   const images = await Promise.all(
-    material.images.map(async (image) => {
-      if (coverOnly && !image.isCover) return { ...image, url: '' };
-      return {
-        ...image,
-        url:
-          image.externalUrl ??
-          (image.storageBucket && image.storagePath
-            ? await createSignedStorageUrl(
-                image.storageBucket,
-                image.storagePath,
-                3600,
-              )
-            : ''),
-      };
-    }),
+    material.images
+      .filter((image) => image.storageBucket !== MATERIAL_MODEL_IMAGES_BUCKET)
+      .map(async (image) => {
+        if (coverOnly && !image.isCover) return { ...image, url: '' };
+        return {
+          ...image,
+          url:
+            image.externalUrl ??
+            (image.storageBucket && image.storagePath
+              ? await createSignedStorageUrl(
+                  image.storageBucket,
+                  image.storagePath,
+                  3600,
+                )
+              : ''),
+        };
+      }),
   );
-  return { ...material, images };
+  const modelImages = resolveModelGallery
+    ? await Promise.all(
+        material.modelImages.map(async (image) => ({
+          ...image,
+          storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
+          url:
+            image.externalUrl ??
+            (image.storagePath
+              ? await createSignedStorageUrl(
+                  MATERIAL_MODEL_IMAGES_BUCKET,
+                  image.storagePath,
+                  3600,
+                ).catch(() => '')
+              : ''),
+        })),
+      )
+    : [];
+  return { ...material, images, modelImages };
 }
 
 function safeFileName(fileName: string) {

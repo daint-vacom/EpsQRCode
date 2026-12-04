@@ -43,6 +43,18 @@ export interface MaterialModelSnapshot {
   capturedAt: string;
 }
 
+export interface MaterialModelImageReference {
+  storagePath: string | null;
+  externalUrl: string | null;
+}
+
+export interface MaterialModelImageRecord extends MaterialModelImageReference {
+  id: string;
+  sortOrder: number;
+  isCover: boolean;
+  url?: string;
+}
+
 export type MaterialModelSafetyInspectionConfig = Pick<
   MaterialModelSnapshot,
   | 'requiresInspection'
@@ -177,6 +189,10 @@ export interface Material {
   receiptCode?: string | null;
   modelId: string;
   modelSnapshot: MaterialModelSnapshot;
+  modelImage: MaterialModelImageReference | null;
+  modelImageUrl?: string | null;
+  modelImages: MaterialModelImageRecord[];
+  useModelImages: boolean;
   placedIntoServiceDate: string | null;
   capitalSourceId: string | null;
   capitalSourceName: string | null;
@@ -216,6 +232,7 @@ export interface Material {
 export interface MaterialFormValues {
   code: string;
   modelId: string;
+  useModelImages: boolean;
   nameOverride: string;
   descriptionOverride: string;
   unit: string;
@@ -378,7 +395,7 @@ export interface MaterialGroupedRow {
   modelId: string;
   modelName: string;
   modelCode: string;
-  modelImage: { storagePath: string | null; externalUrl: string | null } | null;
+  modelImage: MaterialModelImageReference | null;
   modelImageUrl?: string | null;
   ownerName: string | null;
   condition: MaterialCondition | null;
