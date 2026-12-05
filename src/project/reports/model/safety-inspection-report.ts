@@ -3,6 +3,9 @@ export interface SafetyInspectionReportFilters {
   endDate: string;
   groupId?: string;
   modelId?: string;
+  epsDepartmentId?: string;
+  epsTeamId?: string;
+  epsEmployeeId?: string;
 }
 
 export interface SafetyInspectionReportItem {

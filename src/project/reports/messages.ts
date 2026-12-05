@@ -26,9 +26,12 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.safetyInspection.table.total': 'Tổng số',
   'reports.safetyInspection.table.empty':
     'Không có vật tư đến hạn hoặc được kiểm định trong khoảng thời gian này.',
-  'reports.safetyInspection.chart.groupCode': 'Mã nhóm',
+  'reports.safetyInspection.cards.groupCode': 'Mã nhóm',
   'reports.safetyInspection.chart.countLabel':
     'Vật tư đến hạn hoặc đã kiểm định trong kỳ',
+  'reports.safetyInspection.cards.totalMaterialsInPeriod':
+    'Tổng vật tư trong kỳ',
+  'reports.safetyInspection.cards.inspectedPercent': 'Đã kiểm định: {percent}%',
   'reports.safetyInspection.chart.statusCountLabel': 'Vật tư',
   'reports.safetyInspection.chart.statusTotalLabel': 'Vật tư trong kỳ',
   'reports.safetyInspection.results.total':
@@ -77,9 +80,12 @@ export const reportMessagesEn: Record<string, string> = {
   'reports.safetyInspection.table.total': 'Total',
   'reports.safetyInspection.table.empty':
     'No materials were due or inspected during this date range.',
-  'reports.safetyInspection.chart.groupCode': 'Group code',
+  'reports.safetyInspection.cards.groupCode': 'Group code',
   'reports.safetyInspection.chart.countLabel':
     'Materials due or inspected during the period',
+  'reports.safetyInspection.cards.totalMaterialsInPeriod':
+    'Total materials in period',
+  'reports.safetyInspection.cards.inspectedPercent': 'Inspected: {percent}%',
   'reports.safetyInspection.chart.statusCountLabel': 'Materials',
   'reports.safetyInspection.chart.statusTotalLabel': 'Materials in period',
   'reports.safetyInspection.results.total': 'Unique materials in period',

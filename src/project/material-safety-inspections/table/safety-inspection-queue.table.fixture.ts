@@ -9,6 +9,13 @@ const spec: TableSpec = {
   columns: [
     {
       kind: 'custom',
+      id: 'status',
+      header: 'Trạng thái',
+      headerMessageId: 'project.materials.safetyInspection.queue.status',
+      size: 165,
+    },
+    {
+      kind: 'custom',
       id: 'qrCode',
       header: 'Mã QR',
       headerMessageId: 'project.materials.fields.qrCode',
@@ -44,13 +51,6 @@ const spec: TableSpec = {
       header: 'Hạn kiểm định kế tiếp',
       headerMessageId: 'project.materials.safetyInspection.queue.nextDue',
       size: 190,
-    },
-    {
-      kind: 'custom',
-      id: 'status',
-      header: 'Trạng thái',
-      headerMessageId: 'project.materials.safetyInspection.queue.status',
-      size: 165,
     },
     {
       kind: 'custom',

@@ -36,6 +36,15 @@ export function useMaterialSafetyInspectionQueueColumns(
 
     return [
       col.custom({
+        id: 'status',
+        header: intl.formatMessage({
+          id: 'project.materials.safetyInspection.queue.status',
+        }),
+        size: 165,
+        enableSorting: false,
+        cell: (row) => <SafetyInspectionStatusBadge status={row.status} />,
+      }),
+      col.custom({
         id: 'qrCode',
         header: intl.formatMessage({ id: 'project.materials.fields.qrCode' }),
         size: 90,
@@ -93,15 +102,6 @@ export function useMaterialSafetyInspectionQueueColumns(
             daysRemaining={row.daysRemaining}
           />
         ),
-      }),
-      col.custom({
-        id: 'status',
-        header: intl.formatMessage({
-          id: 'project.materials.safetyInspection.queue.status',
-        }),
-        size: 165,
-        enableSorting: false,
-        cell: (row) => <SafetyInspectionStatusBadge status={row.status} />,
       }),
       col.custom({
         id: 'startInspection',
