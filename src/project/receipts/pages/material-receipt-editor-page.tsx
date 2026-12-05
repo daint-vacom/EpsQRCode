@@ -26,6 +26,7 @@ import type { MaterialSpreadsheetImportDraftRow } from '@/project/materials/spre
 import { useWarehousesQuery } from '@/project/warehouses/hooks/use-warehouses';
 import { useQueries } from '@tanstack/react-query';
 import { getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { format } from 'date-fns';
 import {
   ChevronDown,
   ChevronRight,
@@ -34,6 +35,7 @@ import {
   CircleEllipsis,
   LoaderCircle,
   MoreHorizontal,
+  Pencil,
   Plus,
   RotateCcw,
   Save,
@@ -105,6 +107,7 @@ import { MaterialReceiptLineMaterialDrawer } from '../components/material-receip
 import { MaterialReceiptRecipientDialog } from '../components/material-receipt-recipient-dialog';
 import {
   mapMaterialReceiptToFormValues,
+  materialReceiptDefaultValues,
   MaterialReceiptHeaderForm,
   useMaterialReceiptForm,
 } from '../forms/material-receipt-form.generated';
@@ -293,7 +296,12 @@ export function MaterialReceiptEditorPage() {
   const canView = hasPermission(MATERIAL_RECEIPT_PERMISSION_CODES.view);
   const canManage = hasPermission(MATERIAL_RECEIPT_PERMISSION_CODES.manage);
   const canRead = canView || canManage;
-  const form = useMaterialReceiptForm();
+  const form = useMaterialReceiptForm({
+    defaultValues: {
+      ...materialReceiptDefaultValues,
+      receivedOn: format(new Date(), 'yyyy-MM-dd'),
+    },
+  });
   const hasUnsavedChanges = form.formState.isDirty;
   const query = useMaterialReceiptQuery(
     id,
@@ -360,6 +368,7 @@ export function MaterialReceiptEditorPage() {
   const [activeStep, setActiveStep] = useState(
     searchParams.get('step') === '2' ? 2 : 1,
   );
+  const [isHandoverEditing, setIsHandoverEditing] = useState(false);
   const [confirmStepOpen, setConfirmStepOpen] = useState(false);
   const [expandedHandoverGroupIds, setExpandedHandoverGroupIds] = useState<
     ReadonlySet<string>
@@ -396,7 +405,9 @@ export function MaterialReceiptEditorPage() {
   const receipt = query.data;
   const readOnly = Boolean(
     !canManage ||
-    (receipt && receipt.status !== 'draft' && receipt.status !== 'handover'),
+    (receipt &&
+      receipt.status !== 'draft' &&
+      (receipt.status !== 'handover' || !isHandoverEditing)),
   );
   const handoversQuery = useHandoversQuery(
     {
@@ -748,7 +759,7 @@ export function MaterialReceiptEditorPage() {
         return {
           line,
           representative: {
-            materialValues: { ...values },
+            materialValues: { ...values, inspectionConfigs: [] },
             images: (model?.images ?? []).map((image) => ({
               ...image,
               storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
@@ -825,6 +836,7 @@ export function MaterialReceiptEditorPage() {
   useEffect(() => {
     if (!receipt || loadedId.current === receipt.id) return;
     form.reset(mapMaterialReceiptToFormValues(receipt));
+    setIsHandoverEditing(false);
     setRepresentatives(
       Object.fromEntries(
         receipt.lines.flatMap((line) =>
@@ -901,6 +913,7 @@ export function MaterialReceiptEditorPage() {
         previewToken: result.previewToken,
         warehouseId: result.warehouseId,
         note: form.getValues('note'),
+        receivedOn: form.getValues('receivedOn'),
         lines,
         requestRegistrationScope,
         requestRegistrationPartyIds:
@@ -949,6 +962,7 @@ export function MaterialReceiptEditorPage() {
           setPreview(null);
           setPreviewDialogOpen(false);
           setConfirmStepOpen(false);
+          setIsHandoverEditing(false);
           setActiveStep(2);
           setSearchParams(
             (current) => {
@@ -974,6 +988,7 @@ export function MaterialReceiptEditorPage() {
     if (!canManage) return;
     if (receipt?.status === 'handover' && !hasUnsavedChanges) {
       setConfirmStepOpen(false);
+      setIsHandoverEditing(false);
       setActiveStep(2);
       setSearchParams(
         (current) => {
@@ -1103,6 +1118,7 @@ export function MaterialReceiptEditorPage() {
           values: {
             warehouseId: values.warehouseId,
             note: values.note,
+            receivedOn: values.receivedOn,
             requestRegistrationScope: values.requestRegistrationScope,
             requestRegistrationPartyIds:
               values.requestRegistrationScope === 'selected'
@@ -1135,6 +1151,7 @@ export function MaterialReceiptEditorPage() {
         values: {
           warehouseId: values.warehouseId,
           note: values.note,
+          receivedOn: values.receivedOn,
           requestRegistrationScope: values.requestRegistrationScope,
           requestRegistrationPartyIds:
             values.requestRegistrationScope === 'selected'
@@ -1292,12 +1309,38 @@ export function MaterialReceiptEditorPage() {
           ) : null}
           {receipt?.status === 'handover' ? (
             <>
+              {canManage && !isHandoverEditing ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  disabled={saveBusy || actionMutation.isPending}
+                  onClick={() => {
+                    setIsHandoverEditing(true);
+                    setActiveStep(1);
+                    setSearchParams(
+                      (current) => {
+                        const next = new URLSearchParams(current);
+                        next.set('step', '1');
+                        return next;
+                      },
+                      { replace: true },
+                    );
+                  }}
+                >
+                  <Pencil className="size-4" />
+                  {intl.formatMessage({ id: 'receipts.actions.editReceipt' })}
+                </Button>
+              ) : null}
               {canManage ? (
                 <Button
                   type="button"
                   variant="success"
                   size="md"
-                  disabled={actionMutation.isPending}
+                  disabled={
+                    actionMutation.isPending ||
+                    (isHandoverEditing && hasUnsavedChanges)
+                  }
                   onClick={() => {
                     setActionReason('');
                     setActionDialog('complete');
@@ -1329,7 +1372,7 @@ export function MaterialReceiptEditorPage() {
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   mode="icon"
                   size="icon"
                   aria-label={intl.formatMessage({
@@ -1359,9 +1402,11 @@ export function MaterialReceiptEditorPage() {
       canManage,
       hasUnsavedChanges,
       intl,
+      isHandoverEditing,
       navigateBack,
       readOnly,
       receipt,
+      setSearchParams,
       saveBusy,
       setDeleteDialogOpen,
       setActionDialog,
@@ -1413,6 +1458,10 @@ export function MaterialReceiptEditorPage() {
   const selectedDrawerModel = modelsQuery.data?.find(
     (model) => model.id === selectedDrawerFormLine?.modelId,
   );
+  const selectedDrawerMaterialId =
+    receipt?.lines
+      .find((line) => line.id === selectedDrawerFormLine?.lineId)
+      ?.items.find((item) => item.materialId)?.materialId ?? null;
 
   const receiptDetailsCard = (
     <Card className="min-w-0">
@@ -1436,7 +1485,8 @@ export function MaterialReceiptEditorPage() {
           readOnly={readOnly}
           warehouseName={receipt?.warehouse.name}
           requestRegistrationScopeOptions={requestRegistrationScopeOptions}
-          warehouseReadOnly={readOnly || receipt?.status === 'handover'}
+          warehouseReadOnly={readOnly}
+          receivedOnReadOnly={readOnly}
           onEditRequestRegistrationParties={() => setEpsUnitSelectionOpen(true)}
         />
       </CardContent>
@@ -1615,6 +1665,7 @@ export function MaterialReceiptEditorPage() {
         </Card>
       </div>
       <MaterialReceiptLineMaterialDrawer
+        key={`${selectedDrawerFormLine?.clientId ?? 'none'}:${selectedDrawerMaterialId ?? 'draft'}`}
         open={activeMaterialLine !== null}
         onOpenChange={(open) => !open && setActiveMaterialLine(null)}
         model={selectedDrawerModel}
@@ -1622,6 +1673,7 @@ export function MaterialReceiptEditorPage() {
         modelError={modelsQuery.error}
         onRetryModel={() => void modelsQuery.refetch()}
         quantity={selectedDrawerFormLine?.quantity ?? 0}
+        materialId={selectedDrawerMaterialId}
         warehouseId={form.watch('warehouseId')}
         representative={
           selectedDrawerFormLine &&
@@ -1633,7 +1685,7 @@ export function MaterialReceiptEditorPage() {
               }
             : null
         }
-        readOnly={readOnly}
+        mode={readOnly ? 'view' : 'edit'}
         isSaving={saveBusy}
         onSave={(representative) => {
           if (activeMaterialLine === null) return;

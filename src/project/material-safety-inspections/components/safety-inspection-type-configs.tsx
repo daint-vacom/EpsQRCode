@@ -173,8 +173,10 @@ export interface SafetyInspectionTypeConfigsProps {
   scopeExists?: boolean;
   inheritedScopeKind?: SafetyInspectionConfigScope;
   inheritedScopeId?: string | null;
+  initialDrafts?: SaveSafetyInspectionTypeConfigInput[];
   onDraftsChange?: (drafts: SaveSafetyInspectionTypeConfigInput[]) => void;
   onAppliedCountChange?: (count: number) => void;
+  showMaterialSchedules?: boolean;
 }
 
 export function SafetyInspectionTypeConfigs({
@@ -186,8 +188,10 @@ export function SafetyInspectionTypeConfigs({
   scopeExists = true,
   inheritedScopeKind,
   inheritedScopeId,
+  initialDrafts,
   onDraftsChange,
   onAppliedCountChange,
+  showMaterialSchedules = true,
 }: SafetyInspectionTypeConfigsProps) {
   const intl = useIntl();
   const location = useLocation();
@@ -213,7 +217,7 @@ export function SafetyInspectionTypeConfigs({
   );
   const materialSchedulesQuery = useMaterialSafetyInspectionTypesQuery(
     scopeId,
-    scopeKind === 'material' && scopeExists,
+    scopeKind === 'material' && scopeExists && showMaterialSchedules,
   );
   const types = useMemo(
     () =>
@@ -250,6 +254,7 @@ export function SafetyInspectionTypeConfigs({
       !readOnly,
   );
   const initializedTypeId = useRef<string | null>(null);
+  const initialDraftsHydrated = useRef(false);
   const baselineDrafts = useRef(new Map<string, ConfigDraft>());
   const stagedDrafts = useRef(new Map<string, StagedConfigDraft>());
   const form = useForm<ConfigDraft>({
@@ -263,6 +268,114 @@ export function SafetyInspectionTypeConfigs({
       startsOn: '',
     },
   });
+
+  useEffect(() => {
+    if (initialDraftsHydrated.current) return;
+    initialDraftsHydrated.current = true;
+    if (!initialDrafts?.length) return;
+
+    const isCompleteDraft = (draft: SaveSafetyInspectionTypeConfigInput) =>
+      Boolean(
+        !draft.removed &&
+        draft.catalogTypeId &&
+        draft.typeName.trim() &&
+        draft.checklist?.length &&
+        Number.isInteger(draft.intervalValue) &&
+        (draft.intervalValue ?? 0) > 0 &&
+        draft.intervalUnit &&
+        draft.enabled !== null,
+      );
+    const hydratedDrafts = initialDrafts.map((draft) =>
+      draft.isNew || isCompleteDraft(draft) ? { ...draft, isNew: true } : draft,
+    );
+    const newDrafts = hydratedDrafts.filter((draft) => draft.isNew);
+    onDraftsChange?.(hydratedDrafts);
+    for (const draft of hydratedDrafts) {
+      stagedDrafts.current.set(draft.typeId, {
+        input: draft,
+        values: {
+          catalogTypeId: draft.catalogTypeId ?? '',
+          typeName: draft.typeName,
+          checklist: draft.checklist ?? EMPTY_CHECKLIST,
+          intervalValue:
+            draft.intervalValue == null ? '1' : String(draft.intervalValue),
+          intervalUnit: draft.intervalUnit ?? 'month',
+          enabled: draft.enabled ?? true,
+          startsOn: draft.startsOn ?? '',
+        },
+      });
+    }
+    setRemovedTypeIds(
+      hydratedDrafts
+        .filter((draft) => draft.removed)
+        .map((draft) => draft.typeId),
+    );
+    setPendingEnabledByTypeId(
+      Object.fromEntries(
+        hydratedDrafts
+          .filter((draft) => draft.enabled !== null)
+          .map((draft) => [draft.typeId, draft.enabled!]),
+      ),
+    );
+    setNewTypeDrafts(
+      newDrafts.map((draft) => ({
+        id: draft.typeId,
+        name: draft.typeName,
+      })),
+    );
+
+    const firstNewDraft = newDrafts[0];
+    if (firstNewDraft) {
+      const staged = stagedDrafts.current.get(firstNewDraft.typeId);
+      setNewTypeId(firstNewDraft.typeId);
+      setSelectedTypeId(firstNewDraft.typeId);
+      initializedTypeId.current = firstNewDraft.typeId;
+      form.reset(staged?.values ?? getNewConfigDraft(scopeKind));
+    } else {
+      const firstVisibleDraft = hydratedDrafts.find((draft) => !draft.removed);
+      if (firstVisibleDraft) setSelectedTypeId(firstVisibleDraft.typeId);
+    }
+  }, [form, initialDrafts, onDraftsChange, scopeKind]);
+
+  useEffect(() => {
+    if (scopeExists || !inheritedQuery.isSuccess || !initialDrafts?.length) {
+      return;
+    }
+    const missingDrafts = initialDrafts.filter(
+      (draft) =>
+        !draft.removed &&
+        !types.some((type) => type.typeId === draft.typeId) &&
+        !newTypeDrafts.some((newDraft) => newDraft.id === draft.typeId),
+    );
+    if (!missingDrafts.length) return;
+
+    setNewTypeDrafts((current) => [
+      ...current,
+      ...missingDrafts.map((draft) => ({
+        id: draft.typeId,
+        name: draft.typeName,
+      })),
+    ]);
+    const firstMissingDraft = missingDrafts[0];
+    if (!newTypeId && firstMissingDraft) {
+      setNewTypeId(firstMissingDraft.typeId);
+      setSelectedTypeId(firstMissingDraft.typeId);
+      initializedTypeId.current = firstMissingDraft.typeId;
+      form.reset(
+        stagedDrafts.current.get(firstMissingDraft.typeId)?.values ??
+          getNewConfigDraft(scopeKind),
+      );
+    }
+  }, [
+    form,
+    inheritedQuery.isSuccess,
+    initialDrafts,
+    newTypeDrafts,
+    newTypeId,
+    scopeExists,
+    scopeKind,
+    types,
+  ]);
   const intervalUnitOptions = useMemo(
     () =>
       (['day', 'month', 'quarter'] as const).map((unit) => ({
@@ -423,6 +536,11 @@ export function SafetyInspectionTypeConfigs({
         scopeKind,
         scopeId,
         typeId,
+        isNew: Boolean(
+          newTypeId &&
+          (!newTypeIsPersisted ||
+            newTypeDrafts.some((draftType) => draftType.id === newTypeId)),
+        ),
         catalogTypeId: draft.catalogTypeId || null,
         typeName: draft.typeName.trim(),
         checklist: draft.checklist,
@@ -435,7 +553,7 @@ export function SafetyInspectionTypeConfigs({
         startsOn: scopeKind === 'material' ? draft.startsOn || null : null,
       };
     },
-    [scopeId, scopeKind],
+    [newTypeDrafts, newTypeId, newTypeIsPersisted, scopeId, scopeKind],
   );
 
   const updateTypeEnabled = async (
@@ -850,7 +968,13 @@ export function SafetyInspectionTypeConfigs({
               className="w-max bg-transparent p-0"
             >
               {types
-                .filter((type) => !removedTypeIds.includes(type.typeId))
+                .filter(
+                  (type) =>
+                    !removedTypeIds.includes(type.typeId) &&
+                    !newTypeDrafts.some(
+                      (draftType) => draftType.id === type.typeId,
+                    ),
+                )
                 .map((type) => (
                   <TabsTrigger
                     key={type.typeId}
@@ -1042,6 +1166,7 @@ export function SafetyInspectionTypeConfigs({
                           )}
                         />
                         {scopeKind === 'material' &&
+                        showMaterialSchedules &&
                         scopeExists &&
                         !unsavedNewTypeId &&
                         currentConfigTypeId ? (
@@ -1277,10 +1402,11 @@ export function SafetyInspectionTypeConfigs({
                 scopeKind={scopeKind}
                 enabled={isTypeEnabled(selectedType)}
                 canToggle={canManage && !readOnly}
+                readOnly={readOnly}
                 isSaving={saveMutation.isPending}
                 materialId={scopeId}
                 inspectionTypeId={selectedType.typeId}
-                showNextDueDate={scopeExists}
+                showNextDueDate={scopeExists && showMaterialSchedules}
                 nextDueType={currentMaterialSchedule}
                 nextDueDateLoading={materialSchedulesQuery.isPending}
                 nextDueDateError={materialSchedulesQuery.isError}
@@ -1343,6 +1469,7 @@ function SafetyInspectionTypeConfigDetails({
   scopeKind,
   enabled,
   canToggle,
+  readOnly,
   isSaving,
   materialId,
   inspectionTypeId,
@@ -1362,6 +1489,7 @@ function SafetyInspectionTypeConfigDetails({
   scopeKind: SafetyInspectionConfigScope;
   enabled: boolean;
   canToggle: boolean;
+  readOnly: boolean;
   isSaving: boolean;
   materialId: string;
   inspectionTypeId: string;
@@ -1406,17 +1534,31 @@ function SafetyInspectionTypeConfigDetails({
                 })}
               </FormLabel>
               <FormControl>
-                <Switch
-                  checked={enabled}
-                  onCheckedChange={(value) => {
-                    field.onChange(value);
-                    onEnabledChange(value);
-                  }}
-                  disabled={!canToggle || isSaving}
-                  aria-label={intl.formatMessage({
-                    id: 'project.materials.safetyInspection.typeConfig.enabled',
-                  })}
-                />
+                {readOnly ? (
+                  <Input
+                    value={intl.formatMessage({
+                      id: enabled
+                        ? 'project.materials.safetyInspection.typeConfig.enabled'
+                        : 'project.materials.safetyInspection.schedule.disabled',
+                    })}
+                    readOnly
+                    aria-label={intl.formatMessage({
+                      id: 'project.materials.safetyInspection.typeConfig.enabled',
+                    })}
+                  />
+                ) : (
+                  <Switch
+                    checked={enabled}
+                    onCheckedChange={(value) => {
+                      field.onChange(value);
+                      onEnabledChange(value);
+                    }}
+                    disabled={!canToggle || isSaving}
+                    aria-label={intl.formatMessage({
+                      id: 'project.materials.safetyInspection.typeConfig.enabled',
+                    })}
+                  />
+                )}
               </FormControl>
             </FormItem>
           )}

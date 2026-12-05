@@ -200,7 +200,7 @@ export function MaterialOwnerCard({
                 {input.value || '—'}
               </div>
             ) : (
-              <Input {...input} value={input.value ?? ''} disabled={readOnly} />
+              <Input {...input} value={input.value ?? ''} readOnly={readOnly} />
             )}
           </FormControl>
           <FormMessage />
@@ -208,6 +208,80 @@ export function MaterialOwnerCard({
       )}
     />
   );
+
+  const readOnlyField = (labelId: string, value: string | null | undefined) => (
+    <FormItem key={labelId} layout="horizontal" labelWidth="md">
+      <FormLabel>{intl.formatMessage({ id: labelId })}</FormLabel>
+      <FormControl>
+        <Input value={value?.trim() || '—'} readOnly />
+      </FormControl>
+    </FormItem>
+  );
+
+  if (readOnly) {
+    return (
+      <Card className="min-w-0">
+        <CardHeader className="min-h-0 px-5 py-4">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Building2 className="size-4 text-primary" aria-hidden="true" />
+            {intl.formatMessage({ id: 'project.materials.sections.owner' })}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-5 p-5 pt-1">
+          {partyLoadError ? (
+            <ErrorState
+              title={intl.formatMessage({
+                id: 'project.materials.errors.loadCustodiansTitle',
+              })}
+              description={partyLoadError}
+              onRetry={onRetry}
+            />
+          ) : null}
+          {emptyState}
+          <Form {...form}>
+            <div className="space-y-5">
+              {readOnlyField(
+                'project.handover.partyDialog.kind',
+                intl.formatMessage({
+                  id: `project.handover.partyDialog.kind.${kind}`,
+                }),
+              )}
+              {kind === 'eps' && snapshot.departmentName
+                ? readOnlyField(
+                    'project.materials.fields.epsUnit',
+                    snapshot.departmentName,
+                  )
+                : null}
+              {kind === 'eps' && snapshot.teamName
+                ? readOnlyField(
+                    'project.handover.partyDialog.epsTeam',
+                    snapshot.teamName,
+                  )
+                : null}
+              {readOnlyField(
+                kind === 'warehouse'
+                  ? 'receipts.columns.warehouse'
+                  : kind === 'external'
+                    ? 'project.handover.partyDialog.catalogParty'
+                    : 'project.handover.custodians.fields.name',
+                snapshot.name || selectedParty?.name,
+              )}
+              {readOnlyField(
+                'project.handover.custodians.fields.code',
+                snapshot.code || selectedParty?.code,
+              )}
+              {readOnlyField(
+                'project.handover.fields.representative',
+                snapshot.representativeName,
+              )}
+              {readOnlyField('project.handover.fields.phone', snapshot.phone)}
+              {readOnlyField('project.handover.fields.email', snapshot.email)}
+            </div>
+          </Form>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="min-w-0">
@@ -246,7 +320,6 @@ export function MaterialOwnerCard({
                       onValueChange={(value) =>
                         clearParty(value as MaterialOwnerKind)
                       }
-                      disabled={readOnly}
                       className="grid gap-2 sm:grid-cols-4"
                     >
                       {(['eps', 'external', 'warehouse', 'other'] as const).map(
@@ -254,7 +327,7 @@ export function MaterialOwnerCard({
                           <label
                             key={option}
                             htmlFor={`material-owner-kind-${option}`}
-                            className={`flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm ${readOnly ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                            className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"
                           >
                             <RadioGroupItem
                               id={`material-owner-kind-${option}`}
@@ -300,7 +373,6 @@ export function MaterialOwnerCard({
                               : undefined
                           }
                           searchable
-                          disabled={readOnly}
                         />
                       </FormControl>
                     </FormItem>
@@ -337,7 +409,7 @@ export function MaterialOwnerCard({
                               : undefined
                           }
                           searchable
-                          disabled={readOnly || !selectedDepartmentId}
+                          disabled={!selectedDepartmentId}
                         />
                       </FormControl>
                     </FormItem>
@@ -405,7 +477,7 @@ export function MaterialOwnerCard({
                                 }
                               : undefined
                           }
-                          disabled={readOnly || !selectedDepartmentId}
+                          disabled={!selectedDepartmentId}
                         />
                       </FormControl>
                     </FormItem>
@@ -440,7 +512,6 @@ export function MaterialOwnerCard({
                               ? { value: ownerPartyId, label: snapshot.name }
                               : undefined
                           }
-                          disabled={readOnly}
                           searchable
                         />
                       ) : (
@@ -460,7 +531,6 @@ export function MaterialOwnerCard({
                               ? { value: ownerPartyId, label: snapshot.name }
                               : undefined
                           }
-                          disabled={readOnly}
                           searchable
                         />
                       )}

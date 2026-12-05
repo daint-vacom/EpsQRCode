@@ -4,7 +4,15 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useIntl } from 'react-intl';
 import { toast } from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Switch } from '@/components/ui/switch';
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { MaterialModelSpecificationValues } from '../forms/material-model-specification-values';
 import type {
   MaterialModelFormValues,
@@ -18,6 +26,7 @@ import {
 
 type MaterialModeProps = {
   mode: 'material';
+  readOnly?: boolean;
   publicVisibilityDisabled?: boolean;
   specifications: MaterialModelSpecification[] | null;
   values: Record<string, string[]>;
@@ -64,6 +73,7 @@ function MaterialSpecificationsMaterialMode({
   onPublicSettingsChange,
   publicVisibilityDisabled,
   onRemoveSpecifications,
+  readOnly = false,
 }: Omit<MaterialModeProps, 'mode'>) {
   const intl = useIntl();
   const [editableRows, setEditableRows] = useState<Record<string, boolean>>({});
@@ -93,6 +103,17 @@ function MaterialSpecificationsMaterialMode({
       return next.length === current.length ? current : next;
     });
   }, [specifications]);
+
+  if (readOnly) {
+    return (
+      <MaterialSpecificationsReadOnlyTable
+        specifications={specifications}
+        values={values}
+        valueLabels={valueLabels}
+        publicSettings={publicSettings}
+      />
+    );
+  }
 
   const handleApplySelectionAction = (action: string) => {
     if (action === 'delete') {
@@ -309,5 +330,117 @@ function MaterialSpecificationsMaterialMode({
         );
       })}
     </MaterialSpecificationsEditorTableView>
+  );
+}
+
+function MaterialSpecificationsReadOnlyTable({
+  specifications,
+  values,
+  valueLabels,
+  publicSettings,
+}: {
+  specifications: MaterialModelSpecification[] | null;
+  values: Record<string, string[]>;
+  valueLabels: Record<string, string[]>;
+  publicSettings: Record<string, boolean>;
+}) {
+  const intl = useIntl();
+  const configuredSpecifications = specifications ?? [];
+
+  if (configuredSpecifications.length === 0) {
+    return (
+      <p className="p-5 text-sm text-muted-foreground">
+        {intl.formatMessage({ id: 'project.materials.empty.specifications' })}
+      </p>
+    );
+  }
+
+  return (
+    <ScrollArea type="always" className="h-full min-h-0">
+      <div className="min-w-[640px]">
+        <table className="w-full caption-bottom text-foreground text-sm">
+          <TableHeader>
+            <TableRow hoverable={false}>
+              <TableHead className="sticky top-0 z-20 min-w-[220px] bg-muted">
+                {intl.formatMessage({
+                  id: 'materialModels.specifications.column',
+                })}
+              </TableHead>
+              <TableHead className="sticky top-0 z-20 min-w-[100px] bg-muted">
+                {intl.formatMessage({
+                  id: 'project.materials.fields.specificationVisible',
+                })}
+              </TableHead>
+              <TableHead className="sticky top-0 z-20 min-w-[280px] bg-muted">
+                {intl.formatMessage({
+                  id: 'materialModels.specifications.values',
+                })}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {configuredSpecifications.map((specification) => {
+              const selectedValues =
+                values[specification.id] ??
+                (specification.values.length === 1
+                  ? [specification.values[0]]
+                  : []);
+              const labels = selectedValues.map((value, index) => {
+                const valueIndex = specification.values.indexOf(value);
+                return (
+                  valueLabels[specification.id]?.[index]?.trim() ||
+                  (valueIndex >= 0
+                    ? specification.valueLabels[valueIndex]?.trim()
+                    : '') ||
+                  value
+                );
+              });
+
+              return (
+                <TableRow key={specification.id} hoverable={false}>
+                  <TableCell className="align-top font-medium">
+                    {specification.name}
+                  </TableCell>
+                  <TableCell className="align-top">
+                    {(publicSettings[specification.id] ??
+                    specification.isPublic)
+                      ? intl.formatMessage({
+                          id: 'project.materials.form.publicDisplay.enabled',
+                        })
+                      : intl.formatMessage({
+                          id: 'project.materials.form.publicDisplay.disabled',
+                        })}
+                  </TableCell>
+                  <TableCell className="align-top">
+                    {selectedValues.length > 0 ? (
+                      <div className="flex flex-wrap gap-x-4 gap-y-2">
+                        {selectedValues.map((value, index) => (
+                          <span
+                            key={`${specification.id}-${value}-${index}`}
+                            className="inline-flex items-center gap-2"
+                          >
+                            {specification.dataType === 'color' ? (
+                              <span
+                                aria-hidden="true"
+                                className="size-4 shrink-0 rounded-sm border border-black/10"
+                                style={{ backgroundColor: value }}
+                              />
+                            ) : null}
+                            {labels[index]}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      '—'
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </table>
+      </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   );
 }

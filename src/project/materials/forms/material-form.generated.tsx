@@ -106,6 +106,7 @@ interface MaterialFormProps {
   id?: string;
   renderFormElement?: boolean;
   mode: 'create' | 'edit';
+  readOnly?: boolean;
   hideCode?: boolean;
   models: MaterialModel[];
   capitalSourceIdOptions: SelectOption[];
@@ -117,6 +118,7 @@ export function MaterialForm({
   id = 'material-form',
   renderFormElement = true,
   mode,
+  readOnly = false,
   hideCode = false,
   models,
   capitalSourceIdOptions,
@@ -147,24 +149,28 @@ export function MaterialForm({
                 )}
               </FormLabel>
               <FormControl>
-                <CodeInputField
-                  variant="md"
-                  {...field}
-                  mode={mode}
-                  codeMode={codeMode}
-                  pattern={
-                    selectedModel ? `${selectedModel.code}-001` : 'MÃ-MẪU-001'
-                  }
-                  resetKey={selectedModel?.id}
-                  showCodeModeSelector={mode === 'create'}
-                  onCodeModeChange={(nextCodeMode) => {
-                    form.setValue('codeMode', nextCodeMode, {
-                      shouldDirty: true,
-                    });
-                    form.setValue('code', '');
-                    form.clearErrors('code');
-                  }}
-                />
+                {readOnly ? (
+                  <Input variant="md" {...field} readOnly />
+                ) : (
+                  <CodeInputField
+                    variant="md"
+                    {...field}
+                    mode={mode}
+                    codeMode={codeMode}
+                    pattern={
+                      selectedModel ? `${selectedModel.code}-001` : 'MÃ-MẪU-001'
+                    }
+                    resetKey={selectedModel?.id}
+                    showCodeModeSelector={mode === 'create'}
+                    onCodeModeChange={(nextCodeMode) => {
+                      form.setValue('codeMode', nextCodeMode, {
+                        shouldDirty: true,
+                      });
+                      form.setValue('code', '');
+                      form.clearErrors('code');
+                    }}
+                  />
+                )}
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -188,14 +194,24 @@ export function MaterialForm({
               <span className="text-destructive"> *</span>
             </FormLabel>
             <FormControl>
-              <MaterialModelSelect
-                sourceMode="options"
-                models={models}
-                selectedModel={models.find((model) => model.id === field.value)}
-                value={field.value}
-                onChange={field.onChange}
-                disabled={mode === 'edit'}
-              />
+              {readOnly ? (
+                <Input
+                  variant="md"
+                  value={selectedModel?.name ?? ''}
+                  readOnly
+                />
+              ) : (
+                <MaterialModelSelect
+                  sourceMode="options"
+                  models={models}
+                  selectedModel={models.find(
+                    (model) => model.id === field.value,
+                  )}
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={mode === 'edit'}
+                />
+              )}
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -212,7 +228,22 @@ export function MaterialForm({
             labelWidth="md"
           >
             <FormControl>
-              <Switch checked={field.value} onCheckedChange={field.onChange} />
+              {readOnly ? (
+                <Input
+                  variant="md"
+                  value={intl.formatMessage({
+                    id: field.value
+                      ? 'project.materials.form.publicDisplay.enabled'
+                      : 'project.materials.form.publicDisplay.disabled',
+                  })}
+                  readOnly
+                />
+              ) : (
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
+              )}
             </FormControl>
             <FormLabel className="font-normal text-foreground">
               {intl.formatMessage({
@@ -238,7 +269,7 @@ export function MaterialForm({
               })}
             </FormLabel>
             <FormControl>
-              <Input variant="md" {...field} />
+              <Input variant="md" {...field} readOnly={readOnly} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -256,6 +287,7 @@ export function MaterialForm({
               })}
               value={field.value}
               onChange={field.onChange}
+              readOnly={readOnly}
             />
           </div>
         )}
@@ -274,7 +306,7 @@ export function MaterialForm({
               {intl.formatMessage({ id: 'project.materials.fields.name' })}
             </FormLabel>
             <FormControl>
-              <Input variant="md" {...field} />
+              <Input variant="md" {...field} readOnly={readOnly} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -297,7 +329,7 @@ export function MaterialForm({
               })}
             </FormLabel>
             <FormControl>
-              <Textarea rows={3} {...field} />
+              <Textarea rows={3} {...field} readOnly={readOnly} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -317,7 +349,7 @@ export function MaterialForm({
               {intl.formatMessage({ id: 'project.materials.fields.unit' })}
             </FormLabel>
             <FormControl>
-              <Input variant="md" {...field} />
+              <Input variant="md" {...field} readOnly={readOnly} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -346,6 +378,7 @@ export function MaterialForm({
                 calendarLabel="Chọn ngày đưa vào sử dụng"
                 valueMode="iso-date"
                 variant="md"
+                readOnly={readOnly}
               />
             </FormControl>
             <FormMessage />
@@ -368,12 +401,24 @@ export function MaterialForm({
               })}
             </FormLabel>
             <FormControl>
-              <OptionSelect
-                value={field.value}
-                onChange={field.onChange}
-                options={capitalSourceIdOptions}
-                searchable
-              />
+              {readOnly ? (
+                <Input
+                  variant="md"
+                  value={
+                    capitalSourceIdOptions.find(
+                      (option) => option.value === field.value,
+                    )?.label ?? ''
+                  }
+                  readOnly
+                />
+              ) : (
+                <OptionSelect
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={capitalSourceIdOptions}
+                  searchable
+                />
+              )}
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -402,6 +447,7 @@ export function MaterialForm({
                 variant="md"
                 onBlur={field.onBlur}
                 onValueChange={field.onChange}
+                readOnly={readOnly}
               />
             </FormControl>
             <FormMessage />
@@ -453,7 +499,7 @@ export function MaterialForm({
               {intl.formatMessage({ id: 'project.materials.fields.note' })}
             </FormLabel>
             <FormControl>
-              <Textarea rows={2} {...field} />
+              <Textarea rows={2} {...field} readOnly={readOnly} />
             </FormControl>
             <FormMessage />
           </FormItem>

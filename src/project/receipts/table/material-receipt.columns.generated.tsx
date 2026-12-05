@@ -60,6 +60,14 @@ export function useMaterialReceiptColumns(params: {
         ),
       }),
       col.date({
+        id: 'receivedOn',
+        header: intl.formatMessage({ id: 'receipts.columns.receivedOn' }),
+        get: (row) => row.receivedOn,
+        mode: 'date',
+        size: 220,
+        enableSorting: false,
+      }),
+      col.date({
         id: 'createdAt',
         header: intl.formatMessage({ id: 'receipts.columns.createdAt' }),
         get: (row) => row.createdAt,

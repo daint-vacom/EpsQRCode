@@ -166,6 +166,7 @@ export interface HandoverHistoryEntry {
     | 'updated'
     | 'sent'
     | 'warehouse_approved'
+    | 'warehouse_approval_invalidated'
     | 'confirmed'
     | 'confirmed_offline'
     | 'rejected'

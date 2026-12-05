@@ -32,6 +32,8 @@ export interface SaveSafetyInspectionTypeConfigInput {
   scopeKind: SafetyInspectionConfigScope;
   scopeId: string;
   typeId: string;
+  /** Marks a staged receipt config whose identity may be created on apply. */
+  isNew?: boolean;
   removed?: boolean;
   catalogTypeId: string | null;
   typeName: string;

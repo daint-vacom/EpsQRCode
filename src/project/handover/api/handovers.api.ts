@@ -66,6 +66,19 @@ export async function saveWarehouseHandover({
   );
 }
 
+export async function saveOpenHandoverEdit(input: {
+  id: string;
+  values: HandoverFormValues | WarehouseHandoverSaveInput['values'];
+}): Promise<string> {
+  assertSupabaseConfigured();
+  return request(
+    supabaseApi.post('/rpc/save_open_handover_edit', {
+      p_id: input.id,
+      p_values: input.values,
+    }),
+  );
+}
+
 export async function actOnHandover(
   input: HandoverActionInput,
 ): Promise<string> {

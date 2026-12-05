@@ -31,6 +31,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { DatePickerInput } from '@/components/ui/inputs/date-picker-input';
 import { OptionSelect } from '@/components/ui/option-select';
 import type { SelectOption } from '@/components/ui/option-select';
 import { ShortcutTooltip } from '@/components/ui/shortcut-tooltip';
@@ -43,6 +44,7 @@ import {
 
 export const materialReceiptDefaultValues: MaterialReceiptFormValues = {
   warehouseId: '',
+  receivedOn: '',
   note: '',
   requestRegistrationScope: 'all',
   requestRegistrationPartyIds: [],
@@ -67,6 +69,7 @@ export function mapMaterialReceiptToFormValues(
 ): MaterialReceiptFormValues {
   return {
     warehouseId: entity.warehouseId,
+    receivedOn: entity.receivedOn,
     note: entity.note,
     requestRegistrationScope: entity.requestRegistrationScope ?? 'all',
     requestRegistrationPartyIds: entity.requestRegistrationPartyIds ?? [],
@@ -112,6 +115,7 @@ interface MaterialReceiptHeaderFormProps {
   requestRegistrationScopeOptions: SelectOption[];
   onEditRequestRegistrationParties: () => void;
   warehouseReadOnly?: boolean;
+  receivedOnReadOnly?: boolean;
 }
 
 export function MaterialReceiptHeaderForm({
@@ -124,6 +128,7 @@ export function MaterialReceiptHeaderForm({
   requestRegistrationScopeOptions,
   onEditRequestRegistrationParties,
   warehouseReadOnly = false,
+  receivedOnReadOnly = false,
 }: MaterialReceiptHeaderFormProps) {
   const intl = useIntl();
   return (
@@ -156,6 +161,35 @@ export function MaterialReceiptHeaderForm({
                       onChange={field.onChange}
                     />
                   )}
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="receivedOn"
+            render={({ field }) => (
+              <FormItem
+                className="md:col-span-12"
+                layout="horizontal"
+                labelWidth="md"
+              >
+                <FormLabel>
+                  {intl.formatMessage({ id: 'receipts.fields.receivedOn' })}
+                  <span className="text-destructive"> *</span>
+                </FormLabel>
+                <FormControl>
+                  <DatePickerInput
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    calendarLabel="Chọn ngày nhập"
+                    valueMode="iso-date"
+                    variant="md"
+                    readOnly={readOnly || receivedOnReadOnly}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

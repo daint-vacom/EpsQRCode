@@ -18,6 +18,11 @@ export const handoverMessagesVi: Record<string, string> = {
   'project.handover.actions.retry': 'Thử tải lại',
   'project.handover.actions.view': 'Xem phiếu',
   'project.handover.actions.edit': 'Sửa bản nháp',
+  'project.handover.actions.editDocument': 'Chỉnh sửa phiếu',
+  'project.handover.actions.saveEdit': 'Lưu chỉnh sửa',
+  'project.handover.actions.cancelEdit': 'Hủy chỉnh sửa',
+  'project.handover.actions.viewMaterial': 'Xem vật tư',
+  'project.handover.actions.editMaterial': 'Sửa vật tư',
   'project.handover.actions.addItem': 'Thêm vật tư',
   'project.handover.actions.removeItem': 'Xóa vật tư',
   'project.handover.actions.upload': 'Chọn tệp đính kèm',
@@ -178,6 +183,8 @@ export const handoverMessagesVi: Record<string, string> = {
   'project.handover.events.confirmed_offline':
     'Bên giao hoàn tất bàn giao trực tiếp',
   'project.handover.events.warehouse_approved': 'Kho đã duyệt xuất vật tư',
+  'project.handover.events.warehouse_approval_invalidated':
+    'Lượt duyệt kho hết hiệu lực do chỉnh sửa phiếu',
   'project.handover.events.rejected': 'Từ chối phiếu',
   'project.handover.events.cancelled': 'Hủy phiếu',
   'project.handover.table.materialCount': '{count} vật tư',
@@ -256,6 +263,11 @@ export const handoverMessagesEn: Record<string, string> = {
   'project.handover.actions.retry': 'Retry loading',
   'project.handover.actions.view': 'View handover',
   'project.handover.actions.edit': 'Edit draft',
+  'project.handover.actions.editDocument': 'Edit handover',
+  'project.handover.actions.saveEdit': 'Save changes',
+  'project.handover.actions.cancelEdit': 'Cancel editing',
+  'project.handover.actions.viewMaterial': 'View material',
+  'project.handover.actions.editMaterial': 'Edit material',
   'project.handover.actions.addItem': 'Add material',
   'project.handover.actions.removeItem': 'Remove material',
   'project.handover.actions.upload': 'Choose attachment',
@@ -417,6 +429,8 @@ export const handoverMessagesEn: Record<string, string> = {
   'project.handover.events.confirmed_offline':
     'Sender completed a direct handover',
   'project.handover.events.warehouse_approved': 'Warehouse approved release',
+  'project.handover.events.warehouse_approval_invalidated':
+    'Warehouse approval invalidated after handover edit',
   'project.handover.events.rejected': 'Rejected',
   'project.handover.events.cancelled': 'Cancelled',
   'project.handover.table.materialCount': '{count} materials',

@@ -937,6 +937,8 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.form.autoCodeHint':
     'Có thể để trống để tự sinh theo mã mẫu và bộ đếm. Ví dụ: {example}',
   'project.materials.form.publicDisplay.title': 'Thông tin hiển thị công khai',
+  'project.materials.form.publicDisplay.enabled': 'Có',
+  'project.materials.form.publicDisplay.disabled': 'Không',
   'project.materials.form.publicDisplay.basicInfo':
     'Thông tin cơ bản: gồm ảnh vật tư, mã QR, tình trạng vật tư và đơn vị đang sở hữu',
   'project.materials.form.publicDisplay.specifications': 'Thông số kỹ thuật',
@@ -1964,6 +1966,8 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.form.autoCodeHint':
     'Leave blank to generate the code from the model code and a counter. Example: {example}',
   'project.materials.form.publicDisplay.title': 'Publicly visible information',
+  'project.materials.form.publicDisplay.enabled': 'Yes',
+  'project.materials.form.publicDisplay.disabled': 'No',
   'project.materials.form.publicDisplay.basicInfo':
     'Basic information: material photos, QR code, condition, and owning organization',
   'project.materials.form.publicDisplay.specifications':

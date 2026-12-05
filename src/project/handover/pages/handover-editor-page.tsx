@@ -11,9 +11,16 @@ import { HandoverAttachmentsField } from '@/project/handover/components/handover
 import { HandoverPartyCard } from '@/project/handover/components/handover-party-card';
 import { HandoverSignatureInfoRow } from '@/project/handover/components/handover-signature-info-row';
 import { HandoverItemsEditorTable } from '@/project/handover/table/handover-items-editor-table.generated';
+import { DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS } from '@/project/material-models/model/material-model';
+import type { MaterialModel } from '@/project/material-models/model/material-model';
 import { useMaterialsByIdsQuery } from '@/project/materials/hooks/use-materials';
-import type { MaterialListFilters } from '@/project/materials/model/material';
+import type {
+  Material,
+  MaterialListFilters,
+  SaveMaterialInput,
+} from '@/project/materials/model/material';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
+import { MaterialReceiptLineMaterialDrawer } from '@/project/receipts/components/material-receipt-line-material-drawer';
 import { useMaterialReceiptQuery } from '@/project/receipts/hooks/use-material-receipts';
 import { WarehouseSelect } from '@/project/warehouses/components/warehouse-select';
 import type { WarehouseSelectItem } from '@/project/warehouses/components/warehouse-select';
@@ -76,7 +83,9 @@ import {
   useHandoverActionMutation,
   useHandoverHistoryQuery,
   useHandoverQuery,
+  useSaveHandoverMaterialMutation,
   useSaveHandoverMutation,
+  useSaveOpenHandoverEditMutation,
   useSaveWarehouseHandoverMutation,
   useWarehouseHandoverActionMutation,
 } from '../hooks/use-handovers';
@@ -103,6 +112,48 @@ function isUuid(value: string) {
   return /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(
     value,
   );
+}
+
+function materialDrawerModel(material: Material): MaterialModel {
+  const snapshot = material.modelSnapshot;
+  const inspection = material.modelSafetyInspectionConfig;
+  return {
+    id: snapshot.id,
+    code: snapshot.code,
+    name: snapshot.name,
+    groupId: snapshot.groupId,
+    manufacturer: snapshot.manufacturer,
+    unit: snapshot.unit,
+    unitPriceDefault: snapshot.unitPriceDefault,
+    images: material.modelImages.map((image) => ({
+      id: image.id,
+      storagePath: image.storagePath,
+      externalUrl: image.externalUrl,
+      url: image.url ?? '',
+      sortOrder: image.sortOrder,
+      isCover: image.isCover,
+    })),
+    imageUrl: material.modelImageUrl ?? null,
+    description: snapshot.description,
+    externalCodes: snapshot.externalCodes,
+    linkedCodes: snapshot.linkedCodes,
+    requiresInspection: inspection.requiresInspection,
+    hasActiveSafetyInspection: false,
+    inspectionIntervalValue: inspection.inspectionIntervalValue,
+    inspectionIntervalUnit: inspection.inspectionIntervalUnit,
+    skipInitialInspection: inspection.skipInitialInspection,
+    useGroupSafetyInspectionChecklist:
+      snapshot.useGroupSafetyInspectionChecklist,
+    specifications: snapshot.specifications,
+    safetyInspectionChecklist: inspection.safetyInspectionChecklist,
+    publicDisplaySettings:
+      material.publicDisplaySettings ??
+      snapshot.publicDisplaySettings ??
+      DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
+    isActive: material.isActive,
+    createdAt: material.createdAt,
+    updatedAt: material.updatedAt,
+  };
 }
 
 type HandoverSignatureSide = 'sender' | 'recipient';
@@ -200,6 +251,10 @@ export function HandoverEditorPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { id = '' } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
+  const [isEditingPending, setIsEditingPending] = useState(false);
+  const [materialDrawerMode, setMaterialDrawerMode] = useState<'view' | 'edit'>(
+    'view',
+  );
   const requestedMode = searchParams.get('mode');
   const warehouseIdFromUrl = searchParams.get('warehouseId') ?? '';
   const recipientPartyIdFromUrl = searchParams.get('recipientPartyId') ?? '';
@@ -208,6 +263,7 @@ export function HandoverEditorPage() {
   const canManage = hasPermission(HANDOVER_PERMISSION_CODES.manage);
   const canView = hasPermission(HANDOVER_PERMISSION_CODES.view);
   const canViewMaterials = hasPermission(MATERIAL_PERMISSION_CODES.view);
+  const canManageMaterials = hasPermission(MATERIAL_PERMISSION_CODES.manage);
   const documentQuery = useHandoverQuery(id, isEdit && (canManage || canView));
   const document = documentQuery.data;
   const historyQuery = useHandoverHistoryQuery(
@@ -225,8 +281,11 @@ export function HandoverEditorPage() {
     receiptId ?? '',
     mode === 'warehouse_request' && Boolean(receiptId),
   );
+  const isPendingHandoverEditing =
+    isEditingPending && document?.status === 'pending';
   const isReadOnly = Boolean(
-    isEdit && (!canManage || document?.status !== 'draft'),
+    isEdit &&
+    (!canManage || (document?.status !== 'draft' && !isPendingHandoverEditing)),
   );
   const reverseFromHandoverId =
     new URLSearchParams(location.search).get('reverseFrom') ?? '';
@@ -240,16 +299,24 @@ export function HandoverEditorPage() {
     isWarehouseMode && (canManage || canView),
   );
   const saveMutation = useSaveHandoverMutation();
+  const openEditSaveMutation = useSaveOpenHandoverEditMutation();
   const saveWarehouseMutation = useSaveWarehouseHandoverMutation();
+  const saveMaterialMutation = useSaveHandoverMaterialMutation();
   const actionMutation = useHandoverActionMutation();
   const warehouseActionMutation = useWarehouseHandoverActionMutation();
   const { mutateAsync: saveHandover, isPending: isSaving } = saveMutation;
+  const { mutateAsync: saveOpenHandoverEdit, isPending: isSavingOpenEdit } =
+    openEditSaveMutation;
   const { mutateAsync: saveWarehouseHandover, isPending: isSavingWarehouse } =
     saveWarehouseMutation;
   const { mutateAsync: actOnHandover, isPending: isActing } = actionMutation;
   const { mutateAsync: actOnWarehouseHandover, isPending: isActingWarehouse } =
     warehouseActionMutation;
-  const isSavingAny = isSaving || isSavingWarehouse;
+  const isSavingAny =
+    isSaving ||
+    isSavingWarehouse ||
+    isSavingOpenEdit ||
+    saveMaterialMutation.isPending;
   const isActingAny = isActing || isActingWarehouse;
   const initialMaterialSearch =
     new URLSearchParams(location.search).get('materialId') ?? '';
@@ -271,6 +338,7 @@ export function HandoverEditorPage() {
   const [pendingAttachmentFiles, setPendingAttachmentFiles] = useState<File[]>(
     [],
   );
+  const [materialDrawerId, setMaterialDrawerId] = useState<string | null>(null);
   const [uploadedAttachments, setUploadedAttachments] = useState<
     HandoverAttachment[]
   >([]);
@@ -279,13 +347,44 @@ export function HandoverEditorPage() {
   const [activeStep, setActiveStep] = useState(
     searchParams.get('step') === '2' ? 2 : 1,
   );
+  const startPendingEdit = useCallback(() => {
+    setIsEditingPending(true);
+    setActiveStep(1);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set('step', '1');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [setSearchParams]);
+  const cancelPendingEdit = useCallback(() => {
+    if (document) form.reset(mapHandoverToFormValues(document));
+    setPendingAttachmentFiles([]);
+    setIsEditingPending(false);
+    setActiveStep(2);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set('step', '2');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [document, form, setSearchParams]);
   const lastSenderPartyIdRef = useRef<string | null>(null);
   const senderSelectionInitializedRef = useRef(false);
+  useEffect(() => {
+    setIsEditingPending(false);
+    setMaterialDrawerId(null);
+  }, [id]);
   const selectedMaterialIds = (form.watch('items') ?? [])
     .map((item) => item.materialId)
     .filter(isUuid);
+  const queriedMaterialIds = [...new Set(selectedMaterialIds)];
   const selectedMaterialsQuery = useMaterialsByIdsQuery(
-    [...new Set(selectedMaterialIds)],
+    queriedMaterialIds,
     (canManage && !isReadOnly) || (isReadOnly && canViewMaterials),
   );
   const reverseSource = reverseSourceQuery.data;
@@ -477,6 +576,34 @@ export function HandoverEditorPage() {
     () => new Map(materialOptions.map((material) => [material.id, material])),
     [materialOptions],
   );
+  const materialForDrawer = materialDrawerId
+    ? materialById.get(materialDrawerId)
+    : undefined;
+  const materialDrawerQuery =
+    selectedMaterialsQuery[queriedMaterialIds.indexOf(materialDrawerId ?? '')];
+  const openMaterialDrawer = (
+    materialId: string,
+    drawerMode: 'view' | 'edit',
+  ) => {
+    setMaterialDrawerMode(drawerMode);
+    setMaterialDrawerId(materialId);
+  };
+  const saveMaterialFromHandover = async (input: SaveMaterialInput) => {
+    if (!isEdit || !id || isReadOnly || !canManageMaterials) return false;
+    try {
+      await saveMaterialMutation.mutateAsync({
+        handoverId: id,
+        material: input,
+      });
+      toast.success(
+        intl.formatMessage({ id: 'project.materials.toasts.updated' }),
+      );
+      return true;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+      return false;
+    }
+  };
   const representedSenderOptions = custodianList.filter(
     (party) => party.isActive && party.canRepresent && party.canManageHandover,
   );
@@ -789,29 +916,37 @@ export function HandoverEditorPage() {
             setIsUploading(false);
           }
         }
-        const persistedId = isWarehouseMode
-          ? await saveWarehouseHandover({
-              id: id || null,
-              values: {
-                mode: mode as WarehouseHandoverMode,
-                warehouseId: values.senderPartyId,
-                recipientPartyId: values.recipientPartyId,
-                receiptId,
-                plannedDate: values.plannedDate,
-                note: values.note,
-                items: values.items,
-                ...(isEdit ? { expectedVersion: document?.version } : {}),
-              },
+        const warehouseValues = {
+          mode: mode as WarehouseHandoverMode,
+          warehouseId: values.senderPartyId,
+          recipientPartyId: values.recipientPartyId,
+          receiptId,
+          plannedDate: values.plannedDate,
+          note: values.note,
+          items: values.items,
+          ...(isEdit ? { expectedVersion: document?.version } : {}),
+        };
+        const standardValues = {
+          ...values,
+          attachmentFileIds,
+          ...(isEdit ? { expectedVersion: document?.version } : {}),
+        };
+        const persistedId = isPendingHandoverEditing
+          ? await saveOpenHandoverEdit({
+              id,
+              values: isWarehouseMode ? warehouseValues : standardValues,
             })
-          : await saveHandover({
-              id: id || null,
-              values: {
-                ...values,
-                attachmentFileIds,
-                ...(isEdit ? { expectedVersion: document?.version } : {}),
-              },
-            });
+          : isWarehouseMode
+            ? await saveWarehouseHandover({
+                id: id || null,
+                values: warehouseValues,
+              })
+            : await saveHandover({
+                id: id || null,
+                values: standardValues,
+              });
         savedId = persistedId;
+        if (isPendingHandoverEditing) setIsEditingPending(false);
         if (sendAfterSave) {
           const latest: HandoverDocument = await loadHandover(persistedId);
           if (isWarehouseMode) {
@@ -861,9 +996,11 @@ export function HandoverEditorPage() {
       isWarehouseMode,
       mode,
       navigate,
+      isPendingHandoverEditing,
       pendingAttachmentFiles,
       form,
       receiptId,
+      saveOpenHandoverEdit,
       saveHandover,
       saveWarehouseHandover,
       userId,
@@ -1404,6 +1541,7 @@ export function HandoverEditorPage() {
         <Stepper
           value={activeStep}
           onValueChange={(step) => {
+            if (isPendingHandoverEditing) return;
             const nextStep = step === 2 ? 2 : 1;
             setActiveStep(nextStep);
             setSearchParams(
@@ -1491,6 +1629,18 @@ export function HandoverEditorPage() {
                           allowReservedByHandoverId={id || undefined}
                           readOnly={isReadOnly}
                           readOnlyItems={document?.items}
+                          onViewMaterial={
+                            canViewMaterials
+                              ? (materialId) =>
+                                  openMaterialDrawer(materialId, 'view')
+                              : undefined
+                          }
+                          onEditMaterial={
+                            isEdit && !isReadOnly && canManageMaterials
+                              ? (materialId) =>
+                                  openMaterialDrawer(materialId, 'edit')
+                              : undefined
+                          }
                           fillHeight
                         />
                       </div>
@@ -1662,8 +1812,37 @@ export function HandoverEditorPage() {
         <HandoverDetailPage
           actionsOnly
           approvalActionsTargetRef={approvalActionsTargetRef}
+          pendingEditMode={isPendingHandoverEditing}
+          isPendingEditSaving={isSavingAny || isUploading}
+          onStartPendingEdit={startPendingEdit}
+          onCancelPendingEdit={cancelPendingEdit}
+          onSavePendingEdit={() =>
+            void form.handleSubmit((values) => onSave(values, false, true))()
+          }
         />
       ) : null}
+      <MaterialReceiptLineMaterialDrawer
+        key={materialDrawerId ?? 'no-material'}
+        open={Boolean(materialDrawerId)}
+        onOpenChange={(open) => !open && setMaterialDrawerId(null)}
+        model={
+          materialForDrawer ? materialDrawerModel(materialForDrawer) : null
+        }
+        modelLoading={Boolean(
+          materialDrawerId &&
+          !materialForDrawer &&
+          materialDrawerQuery?.isPending,
+        )}
+        modelError={materialDrawerQuery?.error}
+        onRetryModel={() => void materialDrawerQuery?.refetch()}
+        quantity={1}
+        warehouseId={materialForDrawer?.ownerPartyId ?? ''}
+        materialId={materialForDrawer?.id ?? materialDrawerId}
+        material={materialForDrawer}
+        mode={materialDrawerMode}
+        onSaveMaterial={saveMaterialFromHandover}
+        isSaving={saveMaterialMutation.isPending}
+      />
     </div>
   );
 }

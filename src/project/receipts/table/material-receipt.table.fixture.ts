@@ -21,6 +21,15 @@ const spec: TableSpec = {
     },
     {
       kind: 'date',
+      id: 'receivedOn',
+      field: 'receivedOn',
+      header: 'Ngày nhập',
+      headerMessageId: 'receipts.columns.receivedOn',
+      mode: 'date',
+      sizePreset: 'medium',
+    },
+    {
+      kind: 'date',
       id: 'createdAt',
       field: 'createdAt',
       header: 'Ngày tạo',

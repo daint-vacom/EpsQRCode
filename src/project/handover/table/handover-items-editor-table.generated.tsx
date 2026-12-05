@@ -16,12 +16,13 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 import type { PaginationState } from '@tanstack/react-table';
-import { ListPlus, Trash2 } from 'lucide-react';
+import { Eye, ListPlus, Pencil, Trash2 } from 'lucide-react';
 import { Controller, useFieldArray } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
 import { useIntl } from 'react-intl';
 import { Button } from '@/components/ui/button';
 import { DataGridProvider } from '@/components/ui/data-grid';
+import { DataGridActionButton } from '@/components/ui/data-grid-columns';
 import { DataGridPagination } from '@/components/ui/data-grid-pagination';
 import { OptionSelect } from '@/components/ui/option-select';
 import {
@@ -46,6 +47,8 @@ interface HandoverItemsEditorTableProps {
   toolbarContent?: ReactNode;
   readOnly?: boolean;
   readOnlyItems?: HandoverItem[];
+  onViewMaterial?: (materialId: string) => void;
+  onEditMaterial?: (materialId: string) => void;
 }
 
 export function HandoverItemsEditorTable({
@@ -58,6 +61,8 @@ export function HandoverItemsEditorTable({
   toolbarContent,
   readOnly = false,
   readOnlyItems = [],
+  onViewMaterial,
+  onEditMaterial,
 }: HandoverItemsEditorTableProps) {
   const intl = useIntl();
   const { fields, append, remove } = useFieldArray({
@@ -108,6 +113,8 @@ export function HandoverItemsEditorTable({
   const snapshotById = new Map(
     readOnlyItems.map((item) => [item.materialId, item]),
   );
+  const showActionColumn =
+    Boolean(onViewMaterial || onEditMaterial) || !readOnly;
 
   const handleDeleteRow = (index: number) => {
     remove(index);
@@ -218,8 +225,8 @@ export function HandoverItemsEditorTable({
                   <TableHead className="sticky top-0 z-20 bg-muted min-w-72">
                     {intl.formatMessage({ id: 'project.handover.fields.note' })}
                   </TableHead>
-                  {!readOnly ? (
-                    <TableHead className="sticky top-0 right-0 z-30 bg-muted w-12 text-right shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)]"></TableHead>
+                  {showActionColumn ? (
+                    <TableHead className="sticky top-0 right-0 z-30 min-w-24 bg-muted w-24 text-right shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)]"></TableHead>
                   ) : null}
                 </TableRow>
               </TableHeader>
@@ -227,7 +234,7 @@ export function HandoverItemsEditorTable({
                 {fields.length === 0 ? (
                   <TableRow hoverable={false}>
                     <TableCell
-                      colSpan={readOnly ? 4 : 5}
+                      colSpan={showActionColumn ? 5 : 4}
                       className="h-28 text-center"
                     >
                       <div className="flex flex-col items-center gap-3">
@@ -246,6 +253,12 @@ export function HandoverItemsEditorTable({
                       | HandoverItemInput
                       | undefined;
                     const material = materialById.get(row?.materialId ?? '');
+                    const canEditMaterial = Boolean(
+                      onEditMaterial &&
+                      material &&
+                      !material.borrowerPartyId &&
+                      !material.activeLoanHandoverId,
+                    );
                     const materialSnapshot = snapshotById.get(
                       row?.materialId ?? '',
                     );
@@ -345,22 +358,66 @@ export function HandoverItemsEditorTable({
                             )}
                           />
                         </TableCell>
-                        {!readOnly ? (
-                          <TableCell className="sticky right-0 z-10 align-middle bg-card px-3 py-2 shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)]">
+                        {showActionColumn ? (
+                          <TableCell className="sticky right-0 z-10 min-w-24 align-middle bg-card px-3 py-2 shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)]">
                             <div className="flex justify-end gap-1">
-                              <Button
-                                aria-label={intl.formatMessage({
-                                  id: 'project.handover.labels.removeMaterial',
-                                })}
-                                type="button"
-                                variant="destructive"
-                                appearance="ghost"
-                                mode="icon"
-                                size="sm"
-                                onClick={() => handleDeleteRow(index)}
-                              >
-                                <Trash2 />
-                              </Button>
+                              {canEditMaterial ? (
+                                <DataGridActionButton
+                                  action="primary"
+                                  aria-label={intl.formatMessage({
+                                    id: 'project.handover.actions.editMaterial',
+                                  })}
+                                  type="button"
+                                  mode="link"
+                                  size="sm"
+                                  disabled={!row?.materialId}
+                                  onClick={() =>
+                                    row?.materialId &&
+                                    onEditMaterial(row.materialId)
+                                  }
+                                >
+                                  <Pencil className="size-3.5" />
+                                  {intl.formatMessage({
+                                    id: 'project.handover.actions.editMaterial',
+                                  })}
+                                </DataGridActionButton>
+                              ) : null}
+                              {!canEditMaterial && onViewMaterial ? (
+                                <DataGridActionButton
+                                  action="primary"
+                                  aria-label={intl.formatMessage({
+                                    id: 'project.handover.actions.viewMaterial',
+                                  })}
+                                  type="button"
+                                  mode="link"
+                                  size="sm"
+                                  disabled={!row?.materialId}
+                                  onClick={() =>
+                                    row?.materialId &&
+                                    onViewMaterial(row.materialId)
+                                  }
+                                >
+                                  <Eye className="size-3.5" />
+                                  {intl.formatMessage({
+                                    id: 'project.materials.actions.viewShort',
+                                  })}
+                                </DataGridActionButton>
+                              ) : null}
+                              {!readOnly ? (
+                                <Button
+                                  aria-label={intl.formatMessage({
+                                    id: 'project.handover.labels.removeMaterial',
+                                  })}
+                                  type="button"
+                                  variant="destructive"
+                                  appearance="ghost"
+                                  mode="icon"
+                                  size="sm"
+                                  onClick={() => handleDeleteRow(index)}
+                                >
+                                  <Trash2 />
+                                </Button>
+                              ) : null}
                             </div>
                           </TableCell>
                         ) : null}

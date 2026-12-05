@@ -130,6 +130,7 @@ export async function saveMaterialReceipt(
   values: {
     warehouseId: string;
     note: string;
+    receivedOn: string;
     requestRegistrationScope: 'all' | 'selected';
     requestRegistrationPartyIds: string[];
     expectedVersion?: number;
@@ -244,6 +245,7 @@ type MaterialReceiptExcelLineInput = MaterialReceiptLineInput & {
 export interface MaterialReceiptExcelImportValues {
   warehouseId: string;
   note: string;
+  receivedOn: string;
   requestRegistrationScope: 'all' | 'selected';
   requestRegistrationPartyIds: string[];
   lines: MaterialReceiptExcelLineInput[];
@@ -302,6 +304,7 @@ async function materialReceiptImportFingerprint(
     JSON.stringify({
       warehouseId: values.warehouseId,
       note: values.note,
+      receivedOn: values.receivedOn,
       requestRegistrationScope: values.requestRegistrationScope,
       requestRegistrationPartyIds: values.requestRegistrationPartyIds,
       lines,
@@ -593,6 +596,7 @@ export async function applyMaterialReceiptInlineUpdate(input: {
   previewToken: string;
   warehouseId: string;
   note: string;
+  receivedOn: string;
   lines: MaterialReceiptLineInput[];
   requestRegistrationScope: 'all' | 'selected';
   requestRegistrationPartyIds: string[];
@@ -608,6 +612,7 @@ export async function applyMaterialReceiptInlineUpdate(input: {
         p_preview_token: input.previewToken,
         p_warehouse_id: input.warehouseId,
         p_note: input.note,
+        p_received_on: input.receivedOn,
         p_lines: input.lines,
         p_cancel_handover_ids: input.cancelHandoverIds,
         p_request_registration_scope: input.requestRegistrationScope,

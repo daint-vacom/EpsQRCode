@@ -21,6 +21,16 @@ const spec: FormSpec = {
       optionsFrom: 'prop',
     },
     {
+      kind: 'date',
+      name: 'receivedOn',
+      label: 'Ngày nhập',
+      labelMessageId: 'receipts.fields.receivedOn',
+      layout: 'horizontal',
+      labelWidth: 'md',
+      required: true,
+      format: 'iso',
+    },
+    {
       kind: 'textarea',
       name: 'note',
       label: 'Ghi chú',

@@ -17,6 +17,7 @@ interface MaterialModelGalleryCardProps {
   onImagesChange: (images: MaterialModelImageDraft[]) => void;
   messagePrefix?: string;
   readOnlyImageIds?: string[];
+  readOnly?: boolean;
 }
 
 function imageSource(image: MaterialModelImageDraft) {
@@ -28,6 +29,7 @@ export function MaterialModelGalleryCard({
   onImagesChange,
   messagePrefix = 'materialModels.gallery',
   readOnlyImageIds = [],
+  readOnly = false,
 }: MaterialModelGalleryCardProps) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -176,6 +178,10 @@ export function MaterialModelGalleryCard({
                 </span>
               )}
             </>
+          ) : readOnly ? (
+            <p className="text-sm text-muted-foreground">
+              {intl.formatMessage({ id: `${messagePrefix}.emptyTitle` })}
+            </p>
           ) : (
             <ImageDropzone
               title={intl.formatMessage({
@@ -206,28 +212,32 @@ export function MaterialModelGalleryCard({
                 )}
               </p>
 
-              <input
-                ref={inputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                className="hidden"
-                onChange={(event) => {
-                  handleFiles(Array.from(event.currentTarget.files ?? []));
-                  event.currentTarget.value = '';
-                }}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0 gap-1.5"
-                disabled={editableImageCount >= MAX_IMAGES}
-                onClick={() => inputRef.current?.click()}
-              >
-                <ImagePlus className="size-4" />
-                {intl.formatMessage({ id: `${messagePrefix}.add` })}
-              </Button>
+              {!readOnly ? (
+                <>
+                  <input
+                    ref={inputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    className="hidden"
+                    onChange={(event) => {
+                      handleFiles(Array.from(event.currentTarget.files ?? []));
+                      event.currentTarget.value = '';
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 gap-1.5"
+                    disabled={editableImageCount >= MAX_IMAGES}
+                    onClick={() => inputRef.current?.click()}
+                  >
+                    <ImagePlus className="size-4" />
+                    {intl.formatMessage({ id: `${messagePrefix}.add` })}
+                  </Button>
+                </>
+              ) : null}
             </div>
 
             <div className="flex gap-2 overflow-x-auto pb-1">
@@ -256,45 +266,47 @@ export function MaterialModelGalleryCard({
                       className="size-full object-cover"
                     />
                   </button>
-                  <div className="absolute inset-x-1 bottom-1 flex justify-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                    <Button
-                      type="button"
-                      variant={image.isCover ? 'primary' : 'outline'}
-                      size="icon"
-                      className="size-7 rounded-full bg-background/95 shadow-sm"
-                      disabled={readOnlyIds.has(image.id)}
-                      aria-label={intl.formatMessage({
-                        id: `${messagePrefix}.setCover`,
-                      })}
-                      title={intl.formatMessage({
-                        id: `${messagePrefix}.setCover`,
-                      })}
-                      onClick={() => setCover(image.id ?? '')}
-                    >
-                      <Star
-                        className={cn(
-                          'size-3.5',
-                          image.isCover && 'fill-current',
-                        )}
-                      />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-7 rounded-full bg-background/95 text-destructive shadow-sm hover:bg-destructive/10 hover:text-destructive"
-                      disabled={readOnlyIds.has(image.id)}
-                      aria-label={intl.formatMessage({
-                        id: `${messagePrefix}.remove`,
-                      })}
-                      title={intl.formatMessage({
-                        id: `${messagePrefix}.remove`,
-                      })}
-                      onClick={() => removeImage(image)}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  </div>
+                  {!readOnly ? (
+                    <div className="absolute inset-x-1 bottom-1 flex justify-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                      <Button
+                        type="button"
+                        variant={image.isCover ? 'primary' : 'outline'}
+                        size="icon"
+                        className="size-7 rounded-full bg-background/95 shadow-sm"
+                        disabled={readOnlyIds.has(image.id)}
+                        aria-label={intl.formatMessage({
+                          id: `${messagePrefix}.setCover`,
+                        })}
+                        title={intl.formatMessage({
+                          id: `${messagePrefix}.setCover`,
+                        })}
+                        onClick={() => setCover(image.id ?? '')}
+                      >
+                        <Star
+                          className={cn(
+                            'size-3.5',
+                            image.isCover && 'fill-current',
+                          )}
+                        />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-7 rounded-full bg-background/95 text-destructive shadow-sm hover:bg-destructive/10 hover:text-destructive"
+                        disabled={readOnlyIds.has(image.id)}
+                        aria-label={intl.formatMessage({
+                          id: `${messagePrefix}.remove`,
+                        })}
+                        title={intl.formatMessage({
+                          id: `${messagePrefix}.remove`,
+                        })}
+                        onClick={() => removeImage(image)}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    </div>
+                  ) : null}
                   {image.isCover && (
                     <span
                       className="absolute left-0 top-0 flex size-7 items-start justify-start bg-[var(--color-success-accent,var(--color-green-600))] p-1 text-white [clip-path:polygon(0_0,100%_0,0_100%)]"
@@ -315,7 +327,7 @@ export function MaterialModelGalleryCard({
           </div>
         )}
       </CardContent>
-      {errorMessage && (
+      {!readOnly && errorMessage && (
         <p role="alert" className="px-4 pb-3 text-xs text-destructive">
           {errorMessage}
         </p>

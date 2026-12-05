@@ -63,9 +63,19 @@ const EMPTY_ITEMS: HandoverDocument['items'] = [];
 export function HandoverDetailPage({
   actionsOnly = false,
   approvalActionsTargetRef,
+  pendingEditMode = false,
+  isPendingEditSaving = false,
+  onStartPendingEdit,
+  onCancelPendingEdit,
+  onSavePendingEdit,
 }: {
   actionsOnly?: boolean;
   approvalActionsTargetRef?: RefObject<HTMLDivElement | null>;
+  pendingEditMode?: boolean;
+  isPendingEditSaving?: boolean;
+  onStartPendingEdit?: () => void;
+  onCancelPendingEdit?: () => void;
+  onSavePendingEdit?: () => void;
 }) {
   const intl = useIntl();
   const navigate = useNavigate();
@@ -166,6 +176,11 @@ export function HandoverDetailPage({
   const canEditOrSend = Boolean(
     canManage &&
     document?.status === 'draft' &&
+    (document.mode === 'warehouse_request' ? isReceiver : isSender),
+  );
+  const canEditPending = Boolean(
+    canManage &&
+    document?.status === 'pending' &&
     (document.mode === 'warehouse_request' ? isReceiver : isSender),
   );
   const canCancel = Boolean(
@@ -316,160 +331,219 @@ export function HandoverDetailPage({
     () =>
       document ? (
         <div className="flex flex-wrap gap-2">
-          {canEditOrSend ? (
+          {pendingEditMode ? (
             <>
               <Button
                 type="button"
-                variant="secondary"
+                variant="outline"
                 size="md"
-                onClick={() =>
-                  navigate(ROUTES.PROJECT.HANDOVER_EDIT.replace(':id', id))
-                }
-              >
-                <Pencil className="size-4" />
-                {intl.formatMessage({ id: 'project.handover.actions.edit' })}
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                size="md"
-                disabled={isActionPending}
-                onClick={() => void runAction('send')}
-              >
-                <CircleCheck className="size-4" />
-                {intl.formatMessage({ id: 'project.handover.actions.send' })}
-              </Button>
-            </>
-          ) : null}
-          {document.mode === 'warehouse_request' &&
-          document.status === 'pending' &&
-          !historyQuery.isPending &&
-          !warehouseApproved &&
-          canManage &&
-          isSender ? (
-            <>
-              <Button
-                type="button"
-                variant="destructive"
-                appearance="light"
-                size="md"
-                onClick={() => {
-                  setReasonAction('reject');
-                  setReason('');
-                }}
-              >
-                {intl.formatMessage({ id: 'project.handover.actions.reject' })}
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                size="md"
-                disabled={isActionPending}
-                onClick={() => void runAction('approve')}
+                disabled={isPendingEditSaving}
+                onClick={onCancelPendingEdit}
               >
                 {intl.formatMessage({
-                  id: 'project.handover.actions.approveWarehouse',
+                  id: 'project.handover.actions.cancelEdit',
+                })}
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                loading={isPendingEditSaving}
+                loadingText={intl.formatMessage({
+                  id: 'project.handover.labels.saving',
+                })}
+                onClick={onSavePendingEdit}
+              >
+                {intl.formatMessage({
+                  id: 'project.handover.actions.saveEdit',
                 })}
               </Button>
             </>
-          ) : null}
-          {!actionsOnly && canReject ? (
-            <Button
-              type="button"
-              variant="destructive"
-              appearance="light"
-              size="md"
-              onClick={() => {
-                setReasonAction('reject');
-                setReason('');
-              }}
-            >
-              {intl.formatMessage({ id: 'project.handover.actions.reject' })}
-            </Button>
-          ) : null}
-          {!actionsOnly && canConfirm ? (
+          ) : (
             <>
-              <Button
-                type="button"
-                variant="primary"
-                size="md"
-                onClick={() => {
-                  setReceiverConditions(
-                    items.map((item) => ({
-                      materialId: item.materialId,
-                      condition: item.condition,
-                      note: item.note ?? '',
-                    })),
-                  );
-                  setReceiverOutcomes(
-                    Object.fromEntries(
-                      items.map((item) => [
-                        item.materialId,
-                        item.receiverOutcome !== 'not_received',
-                      ]),
-                    ),
-                  );
-                  setConfirmOpen(true);
-                }}
-              >
-                <CircleCheck className="size-4" />
-                {intl.formatMessage({ id: 'project.handover.actions.confirm' })}
-              </Button>
+              {canEditPending && onStartPendingEdit ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  disabled={isActionPending}
+                  onClick={onStartPendingEdit}
+                >
+                  <Pencil className="size-4" />
+                  {intl.formatMessage({
+                    id: 'project.handover.actions.editDocument',
+                  })}
+                </Button>
+              ) : null}
+              {canEditOrSend ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    onClick={() =>
+                      navigate(ROUTES.PROJECT.HANDOVER_EDIT.replace(':id', id))
+                    }
+                  >
+                    <Pencil className="size-4" />
+                    {intl.formatMessage({
+                      id: 'project.handover.actions.edit',
+                    })}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    disabled={isActionPending}
+                    onClick={() => void runAction('send')}
+                  >
+                    <CircleCheck className="size-4" />
+                    {intl.formatMessage({
+                      id: 'project.handover.actions.send',
+                    })}
+                  </Button>
+                </>
+              ) : null}
+              {document.mode === 'warehouse_request' &&
+              document.status === 'pending' &&
+              !historyQuery.isPending &&
+              !warehouseApproved &&
+              canManage &&
+              isSender ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    appearance="light"
+                    size="md"
+                    onClick={() => {
+                      setReasonAction('reject');
+                      setReason('');
+                    }}
+                  >
+                    {intl.formatMessage({
+                      id: 'project.handover.actions.reject',
+                    })}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    disabled={isActionPending}
+                    onClick={() => void runAction('approve')}
+                  >
+                    {intl.formatMessage({
+                      id: 'project.handover.actions.approveWarehouse',
+                    })}
+                  </Button>
+                </>
+              ) : null}
+              {!actionsOnly && canReject ? (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  appearance="light"
+                  size="md"
+                  onClick={() => {
+                    setReasonAction('reject');
+                    setReason('');
+                  }}
+                >
+                  {intl.formatMessage({
+                    id: 'project.handover.actions.reject',
+                  })}
+                </Button>
+              ) : null}
+              {!actionsOnly && canConfirm ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    onClick={() => {
+                      setReceiverConditions(
+                        items.map((item) => ({
+                          materialId: item.materialId,
+                          condition: item.condition,
+                          note: item.note ?? '',
+                        })),
+                      );
+                      setReceiverOutcomes(
+                        Object.fromEntries(
+                          items.map((item) => [
+                            item.materialId,
+                            item.receiverOutcome !== 'not_received',
+                          ]),
+                        ),
+                      );
+                      setConfirmOpen(true);
+                    }}
+                  >
+                    <CircleCheck className="size-4" />
+                    {intl.formatMessage({
+                      id: 'project.handover.actions.confirm',
+                    })}
+                  </Button>
+                </>
+              ) : null}
+              {canCompleteOffline ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  disabled={isActionPending}
+                  onClick={() => setOfflineConfirmOpen(true)}
+                >
+                  <CircleCheck className="size-4" />
+                  {intl.formatMessage({
+                    id: 'project.handover.actions.completeOffline',
+                  })}
+                </Button>
+              ) : null}
+              {canCreateReverse ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={() =>
+                    navigate(
+                      `${ROUTES.PROJECT.HANDOVER_CREATE}?reverseFrom=${document.id}`,
+                    )
+                  }
+                >
+                  <Boxes className="size-4" />
+                  {intl.formatMessage({
+                    id:
+                      document.type === 'loan'
+                        ? 'project.handover.actions.createReverseReturn'
+                        : 'project.handover.actions.createReverseTransfer',
+                  })}
+                </Button>
+              ) : null}
+              {canCancel ? (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="md"
+                  onClick={() => {
+                    setReasonAction('cancel');
+                    setReason('');
+                  }}
+                >
+                  <X className="size-4" />
+                  {intl.formatMessage({
+                    id: 'project.handover.actions.cancel',
+                  })}
+                </Button>
+              ) : null}
             </>
-          ) : null}
-          {canCompleteOffline ? (
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              disabled={isActionPending}
-              onClick={() => setOfflineConfirmOpen(true)}
-            >
-              <CircleCheck className="size-4" />
-              {intl.formatMessage({
-                id: 'project.handover.actions.completeOffline',
-              })}
-            </Button>
-          ) : null}
-          {canCreateReverse ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              onClick={() =>
-                navigate(
-                  `${ROUTES.PROJECT.HANDOVER_CREATE}?reverseFrom=${document.id}`,
-                )
-              }
-            >
-              <Boxes className="size-4" />
-              {intl.formatMessage({
-                id:
-                  document.type === 'loan'
-                    ? 'project.handover.actions.createReverseReturn'
-                    : 'project.handover.actions.createReverseTransfer',
-              })}
-            </Button>
-          ) : null}
-          {canCancel ? (
-            <Button
-              type="button"
-              variant="destructive"
-              size="md"
-              onClick={() => {
-                setReasonAction('cancel');
-                setReason('');
-              }}
-            >
-              <X className="size-4" />
-              {intl.formatMessage({ id: 'project.handover.actions.cancel' })}
-            </Button>
-          ) : null}
+          )}
         </div>
       ) : null,
     [
       canCancel,
       canEditOrSend,
+      canEditPending,
       actionsOnly,
       canConfirm,
       canReject,
@@ -486,6 +560,11 @@ export function HandoverDetailPage({
       warehouseApproved,
       navigate,
       runAction,
+      pendingEditMode,
+      isPendingEditSaving,
+      onStartPendingEdit,
+      onCancelPendingEdit,
+      onSavePendingEdit,
     ],
   );
   const approvalActions = useMemo(
@@ -1145,7 +1224,7 @@ export function HandoverDetailPage({
           onConfirm={() => void completeOffline()}
         />
       </div>
-      {actionsOnly && approvalActionsTarget
+      {actionsOnly && !pendingEditMode && approvalActionsTarget
         ? createPortal(approvalActions, approvalActionsTarget)
         : null}
     </>

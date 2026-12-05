@@ -2,6 +2,7 @@ import type {
   MaterialModelSpecification,
   MaterialPublicDisplaySettings,
 } from '@/project/material-models/model/material-model';
+import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import type {
   MaterialCondition,
   MaterialFormValues,
@@ -40,7 +41,9 @@ export interface MaterialReceiptItem {
 
 export interface MaterialReceiptRepresentative {
   id: string;
-  materialValues: MaterialFormValues;
+  materialValues: MaterialFormValues & {
+    inspectionConfigs?: SaveSafetyInspectionTypeConfigInput[];
+  };
   images: MaterialImageDraft[];
   publicDisplaySettings: MaterialPublicDisplaySettings;
   publicSpecificationSettings: Record<string, boolean>;
@@ -86,6 +89,7 @@ export interface MaterialReceipt {
   warehouse: MaterialReceiptWarehouseSnapshot;
   warehouseId: string;
   note: string;
+  receivedOn: string;
   version: number;
   createdBy: string;
   confirmedBy: string | null;
@@ -157,6 +161,9 @@ export interface MaterialReceiptFormUnit {
 export const materialReceiptFormSchema = z
   .object({
     warehouseId: z.string().min(1, 'Vui lòng chọn kho.'),
+    receivedOn: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Vui lòng chọn ngày nhập hợp lệ.'),
     note: z.string(),
     requestRegistrationScope: z.enum(['all', 'selected']).default('all'),
     requestRegistrationPartyIds: z.array(z.string().uuid()).default([]),

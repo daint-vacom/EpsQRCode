@@ -22,6 +22,7 @@ import type {
   MaterialListResult,
   MaterialModelSyncPreview,
   MaterialPublicDetail,
+  SaveMaterialInput,
 } from '../model/material';
 import type { MaterialQrTrackingMetric } from '../model/material-qr-tracking';
 
@@ -343,8 +344,12 @@ export async function saveMaterial(
   publicDisplaySettings: MaterialPublicDisplaySettings = DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
   publicSpecificationSettings: Record<string, boolean> = {},
   inspectionConfigs: SaveSafetyInspectionTypeConfigInput[] = [],
+  handoverId: string | null = null,
 ): Promise<string> {
   assertSupabaseConfigured();
+  if (handoverId && !id) {
+    throw new Error('An existing material is required for handover editing');
+  }
   const uploadedPaths: string[] = [];
 
   try {
@@ -375,8 +380,11 @@ export async function saveMaterial(
 
     const savedId = await request<string>(
       supabaseApi.post(
-        '/rpc/save_material_with_safety_inspection_type_configs',
+        handoverId
+          ? '/rpc/save_handover_material_with_safety_inspection_type_configs'
+          : '/rpc/save_material_with_safety_inspection_type_configs',
         {
+          ...(handoverId ? { p_handover_id: handoverId } : {}),
           p_id: id,
           p_expected_version: expectedVersion,
           p_values: {
@@ -442,6 +450,26 @@ export async function saveMaterial(
     }
     throw error;
   }
+}
+
+export function saveHandoverMaterial(
+  handoverId: string,
+  input: SaveMaterialInput,
+): Promise<string> {
+  if (!input.id) {
+    throw new Error('An existing material is required for handover editing');
+  }
+  return saveMaterial(
+    input.id,
+    input.expectedVersion,
+    input.values,
+    input.images,
+    input.previousImages,
+    input.publicDisplaySettings,
+    input.publicSpecificationSettings,
+    input.inspectionConfigs,
+    handoverId,
+  );
 }
 
 export async function previewMaterialModelSync(

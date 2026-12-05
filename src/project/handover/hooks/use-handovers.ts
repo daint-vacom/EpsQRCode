@@ -1,5 +1,8 @@
 import { materialDashboardKeys } from '@/project/dashboard/hooks/use-material-dashboard';
 import { pendingDocumentCountsKey } from '@/project/layout/use-my-pending-document-counts';
+import { saveHandoverMaterial } from '@/project/materials/api/materials.api';
+import { materialKeys } from '@/project/materials/hooks/use-materials';
+import type { SaveMaterialInput } from '@/project/materials/model/material';
 import { warehouseStockKeys } from '@/project/warehouse-stock/hooks/use-warehouse-stock';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/providers/user-provider';
@@ -12,6 +15,7 @@ import {
   loadHandoverHistory,
   loadHandovers,
   saveHandover,
+  saveOpenHandoverEdit,
   saveWarehouseHandover,
 } from '../api/handovers.api';
 import type {
@@ -110,6 +114,54 @@ export function useSaveWarehouseHandoverMutation() {
         queryClient.invalidateQueries({
           queryKey: handoverKeys.detail(input.id),
         });
+    },
+  });
+}
+
+export function useSaveOpenHandoverEditMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: saveOpenHandoverEdit,
+    onSuccess: (_result, input) => {
+      void queryClient.invalidateQueries({
+        queryKey: pendingDocumentCountsKey,
+      });
+      void queryClient.invalidateQueries({ queryKey: handoverKeys.all });
+      void queryClient.invalidateQueries({
+        queryKey: ['project', 'materials'],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['project', 'material-receipts'],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: handoverKeys.detail(input.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: handoverKeys.history(input.id),
+      });
+    },
+  });
+}
+
+export function useSaveHandoverMaterialMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      handoverId,
+      material,
+    }: {
+      handoverId: string;
+      material: SaveMaterialInput;
+    }) => saveHandoverMaterial(handoverId, material),
+    onSuccess: (_savedId, input) => {
+      queryClient.invalidateQueries({
+        queryKey: handoverKeys.detail(input.handoverId),
+      });
+      queryClient.invalidateQueries({ queryKey: materialKeys.all });
+      queryClient.invalidateQueries({
+        queryKey: ['project', 'material-safety-inspections'],
+      });
+      queryClient.invalidateQueries({ queryKey: materialDashboardKeys.all });
     },
   });
 }
