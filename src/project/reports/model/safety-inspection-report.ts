@@ -55,6 +55,61 @@ export interface SafetyInspectionReportResult {
   notInspectedMaterials: number;
 }
 
+export interface SafetyInspectionReportExportItem {
+  id: string;
+  groupId: string;
+  groupCode: string;
+  groupName: string;
+  modelId: string;
+  modelCode: string;
+  modelName: string;
+  modelUnit: string | null;
+  materialCode: string;
+  materialName: string;
+  description: string;
+  serialNumber: string | null;
+  manufacturer: string;
+  modelSpecifications: Array<{
+    id: string;
+    name: string;
+    dataType?: string;
+    isList?: boolean;
+    values: string[];
+    valueLabels?: string[];
+  }>;
+  specificationOverrides: Record<string, string[]>;
+  specificationOverrideLabels: Record<string, string[]>;
+  ownerSnapshot: {
+    departmentName?: string | null;
+    departmentCode?: string | null;
+    teamName?: string | null;
+    teamCode?: string | null;
+    employeeName?: string | null;
+    employeeCode?: string | null;
+  } | null;
+  note: string | null;
+  unitId: string;
+  unitCode: string;
+  unitName: string;
+  unitShortName: string | null;
+  isCompleted: boolean;
+  isDue: boolean;
+  isInProgress: boolean;
+  inspectedAt: string | null;
+  inspectionTypeName: string | null;
+  inspectorName: string | null;
+  overallResult: string | null;
+  overallNote: string | null;
+  nextDueDate: string | null;
+}
+
+export interface SafetyInspectionReportExportPage {
+  items: SafetyInspectionReportExportItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface SafetyInspectionReportStatusChartPoint {
   name: string;
   value: number;

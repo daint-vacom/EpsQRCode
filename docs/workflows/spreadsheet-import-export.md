@@ -9,6 +9,16 @@ Tài liệu này áp dụng chung cho các chức năng nhập và xuất Excel 
 - Mẫu Excel hệ thống có thể được cập nhật mà không đổi mã ánh xạ, miễn là giữ khóa trường trong marker.
 - Biểu mẫu nhập và biểu mẫu xuất luôn có cấu hình, khóa lưu trữ và tệp riêng trong hệ thống. Hai tệp có thể dùng cùng cấu trúc hiện tại để hỗ trợ xuất, chỉnh sửa rồi nhập lại; nội dung của chúng được phép phát triển độc lập, ví dụ biểu mẫu xuất có thể bổ sung sheet báo cáo hoặc biểu đồ.
 
+## Mẫu gốc là nguồn chuẩn khi xuất
+
+- Khi người dùng cung cấp workbook gốc làm mẫu, workbook đó là nguồn chuẩn cho giao diện xuất. Mục tiêu là giữ lại khoảng 99% giao diện và cấu trúc gốc; chỉ số liệu thực tế và các thay đổi được yêu cầu mới được khác.
+- Bắt đầu từ chính workbook gốc. Không dựng workbook hoặc sheet thay thế rồi cố mô phỏng lại mẫu bằng style mới.
+- Giữ nguyên thứ tự và tên sheet, vùng gộp, kích thước hàng/cột, style ô, công thức, bảng, bộ lọc, validation, hyperlink, hình vẽ/biểu đồ, slicer, pivot, vùng in, trạng thái ẩn và các cấu trúc OOXML khác. Không xóa công thức hoặc cấu trúc của sheet chỉ để việc ghi dữ liệu đơn giản hơn.
+- Chỉ xóa/thay dữ liệu mẫu trong vùng bản ghi đã xác định; giữ tiêu đề, nội dung tĩnh và cấu hình. Giữ nguyên công thức ngoài vùng bản ghi, nhất là công thức của sheet thống kê. Trong dòng dữ liệu, giữ công thức khi đầu vào đã có và kết quả vẫn đúng; nếu phần mềm có số liệu thực thì ghi số liệu đó, còn trường thiếu thì để trống thay vì để công thức suy đoán.
+- Nếu cần thêm cột, hàng hoặc sheet cho dữ liệu/phần mềm, sao chép style, chiều cao/rộng, định dạng số, công thức phù hợp và cách trình bày từ vùng gần nhất trong mẫu. Giữ nguyên các sheet gốc; không đổi tên hoặc dùng lại sheet cấu hình/tham số của mẫu cho mục đích khác.
+- Ưu tiên sửa gói XLSX/OOXML hoặc cách ghi dữ liệu có giữ nguyên những thành phần mà thư viện không hỗ trợ. Không đọc rồi serialize lại toàn workbook bằng thư viện làm mất biểu đồ, pivot, slicer, comment, vùng in hoặc quan hệ giữa các thành phần.
+- Trước khi giao, đối chiếu cấu trúc và phần hiển thị giữa mẫu và file xuất: tên/thứ tự sheet, merge, kích thước, công thức, bảng, style và các thành phần đặc biệt. Render hoặc mở các sheet đại diện để xác nhận bố cục vẫn khớp mẫu; báo rõ nếu một cấu trúc gốc không thể giữ lại.
+
 ## Nhận diện trường và ánh xạ
 
 - Dùng marker ổn định theo trường, ví dụ `__eps_field__:material.code`, để nhận diện ý nghĩa cột. Marker là hợp đồng máy đọc; nhãn hiển thị có thể đổi hoặc dịch.
@@ -67,3 +77,4 @@ Tài liệu này áp dụng chung cho các chức năng nhập và xuất Excel 
 - Trường kế thừa không có override: file vẫn có giá trị đang hiển thị trên UI.
 - Mẫu mặc định có thứ tự nhóm chuẩn; cả mẫu hệ thống và mẫu tải lên đều giữ vị trí marker đã cấu hình.
 - Nhãn xuất khớp UI, tên thuộc tính động dùng tên thực tế, không lộ mã nội bộ hoặc thuật ngữ kỹ thuật.
+- Khi có workbook gốc: file xuất vẫn giữ nguyên tên/thứ tự sheet, bố cục, style, công thức và thành phần Excel gốc; chỉ các vùng dữ liệu được phép thay đổi.

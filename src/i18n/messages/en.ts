@@ -118,6 +118,8 @@ export const en: Record<string, string> = {
   'settings.spreadsheetTemplates.title': 'Excel templates',
   'settings.spreadsheetTemplates.materialsImport': 'Import materials',
   'settings.spreadsheetTemplates.materialsExport': 'Export materials',
+  'settings.spreadsheetTemplates.safetyInspectionReport':
+    'Safety inspection report',
   'settings.spreadsheetTemplates.chooseFile': 'Choose an .xlsx template',
   'settings.spreadsheetTemplates.addFile': 'Add template',
   'settings.spreadsheetTemplates.downloadFile': 'Download',

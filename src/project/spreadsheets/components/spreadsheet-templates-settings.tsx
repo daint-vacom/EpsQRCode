@@ -49,6 +49,9 @@ export function SpreadsheetTemplatesSettings({
   const templateQueries = {
     materialsImport: useSpreadsheetTemplatesQuery('materialsImport'),
     materialsExport: useSpreadsheetTemplatesQuery('materialsExport'),
+    safetyInspectionReport: useSpreadsheetTemplatesQuery(
+      'safetyInspectionReport',
+    ),
   };
   const saveMutation = useSaveSpreadsheetTemplateMutation();
   const deleteMutation = useDeleteSpreadsheetTemplateMutation();

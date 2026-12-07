@@ -38,6 +38,13 @@ export const SPREADSHEET_TEMPLATE_DEFINITIONS = {
     folderName: 'Xuất vật tư',
     titleMessageId: 'settings.spreadsheetTemplates.materialsExport',
   },
+  safetyInspectionReport: {
+    key: 'safetyInspectionReport',
+    fileName: 'kiem-dinh-thiet-bi-an-toan.xlsx',
+    bundledPath: '/templates/kiem-dinh-thiet-bi-an-toan.xlsx',
+    folderName: 'Xuất báo cáo kiểm định',
+    titleMessageId: 'settings.spreadsheetTemplates.safetyInspectionReport',
+  },
 } as const;
 
 export type SpreadsheetTemplateKey =
@@ -53,6 +60,7 @@ export interface SpreadsheetTemplateSummary {
 
 export interface SpreadsheetTemplate extends SpreadsheetTemplateSummary {
   workbook: SpreadsheetWorkbook;
+  sourceBlob: Blob;
 }
 
 interface SpreadsheetTemplateFile extends SpreadsheetTemplateSummary {
@@ -261,6 +269,7 @@ export async function loadSpreadsheetTemplate(
     updatedAt: templateFile.updatedAt,
     isBundled: templateFile.isBundled,
     workbook,
+    sourceBlob: templateFile.blob,
   };
 }
 
@@ -272,11 +281,10 @@ export async function downloadSpreadsheetTemplateFile(
   const file = new File([templateFile.blob], templateFile.fileName, {
     type: templateFile.blob.type || SPREADSHEET_TEMPLATE_MIME_TYPE,
   });
-  const workbook = await readXlsxFile(file);
-  const buffer = await workbook.xlsx.writeBuffer();
+  await readXlsxFile(file);
   return {
     fileName: templateFile.fileName,
-    blob: new Blob([buffer], { type: SPREADSHEET_TEMPLATE_MIME_TYPE }),
+    blob: templateFile.blob,
   };
 }
 

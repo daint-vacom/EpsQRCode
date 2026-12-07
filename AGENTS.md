@@ -14,6 +14,7 @@ Doc routing:
 - `docs/01-coding-convention.md` — targeted sections for naming, feature structure, TypeScript, forms, routing, or imports.
 - `docs/02-design-system.md` — targeted sections for dense Vietnamese admin UX, tables, forms, dialogs, copy, and interaction behavior.
 - `docs/permissions/overview.md` — only for auth, RBAC, permissions, route guards, menu filtering, or admin role screens; then read one focused permission guide.
+- `.codex/skills/spreadsheet-import-export/SKILL.md` and `docs/workflows/spreadsheet-import-export.md` — read before changing an Excel import/export flow; a supplied workbook is the canonical template and must retain about 99% of its UI and structure.
 
 Builder fast path:
 

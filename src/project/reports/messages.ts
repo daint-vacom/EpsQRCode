@@ -4,6 +4,15 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.safetyInspection.menu.description':
     'Thống kê vật tư cần kiểm định hoặc đã kiểm định trong kỳ theo nhóm, mẫu vật tư và đơn vị EPS.',
   'reports.safetyInspection.back': 'Quay lại báo cáo',
+  'reports.safetyInspection.export': 'Xuất Excel',
+  'reports.safetyInspection.exporting': 'Đang xuất',
+  'reports.safetyInspection.exportSuccess': 'Đã xuất báo cáo kiểm định.',
+  'reports.safetyInspection.errors.exportMismatch':
+    'Dữ liệu chi tiết không khớp với số liệu thống kê. Vui lòng tải lại báo cáo rồi thử lại.',
+  'reports.safetyInspection.errors.templateInvalid':
+    'Biểu mẫu Excel không có đủ cấu trúc để xuất báo cáo mà vẫn giữ nguyên mẫu. Vui lòng kiểm tra sheet thống kê và các sheet vật tư.',
+  'reports.safetyInspection.errors.templateGroupNotFound':
+    'Biểu mẫu Excel chưa có sheet được ánh xạ cho một nhóm vật tư trong báo cáo.',
   'reports.safetyInspection.filters.group': 'Nhóm vật tư',
   'reports.safetyInspection.filters.allGroups': 'Tất cả nhóm vật tư',
   'reports.safetyInspection.filters.selectGroup': 'Chọn nhóm vật tư',
@@ -58,6 +67,16 @@ export const reportMessagesEn: Record<string, string> = {
   'reports.safetyInspection.menu.description':
     'View material due or inspected during a period by group, model, and EPS unit.',
   'reports.safetyInspection.back': 'Back to reports',
+  'reports.safetyInspection.export': 'Export Excel',
+  'reports.safetyInspection.exporting': 'Exporting',
+  'reports.safetyInspection.exportSuccess':
+    'Safety inspection report exported.',
+  'reports.safetyInspection.errors.exportMismatch':
+    'The detail rows do not match the report totals. Reload the report and try again.',
+  'reports.safetyInspection.errors.templateInvalid':
+    'The Excel template is missing required report structure. Check the summary and material worksheets.',
+  'reports.safetyInspection.errors.templateGroupNotFound':
+    'The Excel template does not map a worksheet to one of the material groups in this report.',
   'reports.safetyInspection.filters.group': 'Material group',
   'reports.safetyInspection.filters.allGroups': 'All material groups',
   'reports.safetyInspection.filters.selectGroup': 'Choose a material group',

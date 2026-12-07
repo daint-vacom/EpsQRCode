@@ -13,11 +13,13 @@ import { getMaterialGroupDescendantIds } from '@/project/material-groups/model/m
 import { useMaterialModelsQuery } from '@/project/material-models/hooks/use-material-models';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { MaterialModelSelectionDialog } from '@/project/receipts/components/material-model-selection-dialog';
-import { Folder, X } from 'lucide-react';
+import { FileSpreadsheet, Folder, X } from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { SpreadsheetError } from '@/lib/spreadsheets/xlsx';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Button } from '@/components/ui/button';
@@ -51,6 +53,7 @@ import type {
   SafetyInspectionReportItem,
   SafetyInspectionReportModel,
 } from '../model/safety-inspection-report';
+import { createSafetyInspectionReportExport } from '../spreadsheet/safety-inspection-report-export';
 
 const EMPTY_GROUPS: MaterialGroup[] = [];
 const EMPTY_REPORT_ITEMS: SafetyInspectionReportItem[] = [];
@@ -111,6 +114,7 @@ export function SafetyInspectionReportPage() {
   const [selectedEpsEmployee, setSelectedEpsEmployee] =
     useState<EpsEmployeeCatalogEntry | null>(null);
   const [isModelSelectionOpen, setIsModelSelectionOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const currentYear = getCurrentVietnameseYear();
   const [selectedYear, setSelectedYear] = useState(String(currentYear));
   const [firstYear, setFirstYear] = useState(
@@ -235,6 +239,36 @@ export function SafetyInspectionReportPage() {
   const yearOptions = years.map(String);
   const isAuthorized = !isPermissionsPending && canView;
 
+  const handleExport = async () => {
+    const summary = reportQuery.data;
+    if (!summary) return;
+
+    setIsExporting(true);
+    try {
+      const { fileName, blob } = await createSafetyInspectionReportExport(
+        reportFilters,
+        summary,
+      );
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success(
+        intl.formatMessage({ id: 'reports.safetyInspection.exportSuccess' }),
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof SpreadsheetError
+          ? intl.formatMessage({ id: error.message })
+          : getApiErrorMessage(error),
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const changeDate =
     (setter: (value: string) => void) => (value: Date | string | undefined) => {
       setter(typeof value === 'string' ? value : '');
@@ -280,6 +314,32 @@ export function SafetyInspectionReportPage() {
             id: 'reports.safetyInspection.back',
           })}
           onBack={() => navigate(ROUTES.PROJECT.REPORTS)}
+          actions={
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              loading={isExporting}
+              loadingText={intl.formatMessage({
+                id: 'reports.safetyInspection.exporting',
+              })}
+              disabled={
+                !isAuthorized ||
+                !groupId ||
+                !validDateRange ||
+                reportQuery.isPending ||
+                reportQuery.isFetching ||
+                reportQuery.isError ||
+                isExporting ||
+                !reportQuery.data ||
+                reportQuery.data.totalMaterials === 0
+              }
+              onClick={() => void handleExport()}
+            >
+              <FileSpreadsheet aria-hidden="true" />
+              {intl.formatMessage({ id: 'reports.safetyInspection.export' })}
+            </Button>
+          }
         />
       </div>
       <ScrollArea
