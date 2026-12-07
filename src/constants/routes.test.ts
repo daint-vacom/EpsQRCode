@@ -12,13 +12,13 @@ describe('buildPath', () => {
     expect(buildPath(ROUTES.EXAMPLE.EMPLOYEES, {})).toBe('/example/employees');
   });
 
-  it('thay thế param cho trang sửa vật tư', () => {
+  it('thay thế param cho trang sửa thiết bị', () => {
     expect(buildPath(ROUTES.EXAMPLE.MATERIAL_EDIT, { id: 'mat-1' })).toBe(
       '/example/materials/mat-1/edit',
     );
   });
 
-  it('thay thế param cho trang sửa mẫu vật tư', () => {
+  it('thay thế param cho trang sửa mẫu thiết bị', () => {
     expect(
       buildPath(ROUTES.EXAMPLE.MATERIAL_MODEL_DEMO_EDIT, { id: 'model-1' }),
     ).toBe('/example/materials/models/model-1/edit');

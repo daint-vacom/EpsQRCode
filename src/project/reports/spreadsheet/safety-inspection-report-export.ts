@@ -28,7 +28,7 @@ const STATIC_SHEET_NAMES = new Set([
 ]);
 const FIXED_EXPORT_HEADERS = [
   'TT',
-  'Mã vật tư',
+  'Mã thiết bị',
   'Tên thiết bị',
   'Mã mẫu',
   'Tên mẫu',
@@ -188,7 +188,8 @@ function getValueForHeader(
   ) {
     return getInspectionStatus(item);
   }
-  if (['ma so quan ly', 'ma vat tu'].includes(header)) return item.materialCode;
+  if (['ma so quan ly', 'ma thiet bi', 'ma vat tu'].includes(header))
+    return item.materialCode;
   if (['ten thiet bi', 'ten vat tu'].includes(header)) return item.materialName;
   if (['mo ta', 'mo ta thiet bi'].includes(header)) return item.description;
   if (header === 'dac trung ky thuat') {
@@ -201,10 +202,23 @@ function getValueForHeader(
       .join('; ');
     return [item.description, specs].filter(Boolean).join('; ');
   }
-  if (['nhom vat tu', 'ten nhom'].includes(header)) return item.groupName;
-  if (header === 'ma nhom') return item.groupCode;
-  if (['mau vat tu', 'ten mau'].includes(header)) return item.modelName;
-  if (header === 'ma mau') return item.modelCode;
+  if (['nhom thiet bi', 'nhom vat tu', 'ten nhom'].includes(header))
+    return item.groupName;
+  if (['ma nhom thiet bi', 'ma nhom vat tu', 'ma nhom'].includes(header))
+    return item.groupCode;
+  if (
+    [
+      'mau thiet bi',
+      'ten mau thiet bi',
+      'mau vat tu',
+      'ten mau vat tu',
+      'ten mau',
+    ].includes(header)
+  ) {
+    return item.modelName;
+  }
+  if (['ma mau thiet bi', 'ma mau vat tu', 'ma mau'].includes(header))
+    return item.modelCode;
   if (header === 'nha san xuat') return item.manufacturer;
   if (header === 'ma hieu') return item.modelCode;
   if (['so che tao', 'so seri', 'serial'].includes(header))
@@ -394,7 +408,7 @@ function safeSheetName(value: string, usedNames: Set<string>) {
       .replace(/[\\/?:*\[\]]/g, ' ')
       .replace(/^'+|'+$/g, '')
       .trim()
-      .slice(0, 31) || 'Mẫu vật tư';
+      .slice(0, 31) || 'Mẫu thiết bị';
   let candidate = baseName;
   let suffix = 2;
   while (usedNames.has(normalizeText(candidate))) {
@@ -475,9 +489,9 @@ function createSummaryOutput(
   modelGroups: ExportModelGroup[],
 ): SafetyInspectionSummaryOutput {
   const modelHeaders = [
-    'Mẫu vật tư',
+    'Mẫu thiết bị',
     'Mã mẫu',
-    'Tổng vật tư',
+    'Tổng thiết bị',
     'Đã kiểm định',
     'Đến hạn',
     'Đang kiểm định',
@@ -512,7 +526,7 @@ function createSummaryOutput(
     'Kỳ báo cáo',
     'Từ ngày',
     'Đến ngày',
-    'Tổng vật tư',
+    'Tổng thiết bị',
     'Đã kiểm định',
     'Đến hạn',
     'Đang kiểm định',

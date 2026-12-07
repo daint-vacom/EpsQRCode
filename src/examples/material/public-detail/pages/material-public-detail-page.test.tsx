@@ -13,10 +13,10 @@ describe('MaterialPublicDetailPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Photo gallery' })).toBeVisible();
     expect(
-      screen.getByRole('heading', { name: 'Thông tin vật tư' }),
+      screen.getByRole('heading', { name: 'Thông tin thiết bị' }),
     ).toBeVisible();
     const materialInfoCard = screen
-      .getByRole('heading', { name: 'Thông tin vật tư' })
+      .getByRole('heading', { name: 'Thông tin thiết bị' })
       .closest('[data-slot="card"]');
 
     expect(materialInfoCard).not.toBeNull();
@@ -62,7 +62,7 @@ describe('MaterialPublicDetailPage', () => {
       screen.queryByRole('region', { name: 'Photo gallery' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: 'Thông tin vật tư' }),
+      screen.queryByRole('heading', { name: 'Thông tin thiết bị' }),
     ).not.toBeInTheDocument();
   });
 

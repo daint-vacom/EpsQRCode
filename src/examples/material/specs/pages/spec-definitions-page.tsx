@@ -191,7 +191,7 @@ export function SpecDefinitionsPage() {
                 <CardHeading>
                   <CardTitle>Danh mục thông số kỹ thuật</CardTitle>
                   <CardDescription>
-                    Định nghĩa thông số dùng chung khi tạo mẫu vật tư
+                    Định nghĩa thông số dùng chung khi tạo mẫu thiết bị
                   </CardDescription>
                 </CardHeading>
                 <CardToolbar>

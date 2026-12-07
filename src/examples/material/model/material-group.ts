@@ -1,5 +1,5 @@
 /**
- * Nhóm vật tư — danh mục phân cấp (cây cha–con).
+ * Nhóm thiết bị — danh mục phân cấp (cây cha–con).
  * Thay cho enum `MaterialGroupKey` cứng trong `material.ts` ở các trang mới.
  * Mock-first, example-only.
  */

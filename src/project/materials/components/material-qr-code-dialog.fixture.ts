@@ -2,7 +2,7 @@ const spec = {
   componentName: 'MaterialQrCodeDialogShell',
   specPath:
     'src/project/materials/components/material-qr-code-dialog.fixture.ts',
-  title: 'Thông tin mã QR vật tư',
+  title: 'Thông tin mã QR thiết bị',
   titleMessageId: 'project.materialQrTracking.qrDialog.title',
   width: '2xl',
   actions: [

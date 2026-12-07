@@ -17,7 +17,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'material',
-      header: 'Vật tư',
+      header: 'Thiết bị',
       headerMessageId: 'project.materials.safetyInspection.list.material',
       size: 310,
       headerClassName: 'min-w-[250px]',

@@ -14,7 +14,7 @@ export const MOCK_SUPPLIERS: Supplier[] = [
   {
     id: 'c0c5f6a1-0b2c-4f5d-9b24-6dbf5a4f1002',
     code: 'NCC-002',
-    name: 'Vật tư Công nghiệp Hòa Bình',
+    name: 'Thiết bị Công nghiệp Hòa Bình',
     contact: 'Trần Thị Lan',
     phone: '0918 456 789',
     debt: 0,

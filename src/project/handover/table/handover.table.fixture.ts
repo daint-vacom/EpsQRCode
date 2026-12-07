@@ -46,7 +46,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'items',
-      header: 'Vật tư',
+      header: 'Thiết bị',
       headerMessageId: 'project.handover.columns.items',
       size: 120,
     },

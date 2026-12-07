@@ -10,7 +10,7 @@ const spec: ChartSpec = {
   series: [
     {
       key: 'materialCount',
-      label: 'Số vật tư được kiểm định',
+      label: 'Số thiết bị được kiểm định',
       color: 'var(--admin-primary)',
     },
   ],

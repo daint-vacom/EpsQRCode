@@ -38,7 +38,7 @@ export function useMaterialReceiptColumns(params: {
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="truncate text-sm font-medium">{row.code}</span>
             <span className="truncate text-xs text-muted-foreground">
-              {row.totalItems} vật tư
+              {row.totalItems} thiết bị
             </span>
           </div>
         ),

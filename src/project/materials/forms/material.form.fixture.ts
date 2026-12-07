@@ -5,14 +5,14 @@ const spec: FormSpec = {
   schemaImport: './material-form.schema',
   schemaName: 'materialFormSchema',
   valuesType: 'MaterialFormSchemaValues',
-  title: 'Thông tin vật tư',
+  title: 'Thông tin thiết bị',
   titleMessageId: 'project.materials.page.title',
   specPath: 'src/project/materials/forms/material.form.fixture.ts',
   fields: [
     {
       kind: 'text',
       name: 'code',
-      label: 'Mã vật tư',
+      label: 'Mã thiết bị',
       labelMessageId: 'project.materials.fields.code',
       width: 'full',
       layout: 'horizontal',
@@ -21,7 +21,7 @@ const spec: FormSpec = {
     {
       kind: 'combobox',
       name: 'modelId',
-      label: 'Mẫu vật tư',
+      label: 'Mẫu thiết bị',
       labelMessageId: 'project.materials.fields.model',
       width: 'full',
       layout: 'horizontal',
@@ -50,7 +50,7 @@ const spec: FormSpec = {
     {
       kind: 'text',
       name: 'nameOverride',
-      label: 'Tên vật tư',
+      label: 'Tên thiết bị',
       labelMessageId: 'project.materials.fields.name',
       width: 'full',
       layout: 'horizontal',

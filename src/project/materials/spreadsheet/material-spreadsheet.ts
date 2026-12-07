@@ -59,6 +59,7 @@ export function getMaterialSpreadsheetFields(
     {
       key: 'material.code',
       label: translate('project.materials.spreadsheet.fields.code'),
+      headerAliases: ['Mã vật tư'],
       required: true,
       read: (row) => row.code,
     },
@@ -71,17 +72,20 @@ export function getMaterialSpreadsheetFields(
     {
       key: 'material.model.code',
       label: translate('project.materials.spreadsheet.fields.modelCode'),
+      headerAliases: ['Mã mẫu', 'Mã mẫu vật tư'],
       required: true,
       read: (row) => row.modelSnapshot.code,
     },
     {
       key: 'material.model.name',
       label: translate('project.materials.spreadsheet.fields.modelName'),
+      headerAliases: ['Mẫu vật tư', 'Tên mẫu vật tư'],
       read: (row) => row.modelSnapshot.name,
     },
     {
       key: 'material.model.group.code',
       label: translate('project.materials.spreadsheet.fields.modelGroupCode'),
+      headerAliases: ['Mã nhóm vật tư'],
       read: (row) =>
         groups.find((group) => group.id === row.modelSnapshot.groupId)?.code ??
         '',
@@ -109,6 +113,7 @@ export function getMaterialSpreadsheetFields(
     {
       key: 'material.model.externalCodes',
       label: translate('materialModels.fields.externalCodes'),
+      headerAliases: ['Mã vật tư liên kết'],
       read: (row) => row.modelSnapshot.externalCodes.join('\n'),
     },
     {
@@ -121,6 +126,7 @@ export function getMaterialSpreadsheetFields(
       label: translate(
         'project.materials.spreadsheet.fields.materialLinkedCodes',
       ),
+      headerAliases: ['Mã liên kết vật tư'],
       read: (row) => formatLinkedCodes(row.linkedCodes),
     },
     {
@@ -148,6 +154,9 @@ export function getMaterialSpreadsheetFields(
       key: 'material.nameOverride',
       label: translate('project.materials.fields.name'),
       headerAliases: [
+        'Vật tư',
+        'Tên vật tư riêng',
+        'Tên vật tư',
         translate('project.materials.spreadsheet.fields.nameLegacy'),
       ],
       read: (row) => row.nameOverride?.trim() || row.modelSnapshot.name,

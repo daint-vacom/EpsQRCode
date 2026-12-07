@@ -50,7 +50,7 @@ export function useExampleMaterialModelColumns({
       }),
       col.custom({
         id: 'identity',
-        header: 'Mẫu vật tư',
+        header: 'Mẫu thiết bị',
         headerClassName: 'min-w-[260px]',
         size: 320,
         enableSorting: false,

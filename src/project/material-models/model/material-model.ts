@@ -34,7 +34,7 @@ export const materialModelFormSchema = z.object({
   code: z.string().trim(),
   codeMode: z.enum(['auto', 'manual']),
   name: z.string().trim().min(1, 'Vui lòng nhập tên mẫu.'),
-  groupId: z.string().min(1, 'Vui lòng chọn nhóm vật tư.'),
+  groupId: z.string().min(1, 'Vui lòng chọn nhóm thiết bị.'),
   description: z.string().trim(),
   manufacturer: z.string().trim(),
   unit: z.string().trim(),

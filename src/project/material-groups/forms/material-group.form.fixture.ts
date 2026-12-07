@@ -5,7 +5,7 @@ const spec: FormSpec = {
   schemaImport: '../model/material-group',
   schemaName: 'materialGroupFormSchema',
   valuesType: 'MaterialGroupFormValues',
-  title: 'Thêm nhóm vật tư',
+  title: 'Thêm nhóm thiết bị',
   titleMessageId: 'materialGroups.dialogs.createTitle',
   specPath: 'src/project/material-groups/forms/material-group.form.fixture.ts',
   fields: [

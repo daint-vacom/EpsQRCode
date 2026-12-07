@@ -8,7 +8,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'material',
-      header: 'Vật tư',
+      header: 'Thiết bị',
       headerMessageId: 'receipts.items.columns.material',
       size: 240,
     },

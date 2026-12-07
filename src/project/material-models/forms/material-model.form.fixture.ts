@@ -5,7 +5,7 @@ const spec: FormSpec = {
   schemaImport: '../model/material-model',
   schemaName: 'materialModelFormSchema',
   valuesType: 'MaterialModelFormValues',
-  title: 'Mẫu vật tư',
+  title: 'Mẫu thiết bị',
   titleMessageId: 'materialModels.dialogs.createTitle',
   specPath: 'src/project/material-models/forms/material-model.form.fixture.ts',
   fields: [
@@ -33,9 +33,9 @@ const spec: FormSpec = {
     {
       kind: 'combobox',
       name: 'groupId',
-      label: 'Nhóm vật tư',
+      label: 'Nhóm thiết bị',
       labelMessageId: 'materialModels.fields.group',
-      placeholder: 'Chọn nhóm vật tư',
+      placeholder: 'Chọn nhóm thiết bị',
       width: 'full',
       layout: 'horizontal',
       labelWidth: 'md',

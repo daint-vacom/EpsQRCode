@@ -177,7 +177,7 @@ export function MaterialEditorPage() {
             <Button variant="outline" mode="icon" size="sm" asChild>
               <Link
                 to={ROUTES.EXAMPLE.MATERIALS}
-                aria-label="Quay lại danh sách vật tư"
+                aria-label="Quay lại danh sách thiết bị"
               >
                 <ArrowLeft />
               </Link>

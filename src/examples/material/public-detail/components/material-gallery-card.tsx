@@ -45,8 +45,8 @@ export function MaterialGalleryCard() {
             },
           }}
           labels={{
-            Carousel: 'Thư viện ảnh vật tư',
-            Slide: 'Ảnh vật tư',
+            Carousel: 'Thư viện ảnh thiết bị',
+            Slide: 'Ảnh thiết bị',
             '{index} of {total}': '{index} / {total}',
           }}
         />
@@ -125,9 +125,9 @@ export function MaterialGalleryCard() {
           Previous: 'Ảnh trước',
           Next: 'Ảnh sau',
           Close: 'Đóng',
-          Slide: 'Ảnh vật tư',
-          Carousel: 'Thư viện ảnh vật tư',
-          Lightbox: 'Xem ảnh vật tư',
+          Slide: 'Ảnh thiết bị',
+          Carousel: 'Thư viện ảnh thiết bị',
+          Lightbox: 'Xem ảnh thiết bị',
           '{index} of {total}': '{index} / {total}',
         }}
       />

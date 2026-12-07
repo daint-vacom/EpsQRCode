@@ -28,7 +28,7 @@ export function HandoverDetailLayout({
   const tabs: EntityDetailTab[] = [
     {
       value: 'items',
-      label: 'Danh sách vật tư',
+      label: 'Danh sách thiết bị',
       icon: Boxes,
       content: itemsContent,
     },

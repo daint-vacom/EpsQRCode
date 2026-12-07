@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MaterialSummarySidebar } from './material-summary-sidebar';
 
 describe('MaterialSummarySidebar', () => {
-  it('hiển thị icon bên trái và QR thật bên phải mã vật tư', () => {
+  it('hiển thị icon bên trái và QR thật bên phải mã thiết bị', () => {
     render(<MaterialSummarySidebar />);
 
     const qrImage = screen.getAllByRole('img', {

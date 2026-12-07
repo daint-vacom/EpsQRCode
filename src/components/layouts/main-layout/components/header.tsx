@@ -77,7 +77,7 @@ const MOCK_NOTIFICATIONS = [
     unread: true,
   },
   {
-    title: 'Mẫu vật tư đã được cập nhật',
+    title: 'Mẫu thiết bị đã được cập nhật',
     description: 'Mẫu “Palang điện” vừa được cập nhật thông tin.',
     time: '1 giờ trước',
     icon: PackageCheck,
@@ -109,8 +109,8 @@ const MOCK_NOTIFICATIONS = [
     unread: false,
   },
   {
-    title: 'Cập nhật danh mục vật tư',
-    description: 'Có 4 vật tư mới được cập nhật trong hệ thống.',
+    title: 'Cập nhật danh mục thiết bị',
+    description: 'Có 4 thiết bị mới được cập nhật trong hệ thống.',
     time: '3 ngày trước',
     icon: PackageCheck,
     iconClassName: 'bg-admin-success-bg text-admin-success-text',

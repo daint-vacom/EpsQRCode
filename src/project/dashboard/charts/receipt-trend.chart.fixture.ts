@@ -7,7 +7,7 @@ const spec = {
   series: [
     {
       key: 'count',
-      label: 'Vật tư nhập',
+      label: 'Thiết bị nhập',
       color: 'var(--admin-blue-primary)',
     },
   ],

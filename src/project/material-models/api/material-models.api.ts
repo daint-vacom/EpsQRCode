@@ -500,7 +500,7 @@ export async function updateMaterialModelAvailability(
       },
     ),
   );
-  if (!rows[0]) throw new Error('Không tìm thấy mẫu vật tư để cập nhật.');
+  if (!rows[0]) throw new Error('Không tìm thấy mẫu thiết bị để cập nhật.');
   return rows[0];
 }
 

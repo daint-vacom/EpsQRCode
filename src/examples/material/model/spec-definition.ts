@@ -38,11 +38,11 @@ export interface SpecDefinition {
   defaultValueSetId?: string;
   /** Chỉ `list`: chế độ chọn mặc định. */
   defaultSelectionMode?: ListSelectionMode;
-  /** Gate: mẫu vật tư được đổi single/multi không. Resolver phải enforce. */
+  /** Gate: mẫu thiết bị được đổi single/multi không. Resolver phải enforce. */
   allowModelSelectionOverride: boolean;
-  /** Gate: mẫu vật tư được đổi value set / chọn subset không. Resolver phải enforce. */
+  /** Gate: mẫu thiết bị được đổi value set / chọn subset không. Resolver phải enforce. */
   allowModelValueSetOverride: boolean;
-  /** Giá trị mặc định dùng khi mẫu vật tư chưa override. */
+  /** Giá trị mặc định dùng khi mẫu thiết bị chưa override. */
   defaultValue?: SpecValue;
   description?: string;
 }

@@ -18,7 +18,7 @@ interface ConfirmDeleteDialogProps {
   onConfirm: () => void;
 }
 
-/** Hộp thoại xác nhận xóa dùng chung cho các trang quản lý vật tư. */
+/** Hộp thoại xác nhận xóa dùng chung cho các trang quản lý thiết bị. */
 export function ConfirmDeleteDialog({
   open,
   onOpenChange,

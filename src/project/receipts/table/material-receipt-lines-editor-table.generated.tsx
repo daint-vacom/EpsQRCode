@@ -589,7 +589,7 @@ export function MaterialReceiptLinesEditorTable({
                             <TableCell className="sticky right-0 z-10 bg-card px-1 py-2 align-middle shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)]">
                               <div className="flex justify-end gap-1">
                                 <Button
-                                  aria-label={`Sửa vật tư dòng ${index + 1}`}
+                                  aria-label={`Sửa thiết bị dòng ${index + 1}`}
                                   title={intl.formatMessage({
                                     id: 'receipts.actions.editMaterial',
                                   })}

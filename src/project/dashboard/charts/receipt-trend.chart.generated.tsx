@@ -22,7 +22,7 @@ import {
 import type { MaterialDashboardTrendPoint } from '../model/material-dashboard';
 
 const chartConfig = {
-  count: { label: 'Vật tư nhập', color: 'var(--admin-blue-primary)' },
+  count: { label: 'Thiết bị nhập', color: 'var(--admin-blue-primary)' },
 } satisfies ChartConfig;
 
 export interface MaterialDashboardReceiptTrendChartProps {

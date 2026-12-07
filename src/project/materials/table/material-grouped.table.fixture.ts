@@ -8,7 +8,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'model',
-      header: 'Mẫu vật tư',
+      header: 'Mẫu thiết bị',
       headerMessageId: 'project.materials.grouping.model',
       size: 320,
     },
@@ -57,7 +57,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'code',
-      header: 'Mã vật tư',
+      header: 'Mã thiết bị',
       headerMessageId: 'project.materials.fields.code',
       size: 180,
     },

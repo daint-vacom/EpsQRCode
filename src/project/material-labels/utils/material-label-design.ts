@@ -48,19 +48,19 @@ export const MATERIAL_LABEL_FIELDS = [
   {
     key: 'code',
     messageId: 'project.materialLabels.materialFields.code',
-    sample: 'Mã vật tư',
+    sample: 'Mã thiết bị',
     kind: 'text',
   },
   {
     key: 'name',
     messageId: 'project.materialLabels.materialFields.name',
-    sample: 'Tên vật tư',
+    sample: 'Tên thiết bị',
     kind: 'text',
   },
   {
     key: 'modelName',
     messageId: 'project.materialLabels.materialFields.modelName',
-    sample: 'Tên mẫu vật tư',
+    sample: 'Tên mẫu thiết bị',
     kind: 'text',
   },
   {
@@ -226,7 +226,7 @@ export async function loadMaterialLabelDesign(
     canvas.add(
       createLabelTextbox({
         id: 'field-name',
-        text: 'Tên vật tư',
+        text: 'Tên thiết bị',
         left: textLeft,
         top: Math.round(height * 0.2),
         width: textWidth,
@@ -235,7 +235,7 @@ export async function loadMaterialLabelDesign(
       }),
       createLabelTextbox({
         id: 'field-code',
-        text: 'Mã vật tư',
+        text: 'Mã thiết bị',
         left: textLeft,
         top: Math.round(height * 0.62),
         width: textWidth,

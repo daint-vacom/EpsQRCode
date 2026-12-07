@@ -1,5 +1,5 @@
 /**
- * Material (vật tư / thiết bị thật) domain model for the table-builder pilot.
+ * Material (thiết bị thật) domain model for the table-builder pilot.
  * Mock-first, example-only.
  */
 import type { SpecValue } from './spec-definition';
@@ -11,7 +11,7 @@ import type { SpecValue } from './spec-definition';
  */
 export type MaterialGroupKey = 'kiem-ke' | 'van-phong' | 'an-toan' | 'cong-cu';
 
-/** Override giá trị thông số ở vật tư thật khi ExampleMaterialModelSpec cho nhập riêng. */
+/** Override giá trị thông số ở thiết bị thật khi ExampleMaterialModelSpec cho nhập riêng. */
 export interface MaterialSpecValue {
   exampleMaterialModelSpecId: string;
   value: SpecValue;

@@ -1,5 +1,5 @@
 /**
- * Mẫu vật tư ("iPhone 17 Pro") — template gom nhiều thiết bị thật cùng loại.
+ * Mẫu thiết bị ("iPhone 17 Pro") — template gom nhiều thiết bị thật cùng loại.
  * Mock-first, example-only.
  */
 import type {
@@ -11,12 +11,12 @@ import type {
 
 export type ExampleMaterialModelSpecSource = 'catalog' | 'custom';
 
-/** Cách giá trị thông số ứng xử khi tạo/sửa vật tư thật từ mẫu. */
+/** Cách giá trị thông số ứng xử khi tạo/sửa thiết bị thật từ mẫu. */
 export type MaterialValueMode = 'locked' | 'editable';
 
 export const MATERIAL_VALUE_MODE_LABELS: Record<MaterialValueMode, string> = {
   locked: 'Khóa theo mẫu',
-  editable: 'Vật tư nhập riêng',
+  editable: 'Thiết bị nhập riêng',
 };
 
 export interface CustomSpecDefinition {
@@ -50,7 +50,7 @@ export interface ExampleMaterialModelSpec {
   valueSetIdOverride?: string;
   optionSource?: ExampleMaterialModelSpecOptionSource;
   materialValueMode: MaterialValueMode;
-  /** Giá trị khóa theo mẫu hoặc giá trị mặc định khi vật tư được nhập riêng. */
+  /** Giá trị khóa theo mẫu hoặc giá trị mặc định khi thiết bị được nhập riêng. */
   defaultValue?: SpecValue;
   isRequired: boolean;
   sortOrder: number;

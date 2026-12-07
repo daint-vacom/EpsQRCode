@@ -127,11 +127,11 @@ export function ExampleMaterialModelEditorPage() {
     <div className="flex h-full min-h-0 flex-col gap-admin-page-section p-4 lg:p-5">
       <PageHeader
         title={
-          editing?.name ?? (isEdit ? 'Chi tiết mẫu vật tư' : 'Thêm mẫu vật tư')
+          editing?.name ?? (isEdit ? 'Chi tiết mẫu thiết bị' : 'Thêm mẫu thiết bị')
         }
         icon={Boxes}
         showBackButton
-        backLabel="Quay lại danh sách mẫu vật tư"
+        backLabel="Quay lại danh sách mẫu thiết bị"
         onBack={() => navigate(ROUTES.EXAMPLE.MATERIAL_MODELS_DEMO)}
         actions={
           !isEdit || editing ? (
@@ -160,7 +160,7 @@ export function ExampleMaterialModelEditorPage() {
 
       {isEdit && !editing ? (
         <ErrorState
-          title="Không tìm thấy mẫu vật tư"
+          title="Không tìm thấy mẫu thiết bị"
           description="Mẫu đã bị xóa hoặc mã truy cập không hợp lệ. Quay lại danh sách để chọn mẫu khác."
         />
       ) : (
@@ -170,7 +170,7 @@ export function ExampleMaterialModelEditorPage() {
               <CardHeading>
                 <CardTitle>Thông tin mẫu</CardTitle>
                 <CardDescription>
-                  Khai báo tên, mã, nhóm và thông tin nhận diện của mẫu vật tư.
+                  Khai báo tên, mã, nhóm và thông tin nhận diện của mẫu thiết bị.
                 </CardDescription>
               </CardHeading>
             </CardHeader>

@@ -5,7 +5,7 @@ const spec = {
   title: 'Chọn đơn vị nhận',
   titleMessageId: 'receipts.dialogs.receivingPartyTitle',
   description:
-    'Chọn đơn vị nhận cho dòng vật tư. Để trống nếu vật tư ở lại kho.',
+    'Chọn đơn vị nhận cho dòng thiết bị. Để trống nếu thiết bị ở lại kho.',
   descriptionMessageId: 'receipts.dialogs.receivingPartyDescription',
   width: 'md',
   actions: [],

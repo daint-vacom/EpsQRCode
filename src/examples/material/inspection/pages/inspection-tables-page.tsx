@@ -101,7 +101,7 @@ export function InspectionTablesPage() {
       (model) => model.inspectionTableId === selectedTable.id,
     );
     if (isUsed) {
-      toast.error('Không thể xóa: bảng đang gắn với mẫu vật tư.');
+      toast.error('Không thể xóa: bảng đang gắn với mẫu thiết bị.');
       return;
     }
     setDeleting(selectedTable);

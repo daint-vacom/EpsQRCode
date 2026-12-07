@@ -46,7 +46,7 @@ const spec: FormSpec = {
       label: 'Mẫu',
       width: 'normal',
       required: true,
-      placeholder: 'Chọn mẫu vật tư',
+      placeholder: 'Chọn mẫu thiết bị',
       optionsFrom: 'prop',
     },
   ],

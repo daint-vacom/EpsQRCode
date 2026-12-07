@@ -13,7 +13,7 @@ const spec: EditorTableSpec = {
   tableMinWidthClass: 'min-w-[1600px]',
   viewport: { mode: 'remaining' },
   toolbar: {
-    title: 'Vật tư đã nhập',
+    title: 'Thiết bị đã nhập',
     addLabel: 'Chọn mẫu VT',
     addVariant: 'primary',
   },
@@ -33,13 +33,13 @@ const spec: EditorTableSpec = {
     {
       kind: 'custom',
       id: 'material',
-      header: 'Vật tư',
+      header: 'Thiết bị',
       widthClass: 'min-w-[280px]',
     },
     {
       kind: 'custom',
       id: 'model',
-      header: 'Mẫu vật tư',
+      header: 'Mẫu thiết bị',
       widthClass: 'min-w-[280px]',
     },
     {

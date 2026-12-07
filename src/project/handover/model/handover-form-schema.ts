@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const itemSchema = z.object({
-  materialId: z.string().uuid('Chọn vật tư hợp lệ.'),
+  materialId: z.string().uuid('Chọn thiết bị hợp lệ.'),
   condition: z.enum(['good', 'damaged']),
   note: z.string().trim(),
 });
@@ -37,7 +37,7 @@ export const handoverFormSchema = z
     plannedDate: z.string().min(1, 'Chọn ngày dự kiến.'),
     dueDate: z.string(),
     note: z.string().trim(),
-    items: z.array(itemSchema).min(1, 'Thêm ít nhất một vật tư.'),
+    items: z.array(itemSchema).min(1, 'Thêm ít nhất một thiết bị.'),
     attachmentFileIds: z.array(z.string().uuid()),
     reverseFromHandoverId: z.string().uuid().nullable().optional(),
   })
@@ -106,7 +106,7 @@ export const handoverFormSchema = z
         context.addIssue({
           code: 'custom',
           path: ['items', index, 'materialId'],
-          message: 'Vật tư đã có trong phiếu.',
+          message: 'Thiết bị đã có trong phiếu.',
         });
       }
       seen.add(item.materialId);

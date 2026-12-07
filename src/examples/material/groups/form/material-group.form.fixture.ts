@@ -1,7 +1,7 @@
 import type { FormSpec } from '@/builders/form';
 
 /**
- * Form-builder spec cho nhóm vật tư. Render inline trong detail panel.
+ * Form-builder spec cho nhóm thiết bị. Render inline trong detail panel.
  *
  *   npm run gen:form -- src/examples/material/groups/form/material-group.form.fixture.ts \
  *     src/examples/material/groups/components/material-group-form.generated.tsx
@@ -11,8 +11,8 @@ const spec: FormSpec = {
   schemaImport: '../material-group.schema',
   schemaName: 'materialGroupFormSchema',
   valuesType: 'MaterialGroupFormValues',
-  title: 'Nhóm vật tư',
-  description: 'Thông tin nhóm vật tư.',
+  title: 'Nhóm thiết bị',
+  description: 'Thông tin nhóm thiết bị.',
   specPath: 'src/examples/material/groups/form/material-group.form.fixture.ts',
   fields: [
     {

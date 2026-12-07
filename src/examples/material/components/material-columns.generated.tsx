@@ -53,7 +53,7 @@ export function useMaterialColumns({
       }),
       col.custom({
         id: 'identity',
-        header: 'Vật tư',
+        header: 'Thiết bị',
         headerClassName: 'min-w-[280px]',
         size: 340,
         cell: (row) => (

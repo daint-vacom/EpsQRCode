@@ -1,21 +1,21 @@
 export const warehouseStockMessagesVi: Record<string, string> = {
-  'warehouseStock.page.title': 'Vật tư kho',
-  'warehouseStock.search.label': 'Tìm vật tư trong kho',
+  'warehouseStock.page.title': 'Thiết bị kho',
+  'warehouseStock.search.label': 'Tìm thiết bị trong kho',
   'warehouseStock.filters.mode.warehouse': 'Theo kho',
   'warehouseStock.filters.mode.receipt': 'Theo phiếu nhập',
   'warehouseStock.filters.receipt': 'Phiếu nhập kho',
   'warehouseStock.filters.receiptPlaceholder': 'Chọn phiếu nhập kho',
   'warehouseStock.filters.selectReceiptHint':
-    'Chọn phiếu nhập để xem vật tư trong kho.',
+    'Chọn phiếu nhập để xem thiết bị trong kho.',
   'warehouseStock.columns.receipt': 'Phiếu nhập kho',
-  'warehouseStock.grouping.detail': 'Vật tư trong nhóm đã chọn',
-  'warehouseStock.empty.list': 'Hiện chưa có vật tư nào trong kho.',
-  'warehouseStock.empty.search': 'Không tìm thấy vật tư phù hợp trong kho.',
-  'warehouseStock.errors.loadTitle': 'Không tải được vật tư kho',
+  'warehouseStock.grouping.detail': 'Thiết bị trong nhóm đã chọn',
+  'warehouseStock.empty.list': 'Hiện chưa có thiết bị nào trong kho.',
+  'warehouseStock.empty.search': 'Không tìm thấy thiết bị phù hợp trong kho.',
+  'warehouseStock.errors.loadTitle': 'Không tải được thiết bị kho',
   'warehouseStock.errors.receiptsPermissionTitle':
     'Không có quyền xem phiếu nhập',
   'warehouseStock.errors.receiptsPermission':
-    'Bạn cần quyền xem phiếu nhập để lọc vật tư theo phiếu.',
+    'Bạn cần quyền xem phiếu nhập để lọc thiết bị theo phiếu.',
 };
 
 export const warehouseStockMessagesEn: Record<string, string> = {

@@ -62,7 +62,7 @@ export function useMaterialGroupColumns(
               size="sm"
               checked={row.isActive}
               disabled={!canManage || pendingAvailabilityIds.has(row.id)}
-              aria-label={`${row.isActive ? 'Tắt' : 'Bật'} sử dụng nhóm vật tư ${row.name}`}
+              aria-label={`${row.isActive ? 'Tắt' : 'Bật'} sử dụng nhóm thiết bị ${row.name}`}
               onCheckedChange={(checked) => onAvailabilityChange(row, checked)}
             />
           </div>

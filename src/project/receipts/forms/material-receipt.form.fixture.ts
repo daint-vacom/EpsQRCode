@@ -6,7 +6,7 @@ const spec: FormSpec = {
   schemaImport: '../model/material-receipt',
   schemaName: 'materialReceiptFormSchema',
   valuesType: 'MaterialReceiptFormValues',
-  title: 'Phiếu nhập vật tư',
+  title: 'Phiếu nhập thiết bị',
   titleMessageId: 'receipts.dialogs.formTitle',
   specPath: 'src/project/receipts/forms/material-receipt.form.fixture.ts',
   fields: [

@@ -14,7 +14,7 @@ export function MaterialSummarySidebar() {
 
   return (
     <aside className="flex min-w-0 flex-col gap-4">
-      <PublicInfoCard title="Thông tin vật tư" icon={publicDetailIcons.Info}>
+      <PublicInfoCard title="Thông tin thiết bị" icon={publicDetailIcons.Info}>
         <div className="flex flex-col gap-4">
           {materialFacts.map((fact) => {
             const Icon = fact.icon;

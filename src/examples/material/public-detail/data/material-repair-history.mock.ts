@@ -27,7 +27,7 @@ export const materialRepairHistoryItems: MaterialRepairHistoryItem[] = [
     repairType: 'Sửa chữa phát sinh',
     issue: 'Vòi phun có vết nứt nhỏ sau đợt kiểm kê khu vực sảnh.',
     technician: 'Trần Minh Khoa',
-    vendor: 'Kho vật tư nội bộ',
+    vendor: 'Kho thiết bị nội bộ',
     cost: 'Đang cập nhật',
     downtime: 'Dự kiến 1 ngày',
     result: 'Đã đặt vòi thay thế, bình đang được tạm ngưng sử dụng.',

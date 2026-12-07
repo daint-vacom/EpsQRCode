@@ -12,8 +12,8 @@ const spec: EditorTableSpec = {
   viewport: { mode: 'natural' },
   pagination: { pageSize: 10, sizes: [10, 25, 50] },
   toolbar: {
-    title: 'Vật tư bàn giao',
-    addLabel: 'Thêm vật tư',
+    title: 'Thiết bị bàn giao',
+    addLabel: 'Thêm thiết bị',
   },
   actions: {
     enabled: true,
@@ -28,7 +28,7 @@ const spec: EditorTableSpec = {
     {
       kind: 'custom',
       id: 'material',
-      header: 'Vật tư',
+      header: 'Thiết bị',
       widthClass: 'min-w-64',
     },
     {

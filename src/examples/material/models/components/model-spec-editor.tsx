@@ -293,7 +293,7 @@ function ModelSpecListRow({
           <Checkbox
             size="sm"
             checked={materialValueMode === 'editable'}
-            aria-label={`Vật tư nhập riêng ${label}`}
+            aria-label={`Thiết bị nhập riêng ${label}`}
             onCheckedChange={(checked) =>
               form.setValue(
                 `${base}.materialValueMode`,
@@ -302,7 +302,7 @@ function ModelSpecListRow({
               )
             }
           />
-          Vật tư nhập riêng
+          Thiết bị nhập riêng
         </label>
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Checkbox
@@ -441,7 +441,7 @@ function ModelSpecSheet({
         <SheetHeader className="shrink-0 border-b border-border px-5 py-4">
           <SheetTitle>{label}</SheetTitle>
           <SheetDescription>
-            Cấu hình thông số trong phạm vi mẫu vật tư.
+            Cấu hình thông số trong phạm vi mẫu thiết bị.
           </SheetDescription>
         </SheetHeader>
         <SheetBody className="min-h-0 flex-1 overflow-y-auto px-5 py-4">

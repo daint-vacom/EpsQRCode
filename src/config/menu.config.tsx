@@ -18,7 +18,7 @@ export const MENU_GROUPS: MenuGroupConfig[] = [
     title: 'Quản trị',
     items: [
       {
-        label: 'Vật tư',
+        label: 'Thiết bị',
         icon: PackageCheck,
         path: ROUTES.EXAMPLE.MATERIALS,
       },
@@ -28,7 +28,7 @@ export const MENU_GROUPS: MenuGroupConfig[] = [
         path: ROUTES.EXAMPLE.MATERIAL_SPECS,
       },
       {
-        label: 'Mẫu vật tư',
+        label: 'Mẫu thiết bị',
         icon: Boxes,
         path: ROUTES.EXAMPLE.MATERIAL_MODELS_DEMO,
         wireframePath: '/example/material/models/wireframe',

@@ -313,23 +313,23 @@ describe('production material pages', () => {
     const { MaterialEditorPage } = await import('./material-editor-page');
     renderPage('/materials/new', <MaterialEditorPage />);
     expect(
-      screen.getByRole('textbox', { name: /Mã vật tư/ }),
+      screen.getByRole('textbox', { name: /Mã thiết bị/ }),
     ).toBeInTheDocument();
     const headerActions = render(mocks.headerActions);
     expect(
-      headerActions.getByRole('button', { name: 'Lưu vật tư' }),
+      headerActions.getByRole('button', { name: 'Lưu thiết bị' }),
     ).toBeInTheDocument();
     expect(
       headerActions.queryByRole('button', { name: 'Hủy' }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText('Thêm ảnh vật tư')).toBeInTheDocument();
+    expect(screen.getByText('Thêm ảnh thiết bị')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Thông tin chung' })).toBeVisible();
     const specificationTab = screen.getByRole('tab', {
       name: /Thông số kỹ thuật/,
     });
     await user.click(specificationTab);
     expect(
-      screen.getByText('Chọn mẫu vật tư để xem thông tin được lưu khi tạo.'),
+      screen.getByText('Chọn mẫu thiết bị để xem thông tin được lưu khi tạo.'),
     ).toBeInTheDocument();
   }, 30000);
 

@@ -271,7 +271,7 @@ function DrawerBody({ onClose }: { onClose: () => void }) {
         'value set picker (valueSetIdOverride)',
         'subset → chip toggle kéo từ value set đã chọn',
         'default value editor (theo effective mode + options)',
-        'materialValueMode: khóa / vật tư nhập riêng · bắt buộc',
+        'materialValueMode: khóa / thiết bị nhập riêng · bắt buộc',
       ].map((label) => (
         <div key={label} style={block('#fff', { fontWeight: 400 })}>
           {label}

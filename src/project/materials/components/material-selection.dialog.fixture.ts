@@ -2,7 +2,7 @@ const spec = {
   componentName: 'MaterialSelectionDialogShell',
   specPath:
     'src/project/materials/components/material-selection.dialog.fixture.ts',
-  title: 'Chọn vật tư',
+  title: 'Chọn thiết bị',
   titleMessageId: 'project.materials.selection.title',
   width: '2xl',
   actions: [

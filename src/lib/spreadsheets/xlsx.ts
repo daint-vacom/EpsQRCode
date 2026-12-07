@@ -482,7 +482,7 @@ export async function exportSpreadsheet<TRecord>({
   fields,
   records,
   fileName,
-  worksheetName = 'Vật tư',
+  worksheetName = 'Thiết bị',
   workbook: providedWorkbook,
   mapping: providedMapping,
 }: ExportWorkbookOptions<TRecord>): Promise<void> {

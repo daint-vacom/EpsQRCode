@@ -4,7 +4,7 @@ const spec = {
   componentName: 'MaterialFilterViewSwitcher',
   specPath:
     'src/project/materials/components/material-filter-view-switcher.segmented-control.fixture.ts',
-  ariaLabel: 'Cách lọc vật tư',
+  ariaLabel: 'Cách lọc thiết bị',
   optionsSource: 'prop',
   size: 'md',
   variant: 'light-neutral',

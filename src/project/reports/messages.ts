@@ -2,7 +2,7 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.page.title': 'Báo cáo',
   'reports.safetyInspection.title': 'Thống kê kiểm định thiết bị an toàn',
   'reports.safetyInspection.menu.description':
-    'Thống kê vật tư cần kiểm định hoặc đã kiểm định trong kỳ theo nhóm, mẫu vật tư và đơn vị EPS.',
+    'Thống kê thiết bị cần kiểm định hoặc đã kiểm định trong kỳ theo nhóm, mẫu thiết bị và đơn vị EPS.',
   'reports.safetyInspection.back': 'Quay lại báo cáo',
   'reports.safetyInspection.export': 'Xuất Excel',
   'reports.safetyInspection.exporting': 'Đang xuất',
@@ -10,55 +10,55 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.safetyInspection.errors.exportMismatch':
     'Dữ liệu chi tiết không khớp với số liệu thống kê. Vui lòng tải lại báo cáo rồi thử lại.',
   'reports.safetyInspection.errors.templateInvalid':
-    'Biểu mẫu Excel không có đủ cấu trúc để xuất báo cáo mà vẫn giữ nguyên mẫu. Vui lòng kiểm tra sheet thống kê và các sheet vật tư.',
+    'Biểu mẫu Excel không có đủ cấu trúc để xuất báo cáo mà vẫn giữ nguyên mẫu. Vui lòng kiểm tra sheet thống kê và các sheet thiết bị.',
   'reports.safetyInspection.errors.templateGroupNotFound':
-    'Biểu mẫu Excel chưa có sheet được ánh xạ cho một nhóm vật tư trong báo cáo.',
-  'reports.safetyInspection.filters.group': 'Nhóm vật tư',
-  'reports.safetyInspection.filters.allGroups': 'Tất cả nhóm vật tư',
-  'reports.safetyInspection.filters.selectGroup': 'Chọn nhóm vật tư',
-  'reports.safetyInspection.filters.model': 'Mẫu vật tư',
+    'Biểu mẫu Excel chưa có sheet được ánh xạ cho một nhóm thiết bị trong báo cáo.',
+  'reports.safetyInspection.filters.group': 'Nhóm thiết bị',
+  'reports.safetyInspection.filters.allGroups': 'Tất cả nhóm thiết bị',
+  'reports.safetyInspection.filters.selectGroup': 'Chọn nhóm thiết bị',
+  'reports.safetyInspection.filters.model': 'Mẫu thiết bị',
   'reports.safetyInspection.filters.chooseModel': 'Chọn',
-  'reports.safetyInspection.filters.clearModel': 'Bỏ lọc mẫu vật tư',
+  'reports.safetyInspection.filters.clearModel': 'Bỏ lọc mẫu thiết bị',
   'reports.safetyInspection.filters.allModels': 'Tất cả mẫu trong nhóm',
-  'reports.safetyInspection.filters.selectGroupFirst': 'Chọn nhóm vật tư trước',
+  'reports.safetyInspection.filters.selectGroupFirst': 'Chọn nhóm thiết bị trước',
   'reports.safetyInspection.filters.startDate': 'Từ ngày',
   'reports.safetyInspection.filters.endDate': 'Đến ngày',
   'reports.safetyInspection.filters.year': 'Năm',
   'reports.safetyInspection.filters.customYear': 'Tùy chỉnh',
   'reports.safetyInspection.filters.invalidRange':
     'Vui lòng chọn khoảng thời gian hợp lệ.',
-  'reports.safetyInspection.table.group': 'Nhóm vật tư',
-  'reports.safetyInspection.table.model': 'Mẫu vật tư',
+  'reports.safetyInspection.table.group': 'Nhóm thiết bị',
+  'reports.safetyInspection.table.model': 'Mẫu thiết bị',
   'reports.safetyInspection.table.quantity': 'Tổng trong kỳ',
   'reports.safetyInspection.table.completed': 'Đã kiểm định',
   'reports.safetyInspection.table.due': 'Cần kiểm định',
   'reports.safetyInspection.table.total': 'Tổng số',
   'reports.safetyInspection.table.empty':
-    'Không có vật tư đến hạn hoặc được kiểm định trong khoảng thời gian này.',
+    'Không có thiết bị đến hạn hoặc được kiểm định trong khoảng thời gian này.',
   'reports.safetyInspection.cards.groupCode': 'Mã nhóm',
   'reports.safetyInspection.chart.countLabel':
-    'Vật tư đến hạn hoặc đã kiểm định trong kỳ',
+    'Thiết bị đến hạn hoặc đã kiểm định trong kỳ',
   'reports.safetyInspection.cards.totalMaterialsInPeriod':
-    'Tổng vật tư trong kỳ',
+    'Tổng thiết bị trong kỳ',
   'reports.safetyInspection.cards.inspectedPercent': 'Đã kiểm định: {percent}%',
-  'reports.safetyInspection.chart.statusCountLabel': 'Vật tư',
-  'reports.safetyInspection.chart.statusTotalLabel': 'Vật tư trong kỳ',
+  'reports.safetyInspection.chart.statusCountLabel': 'Thiết bị',
+  'reports.safetyInspection.chart.statusTotalLabel': 'Thiết bị trong kỳ',
   'reports.safetyInspection.results.total':
-    'Tổng vật tư trong kỳ (không trùng)',
+    'Tổng thiết bị trong kỳ (không trùng)',
   'reports.safetyInspection.results.completed': 'Đã kiểm định trong kỳ',
   'reports.safetyInspection.results.due': 'Cần kiểm định trong kỳ',
   'reports.safetyInspection.results.emptyTitle': 'Chưa có số liệu kiểm định',
   'reports.safetyInspection.results.emptyDescription':
-    'Không có vật tư đến hạn hoặc có phiếu kiểm định hoàn thành trong khoảng thời gian đã chọn.',
-  'reports.safetyInspection.results.selectGroupTitle': 'Chưa chọn nhóm vật tư',
+    'Không có thiết bị đến hạn hoặc có phiếu kiểm định hoàn thành trong khoảng thời gian đã chọn.',
+  'reports.safetyInspection.results.selectGroupTitle': 'Chưa chọn nhóm thiết bị',
   'reports.safetyInspection.results.selectGroupDescription':
-    'Chọn nhóm vật tư để xem thống kê kiểm định.',
+    'Chọn nhóm thiết bị để xem thống kê kiểm định.',
   'reports.safetyInspection.errors.loadTitle':
     'Không tải được báo cáo kiểm định an toàn',
   'reports.safetyInspection.errors.groupsTitle':
-    'Không tải được danh sách nhóm vật tư',
+    'Không tải được danh sách nhóm thiết bị',
   'reports.safetyInspection.errors.modelsTitle':
-    'Không tải được danh sách mẫu vật tư',
+    'Không tải được danh sách mẫu thiết bị',
 };
 
 export const reportMessagesEn: Record<string, string> = {

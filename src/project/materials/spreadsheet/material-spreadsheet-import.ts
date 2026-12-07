@@ -247,10 +247,17 @@ export function readMaterialImportLinkedCodes(
     }
     const scope: MaterialImportLinkedCodeScope | null = [
       'vat tu',
+      'thiet bi',
       'material',
     ].includes(scopeValue)
       ? 'material'
-      : ['mau', 'mau vat tu', 'material model', 'model'].includes(scopeValue)
+      : [
+          'mau',
+          'mau vat tu',
+          'mau thiet bi',
+          'material model',
+          'model',
+        ].includes(scopeValue)
         ? 'model'
         : null;
     if (!scope) {

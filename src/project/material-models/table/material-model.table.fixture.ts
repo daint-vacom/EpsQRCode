@@ -15,7 +15,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'identity',
-      header: 'Mẫu vật tư',
+      header: 'Mẫu thiết bị',
       headerMessageId: 'materialModels.columns.identity',
       size: 320,
       headerClassName: 'min-w-[260px]',

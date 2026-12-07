@@ -195,7 +195,7 @@ export function MaterialForm({
                 >
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="Chọn mẫu vật tư" />
+                      <SelectValue placeholder="Chọn mẫu thiết bị" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>

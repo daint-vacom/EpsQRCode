@@ -217,7 +217,7 @@ export function HandoverItemsEditorTable({
                     STT
                   </TableHead>
                   <TableHead className="sticky top-0 z-20 bg-muted min-w-64">
-                    Vật tư
+                    Thiết bị
                   </TableHead>
                   <TableHead className="sticky top-0 z-20 bg-muted w-32 max-w-32">
                     Tình trạng

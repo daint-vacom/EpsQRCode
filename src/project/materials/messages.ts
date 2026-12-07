@@ -1,27 +1,27 @@
 export const materialMessagesVi: Record<string, string> = {
-  'project.materials.grouping.toggle': 'Gom nhóm vật tư',
+  'project.materials.grouping.toggle': 'Gom nhóm thiết bị',
   'project.materials.grouping.settings': 'Thiết lập cách gom nhóm',
-  'project.materials.grouping.dialog.title': 'Cách hiển thị số lượng vật tư',
+  'project.materials.grouping.dialog.title': 'Cách hiển thị số lượng thiết bị',
   'project.materials.grouping.description':
-    'Các vật tư cùng mẫu được tổng hợp thành số lượng.',
-  'project.materials.grouping.model': 'Mẫu vật tư',
+    'Các thiết bị cùng mẫu được tổng hợp thành số lượng.',
+  'project.materials.grouping.model': 'Mẫu thiết bị',
   'project.materials.grouping.owner': 'Đơn vị quản lý',
   'project.materials.grouping.condition': 'Tình trạng',
   'project.materials.grouping.quantityQuestion':
     'Bạn muốn xem số lượng của mỗi mẫu như thế nào?',
   'project.materials.grouping.byOwner': 'Theo từng đơn vị quản lý',
   'project.materials.grouping.byOwnerDescription':
-    'Mỗi đơn vị có một dòng riêng cho cùng mẫu vật tư.',
+    'Mỗi đơn vị có một dòng riêng cho cùng mẫu thiết bị.',
   'project.materials.grouping.total': 'Tổng số lượng của các đơn vị',
   'project.materials.grouping.totalDescription':
-    'Cộng số lượng của cùng mẫu vật tư tại các đơn vị đang xem.',
+    'Cộng số lượng của cùng mẫu thiết bị tại các đơn vị đang xem.',
   'project.materials.grouping.separateCondition':
     'Hiển thị riêng từng tình trạng',
   'project.materials.grouping.separateConditionDescription':
-    'Ví dụ, vật tư còn tốt và hỏng hóc sẽ nằm trên các dòng riêng.',
+    'Ví dụ, thiết bị còn tốt và hỏng hóc sẽ nằm trên các dòng riêng.',
   'project.materials.grouping.exampleTitle': 'Ví dụ minh họa',
   'project.materials.grouping.exampleDescription':
-    'Mẫu A có 3 vật tư tại HCM và 2 vật tư tại Hà Nội.',
+    'Mẫu A có 3 thiết bị tại HCM và 2 thiết bị tại Hà Nội.',
   'project.materials.grouping.exampleModel': 'Mẫu A',
   'project.materials.grouping.exampleOwner.hcm': 'HCM',
   'project.materials.grouping.exampleOwner.hanoi': 'Hà Nội',
@@ -29,20 +29,20 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.grouping.cancel': 'Hủy',
   'project.materials.grouping.apply': 'Áp dụng',
   'project.materials.grouping.quantity': 'Số lượng',
-  'project.materials.grouping.openDetails': 'Xem vật tư trong nhóm',
+  'project.materials.grouping.openDetails': 'Xem thiết bị trong nhóm',
   'project.materials.grouping.backToGroups': 'Quay lại danh sách nhóm',
-  'project.materials.grouping.empty': 'Không có nhóm vật tư phù hợp.',
+  'project.materials.grouping.empty': 'Không có nhóm thiết bị phù hợp.',
   'project.materials.grouping.loadError':
-    'Không tải được danh sách nhóm vật tư.',
+    'Không tải được danh sách nhóm thiết bị.',
   'project.materials.grouping.groups': 'nhóm',
   'project.materials.grouping.pagination': '{from}–{to} / {count}',
-  'project.materials.select.placeholder': 'Chọn vật tư',
+  'project.materials.select.placeholder': 'Chọn thiết bị',
   'project.materials.select.search': 'Tìm theo mã, tên hoặc số sê-ri',
-  'project.materials.select.loadError': 'Không tải được danh sách vật tư',
-  'project.materials.page.title': 'Quản lý vật tư',
-  'project.materials.page.detailTitle': 'Chi tiết vật tư',
-  'project.materials.page.createTitle': 'Thêm vật tư',
-  'project.materials.page.editTitle': 'Sửa thông tin vật tư',
+  'project.materials.select.loadError': 'Không tải được danh sách thiết bị',
+  'project.materials.page.title': 'Quản lý thiết bị',
+  'project.materials.page.detailTitle': 'Chi tiết thiết bị',
+  'project.materials.page.createTitle': 'Thêm thiết bị',
+  'project.materials.page.editTitle': 'Sửa thông tin thiết bị',
   'project.materialQrTracking.page.title': 'Theo dõi mã QR',
   'project.materialQrTracking.columns.scanCount': 'Lượt quét',
   'project.materialQrTracking.columns.lastPrintedAt': 'Ngày in',
@@ -52,13 +52,13 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materialQrTracking.filters.search': 'Tìm mã, tên, mẫu hoặc số sê-ri',
   'project.materialQrTracking.filters.scanned': 'Đã quét',
   'project.materialQrTracking.filters.not_scanned': 'Chưa quét',
-  'project.materialQrTracking.list.recordCountLabel': 'vật tư',
-  'project.materialQrTracking.empty.list': 'Chưa có vật tư để theo dõi mã QR.',
-  'project.materialQrTracking.empty.search': 'Không tìm thấy vật tư phù hợp.',
+  'project.materialQrTracking.list.recordCountLabel': 'thiết bị',
+  'project.materialQrTracking.empty.list': 'Chưa có thiết bị để theo dõi mã QR.',
+  'project.materialQrTracking.empty.search': 'Không tìm thấy thiết bị phù hợp.',
   'project.materialQrTracking.actions.viewQr': 'Xem QR',
   'project.materialQrTracking.actions.open': 'Mở',
   'project.materialQrTracking.actions.copyLink': 'Link',
-  'project.materialQrTracking.qrDialog.title': 'Thông tin mã QR vật tư',
+  'project.materialQrTracking.qrDialog.title': 'Thông tin mã QR thiết bị',
   'project.materialQrTracking.qrDialog.linkLabel': 'Đường dẫn QR',
   'project.materialQrTracking.qrDialog.active': 'Đang sử dụng',
   'project.materialQrTracking.qrDialog.inactive': 'Ngừng sử dụng',
@@ -82,20 +82,20 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materialQrTracking.errors.downloadSelectedPngs':
     'Không thể tải các mã QR đã chọn.',
   'project.materialQrTracking.errors.printSelectedQr':
-    'Không thể mở trang in nhãn cho các vật tư đã chọn.',
+    'Không thể mở trang in nhãn cho các thiết bị đã chọn.',
   'project.materialQrTracking.errors.loadTitle':
     'Không tải được dữ liệu theo dõi mã QR',
   'project.materialQrTracking.errors.authorization':
-    'Bạn chưa được cấp quyền xem vật tư.',
+    'Bạn chưa được cấp quyền xem thiết bị.',
   'project.materialQrTracking.errors.load':
     'Không thể tải danh sách theo dõi mã QR.',
   'project.materials.page.description':
     'Theo dõi thiết bị, chủ sở hữu và tình trạng sử dụng.',
-  'project.materials.actions.create': 'Thêm vật tư',
+  'project.materials.actions.create': 'Thêm thiết bị',
   'project.materials.actions.importExcel': 'Nhập Excel',
   'project.materials.actions.exportExcel': 'Xuất Excel',
-  'project.materials.spreadsheet.title': 'Vật tư',
-  'project.materials.spreadsheet.importTitle': 'Nhập vật tư từ Excel',
+  'project.materials.spreadsheet.title': 'Thiết bị',
+  'project.materials.spreadsheet.importTitle': 'Nhập thiết bị từ Excel',
   'project.materials.spreadsheet.importStep.upload': 'Nhập tệp',
   'project.materials.spreadsheet.importStep.review': 'Kiểm tra dữ liệu',
   'project.materials.spreadsheet.importStep.report': 'Kết quả nhập',
@@ -110,21 +110,21 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.spreadsheet.importGuide.heading2': '2. Các tab',
   'project.materials.spreadsheet.importGuide.heading3': '3. Cấu trúc dữ liệu',
   'project.materials.spreadsheet.importGuide.heading4': '4. Số lượng',
-  'project.materials.spreadsheet.importGuide.heading5': '5. Mã vật tư',
+  'project.materials.spreadsheet.importGuide.heading5': '5. Mã thiết bị',
   'project.materials.spreadsheet.importGuide.heading6': '6. Số sê-ri',
   'project.materials.spreadsheet.importGuide.heading7': '7. Dòng ví dụ',
   'project.materials.spreadsheet.importGuide.purpose':
-    'Biểu mẫu này dùng chung cho xuất dữ liệu và nhập vật tư. Khi nhập, phần mềm đọc sheet có các cột dữ liệu vật tư; các tab tra cứu có thể giữ nguyên.',
+    'Biểu mẫu này dùng chung cho xuất dữ liệu và nhập thiết bị. Khi nhập, phần mềm đọc sheet có các cột dữ liệu thiết bị; các tab tra cứu có thể giữ nguyên.',
   'project.materials.spreadsheet.importGuide.tabs':
-    'Dùng sheet Vật tư để điền dữ liệu. Trường dữ liệu là danh mục mã mapping để tra cứu. Hướng dẫn mô tả cách dùng biểu mẫu. Tab Cấu hình gom nhóm không cần cho nhập và được bỏ khỏi tệp tải về.',
+    'Dùng sheet Thiết bị để điền dữ liệu. Trường dữ liệu là danh mục mã mapping để tra cứu. Hướng dẫn mô tả cách dùng biểu mẫu. Tab Cấu hình gom nhóm không cần cho nhập và được bỏ khỏi tệp tải về.',
   'project.materials.spreadsheet.importGuide.layout':
-    'Giữ các tiêu đề và marker mapping cùng hàng như mẫu. Có thể đổi vị trí cột nếu giữ marker. Điền dữ liệu từ dòng đầu tiên bên dưới hàng marker (thường là dòng 3); mỗi dòng là một nhóm vật tư có cùng thông tin.',
+    'Giữ các tiêu đề và marker mapping cùng hàng như mẫu. Có thể đổi vị trí cột nếu giữ marker. Điền dữ liệu từ dòng đầu tiên bên dưới hàng marker (thường là dòng 3); mỗi dòng là một nhóm thiết bị có cùng thông tin.',
   'project.materials.spreadsheet.importGuide.quantity':
-    'Điền số lượng là số nguyên từ 1 trở lên. Khi có nhiều vật tư cùng mẫu và cùng thông tin, nhập một dòng rồi điền số lượng thay vì lặp lại dòng. Để trống thì phần mềm hiểu là 1.',
+    'Điền số lượng là số nguyên từ 1 trở lên. Khi có nhiều thiết bị cùng mẫu và cùng thông tin, nhập một dòng rồi điền số lượng thay vì lặp lại dòng. Để trống thì phần mềm hiểu là 1.',
   'project.materials.spreadsheet.importGuide.codes':
-    'Có thể để trống mã vật tư để phần mềm tự sinh theo mã mẫu và bộ đếm, ví dụ MÃ-MẪU-001, MÃ-MẪU-002… Nếu nhập mã gốc, mã phải duy nhất; với số lượng lớn hơn 1, phần mềm tạo lần lượt MÃ-GỐC-001, MÃ-GỐC-002…',
+    'Có thể để trống mã thiết bị để phần mềm tự sinh theo mã mẫu và bộ đếm, ví dụ MÃ-MẪU-001, MÃ-MẪU-002… Nếu nhập mã gốc, mã phải duy nhất; với số lượng lớn hơn 1, phần mềm tạo lần lượt MÃ-GỐC-001, MÃ-GỐC-002…',
   'project.materials.spreadsheet.importGuide.serial':
-    'Mỗi vật tư có số sê-ri riêng nên đặt số lượng bằng 1 cho dòng có số sê-ri. Các trường mẫu, chủ sở hữu và thông tin vật tư khác vẫn nhập theo từng dòng.',
+    'Mỗi thiết bị có số sê-ri riêng nên đặt số lượng bằng 1 cho dòng có số sê-ri. Các trường mẫu, chủ sở hữu và thông tin thiết bị khác vẫn nhập theo từng dòng.',
   'project.materials.spreadsheet.importGuide.example':
     'Dòng ví dụ có mã VT-MAU-001 và ghi chú “Dữ liệu mẫu”. Nếu giữ nguyên, phần mềm tự bỏ qua dòng này; hãy thay mã và xóa ghi chú nếu muốn dùng làm dữ liệu thật.',
   'project.materials.spreadsheet.downloadingFile': 'Đang tải tệp',
@@ -144,43 +144,43 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.spreadsheet.duplicateUploadFiles':
     'Các tệp đã chọn đã có trong danh sách.',
   'project.materials.spreadsheet.templateMappingMissing':
-    'Không tìm thấy marker hoặc tiêu đề cột vật tư trong tệp.',
+    'Không tìm thấy marker hoặc tiêu đề cột thiết bị trong tệp.',
   'project.materials.spreadsheet.templateMissingFields':
     'Thiếu các cột bắt buộc: {fields}.',
   'project.materials.spreadsheet.templateNoRows':
-    'Không tìm thấy dòng dữ liệu vật tư trong tệp.',
+    'Không tìm thấy dòng dữ liệu thiết bị trong tệp.',
   'project.materials.spreadsheet.creatingModelProgress':
-    'Đang tạo mẫu vật tư {processed}/{total}',
+    'Đang tạo mẫu thiết bị {processed}/{total}',
   'project.materials.spreadsheet.modelCreateFailed':
-    'Không tạo được mẫu vật tư liên kết với dòng này.',
+    'Không tạo được mẫu thiết bị liên kết với dòng này.',
   'project.materials.spreadsheet.noUploadedFiles':
     'Hãy chọn ít nhất một tệp Excel.',
   'project.materials.spreadsheet.downloadAllResults': 'Tải file kết quả',
   'project.materials.spreadsheet.downloadErrorResults': 'Tải file kết quả lỗi',
   'project.materials.spreadsheet.importProgress':
-    'Đã nhập {processed}/{total} vật tư',
+    'Đã nhập {processed}/{total} thiết bị',
   'project.materials.spreadsheet.reviewErrors': 'Lỗi dữ liệu',
   'project.materials.spreadsheet.previewFile': 'Tệp Excel',
-  'project.materials.spreadsheet.groupByModelToggle': 'Gom theo mẫu vật tư',
+  'project.materials.spreadsheet.groupByModelToggle': 'Gom theo mẫu thiết bị',
   'project.materials.spreadsheet.previewModelName': 'Tên mẫu',
-  'project.materials.spreadsheet.previewMaterialName': 'Tên vật tư',
+  'project.materials.spreadsheet.previewMaterialName': 'Tên thiết bị',
   'project.materials.spreadsheet.previewSpecifications': 'Thông số kỹ thuật',
   'project.materials.spreadsheet.previewOwner': 'Chủ sở hữu',
   'project.materials.spreadsheet.validation': 'Kiểm tra',
   'project.materials.spreadsheet.invalidLabel': 'Không hợp lệ',
   'project.materials.spreadsheet.unknownModelsTitle':
-    'Mẫu vật tư chưa có trong phần mềm',
+    'Mẫu thiết bị chưa có trong phần mềm',
   'project.materials.spreadsheet.unknownModelsDescription':
-    'Chọn cách xử lý các mẫu vật tư mới trước khi nhập.',
+    'Chọn cách xử lý các mẫu thiết bị mới trước khi nhập.',
   'project.materials.spreadsheet.importOnlyExistingModels':
-    'Chỉ nhập vật tư có mẫu vật tư trong phần mềm',
+    'Chỉ nhập thiết bị có mẫu thiết bị trong phần mềm',
   'project.materials.spreadsheet.importAndCreateModels':
-    'Tạo {count} mẫu vật tư và nhập toàn bộ vật tư',
+    'Tạo {count} mẫu thiết bị và nhập toàn bộ thiết bị',
   'project.materials.spreadsheet.createModelsPermission':
-    'Bạn cần quyền quản lý mẫu vật tư để tạo mẫu mới.',
-  'project.materials.spreadsheet.resultColumn': 'Kết quả nhập vật tư',
+    'Bạn cần quyền quản lý mẫu thiết bị để tạo mẫu mới.',
+  'project.materials.spreadsheet.resultColumn': 'Kết quả nhập thiết bị',
   'project.materials.spreadsheet.globalErrorsSheet': 'Lỗi chung',
-  'project.materials.spreadsheet.exportTitle': 'Xuất danh sách vật tư',
+  'project.materials.spreadsheet.exportTitle': 'Xuất danh sách thiết bị',
   'project.materials.spreadsheet.close': 'Đóng',
   'project.materials.spreadsheet.import': 'Nhập dữ liệu',
   'project.materials.spreadsheet.export': 'Xuất dữ liệu',
@@ -207,19 +207,19 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.spreadsheet.mappingHint':
     'Ghép mỗi trường với cột tương ứng. Cấu hình được lưu trên trình duyệt cho lần sau.',
   'project.materials.spreadsheet.mappingMissing':
-    'Hãy ánh xạ đủ Mã vật tư, Mã mẫu vật tư và Tên chủ sở hữu.',
+    'Hãy ánh xạ đủ Mã thiết bị, Mã mẫu thiết bị và Tên chủ sở hữu.',
   'project.materials.spreadsheet.preview': 'Xem trước dữ liệu',
   'project.materials.spreadsheet.previewCount': '{count} dòng dữ liệu',
   'project.materials.spreadsheet.validCount': 'Hợp lệ: {count}',
   'project.materials.spreadsheet.failedMaterialsCount':
-    '{count} vật tư QR chưa tạo được',
+    '{count} thiết bị QR chưa tạo được',
   'project.materials.spreadsheet.errorCount': 'Không hợp lệ: {count}',
   'project.materials.spreadsheet.row': 'Dòng',
   'project.materials.spreadsheet.result': 'Kết quả',
   'project.materials.spreadsheet.importNow': 'Nhập',
-  'project.materials.spreadsheet.importNowWithCount': 'Nhập {count} vật tư',
+  'project.materials.spreadsheet.importNowWithCount': 'Nhập {count} thiết bị',
   'project.materials.spreadsheet.importing': 'Đang nhập',
-  'project.materials.spreadsheet.exportNow': 'Xuất danh sách vật tư',
+  'project.materials.spreadsheet.exportNow': 'Xuất danh sách thiết bị',
   'project.materials.spreadsheet.exporting': 'Đang xuất',
   'project.materials.spreadsheet.scope': 'Phạm vi dữ liệu',
   'project.materials.spreadsheet.filteredScope': 'Theo bộ lọc hiện tại',
@@ -230,17 +230,17 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.spreadsheet.exportProgress': 'Tiến độ xuất dữ liệu',
   'project.materials.spreadsheet.exportFetchingData': 'Đang lấy dữ liệu',
   'project.materials.spreadsheet.exportProgressCount':
-    'Đã xuất {processed}/{total} vật tư',
+    'Đã xuất {processed}/{total} thiết bị',
   'project.materials.spreadsheet.exportGroupedProgressCount':
     'Đã ghi {processed}/{total} dòng',
   'project.materials.spreadsheet.groupBy': 'Gom nhóm theo',
   'project.materials.spreadsheet.groupByHint':
-    'Không chọn tiêu chí nào sẽ xuất từng vật tư. Có thể chọn nhiều tiêu chí để kết hợp.',
+    'Không chọn tiêu chí nào sẽ xuất từng thiết bị. Có thể chọn nhiều tiêu chí để kết hợp.',
   'project.materials.spreadsheet.groupByUnavailable':
     'chưa có cột trong biểu mẫu',
-  'project.materials.spreadsheet.groupBy.model': 'Mẫu vật tư',
+  'project.materials.spreadsheet.groupBy.model': 'Mẫu thiết bị',
   'project.materials.spreadsheet.groupBy.owner': 'Đơn vị sở hữu',
-  'project.materials.spreadsheet.groupBy.group': 'Nhóm mẫu vật tư',
+  'project.materials.spreadsheet.groupBy.group': 'Nhóm mẫu thiết bị',
   'project.materials.spreadsheet.groupBy.condition': 'Tình trạng',
   'project.materials.spreadsheet.groupBy.capitalSource': 'Nguồn vốn',
   'project.materials.spreadsheet.groupBy.isActive': 'Trạng thái sử dụng',
@@ -253,32 +253,32 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.spreadsheet.customTemplateRequired':
     'Hãy chọn biểu mẫu Excel trước khi xuất.',
   'project.materials.spreadsheet.selectedScope':
-    'Vật tư đã chọn trên trang này',
-  'project.materials.spreadsheet.noSelection': 'Chưa chọn vật tư nào.',
+    'Thiết bị đã chọn trên trang này',
+  'project.materials.spreadsheet.noSelection': 'Chưa chọn thiết bị nào.',
   'project.materials.spreadsheet.noRows': 'Tệp không có dòng dữ liệu.',
   'project.materials.spreadsheet.successSummary':
-    'Đã tạo {success} vật tư; {failed} dòng lỗi.',
-  'project.materials.spreadsheet.exportedCount': 'Đã xuất {count} vật tư.',
+    'Đã tạo {success} thiết bị; {failed} dòng lỗi.',
+  'project.materials.spreadsheet.exportedCount': 'Đã xuất {count} thiết bị.',
   'project.materials.spreadsheet.exportedGroupedCount':
-    'Đã xuất {rows} dòng từ {materials} vật tư.',
+    'Đã xuất {rows} dòng từ {materials} thiết bị.',
   'project.materials.spreadsheet.validLabel': 'Hợp lệ',
-  'project.materials.spreadsheet.loadingCatalog': 'Đang tải danh mục vật tư',
+  'project.materials.spreadsheet.loadingCatalog': 'Đang tải danh mục thiết bị',
   'project.materials.spreadsheet.catalogError':
     'Không tải được danh mục mẫu, nhóm, thông số kỹ thuật hoặc chủ sở hữu.',
   'project.materials.spreadsheet.fileHelp':
     'Mỗi tệp tối đa 20 MB, tối đa 50.000 dòng.',
   'project.materials.spreadsheet.dropFiles':
     'Kéo thả tệp Excel vào đây hoặc bấm để chọn nhiều tệp',
-  'project.materials.spreadsheet.fields.code': 'Mã vật tư',
+  'project.materials.spreadsheet.fields.code': 'Mã thiết bị',
   'project.materials.spreadsheet.fields.quantity': 'Số lượng',
-  'project.materials.spreadsheet.fields.modelCode': 'Mã mẫu vật tư',
+  'project.materials.spreadsheet.fields.modelCode': 'Mã mẫu thiết bị',
   'project.materials.spreadsheet.fields.modelName': 'Tên mẫu',
   'project.materials.spreadsheet.fields.modelGroupCode': 'Mã nhóm',
   'project.materials.spreadsheet.fields.modelDescription': 'Mô tả mẫu',
   'project.materials.spreadsheet.fields.modelSpecifications': 'Thông số mẫu',
   'project.materials.spreadsheet.fields.modelLinkedCodes': 'Mã liên kết mẫu',
   'project.materials.spreadsheet.fields.materialLinkedCodes':
-    'Mã liên kết vật tư',
+    'Mã liên kết thiết bị',
   'project.materials.spreadsheet.fields.ownerCode': 'Mã chủ sở hữu',
   'project.materials.spreadsheet.fields.ownerName': 'Tên chủ sở hữu',
   'project.materials.spreadsheet.fields.ownerKind': 'Loại chủ sở hữu',
@@ -290,9 +290,9 @@ export const materialMessagesVi: Record<string, string> = {
     'Người đại diện chủ sở hữu',
   'project.materials.spreadsheet.fields.ownerPhone': 'Điện thoại chủ sở hữu',
   'project.materials.spreadsheet.fields.ownerEmail': 'Email chủ sở hữu',
-  'project.materials.spreadsheet.fields.nameOverride': 'Tên vật tư',
+  'project.materials.spreadsheet.fields.nameOverride': 'Tên thiết bị',
   'project.materials.spreadsheet.fields.descriptionOverride': 'Mô tả',
-  'project.materials.spreadsheet.fields.nameLegacy': 'Tên vật tư riêng',
+  'project.materials.spreadsheet.fields.nameLegacy': 'Tên thiết bị riêng',
   'project.materials.spreadsheet.fields.descriptionLegacy': 'Mô tả riêng',
   'project.materials.spreadsheet.fields.serialNumber': 'Số sê-ri',
   'project.materials.fields.linkedCodes': 'Mã liên kết',
@@ -319,28 +319,28 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.spreadsheet.fields.specificationShortSlot':
     'Thông số {index}',
   'project.materials.spreadsheet.errors.filterLimit':
-    'Có hơn 50.000 vật tư trong kết quả. Hãy lọc dữ liệu trước khi xuất.',
-  'project.materials.spreadsheet.errors.missingCode': 'Thiếu mã vật tư.',
+    'Có hơn 50.000 thiết bị trong kết quả. Hãy lọc dữ liệu trước khi xuất.',
+  'project.materials.spreadsheet.errors.missingCode': 'Thiếu mã thiết bị.',
   'project.materials.spreadsheet.errors.duplicateCode':
-    'Mã vật tư bị trùng trong tệp.',
+    'Mã thiết bị bị trùng trong tệp.',
   'project.materials.spreadsheet.errors.quantity':
     'Số lượng phải là số nguyên từ 1 đến 10.000.',
   'project.materials.spreadsheet.errors.serialQuantity':
     'Dòng có số sê-ri chỉ nhập số lượng 1; hãy tách từng số sê-ri thành dòng riêng.',
   'project.materials.spreadsheet.errors.quantityLimit':
-    'Tổng số vật tư vượt giới hạn nhập {count}.',
+    'Tổng số thiết bị vượt giới hạn nhập {count}.',
   'project.materials.spreadsheet.errors.modelNotFound':
-    'Không tìm thấy mẫu vật tư đang hoạt động theo mã đã nhập.',
+    'Không tìm thấy mẫu thiết bị đang hoạt động theo mã đã nhập.',
   'project.materials.spreadsheet.errors.modelNameRequired':
-    'Thiếu tên mẫu vật tư mới.',
+    'Thiếu tên mẫu thiết bị mới.',
   'project.materials.spreadsheet.errors.modelGroupRequired':
-    'Thiếu mã nhóm của mẫu vật tư mới.',
+    'Thiếu mã nhóm của mẫu thiết bị mới.',
   'project.materials.spreadsheet.errors.modelGroupNotFound':
-    'Không tìm thấy nhóm vật tư đang hoạt động có mã “{code}”.',
+    'Không tìm thấy nhóm thiết bị đang hoạt động có mã “{code}”.',
   'project.materials.spreadsheet.errors.modelMetadataConflict':
     'Thông tin mẫu “{code}” không thống nhất giữa các dòng.',
   'project.materials.spreadsheet.errors.externalCodeConflict':
-    'Mã mẫu vật tư hoặc mã CCDC nguồn “{code}” bị trùng với mã đã có hoặc dòng khác trong tệp.',
+    'Mã mẫu thiết bị hoặc mã CCDC nguồn “{code}” bị trùng với mã đã có hoặc dòng khác trong tệp.',
   'project.materials.spreadsheet.errors.linkedCodeConfigMissingColumns':
     'Sheet cấu hình mã liên kết thiếu cột bắt buộc.',
   'project.materials.spreadsheet.errors.linkedCodeConfigIncomplete':
@@ -350,9 +350,9 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.spreadsheet.errors.linkedCodeColumnMissing':
     'Không tìm thấy cột “{column}” trên sheet dữ liệu.',
   'project.materials.spreadsheet.errors.linkedCodeQuantity':
-    'Mã liên kết ở cấp vật tư gắn với từng tài sản; hãy đặt số lượng bằng 1 cho dòng có mã này.',
+    'Mã liên kết ở cấp thiết bị gắn với từng tài sản; hãy đặt số lượng bằng 1 cho dòng có mã này.',
   'project.materials.spreadsheet.errors.linkedCodeDuplicate':
-    'Giá trị mã liên kết bị lặp ở cùng một vật tư.',
+    'Giá trị mã liên kết bị lặp ở cùng một thiết bị.',
   'project.materials.spreadsheet.errors.modelSpecificationsFormat':
     'Thông số mẫu cần theo định dạng “Tên thông số: giá trị 1; giá trị 2”, mỗi thông số một dòng.',
   'project.materials.spreadsheet.errors.modelSpecificationUnknown':
@@ -368,7 +368,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.spreadsheet.errors.receiptOwnerNotEps':
     'Dòng {line}: phiếu nhập chỉ hỗ trợ đơn vị nhận thuộc EPS hoặc kho nhận.',
   'project.materials.spreadsheet.receiptWarehouseOwner':
-    'Vật tư nhận vào kho theo phiếu',
+    'Thiết bị nhận vào kho theo phiếu',
   'project.materials.spreadsheet.errors.ownerKind':
     'Loại chủ sở hữu không hợp lệ. Hãy chọn Đơn vị EPS, Đơn vị ngoài, Kho hoặc Khác.',
   'project.materials.spreadsheet.errors.condition':
@@ -380,51 +380,51 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.spreadsheet.errors.unitPrice':
     'Đơn giá phải là số tiền không âm.',
   'project.materials.spreadsheet.errors.modelCreateFailed':
-    'Không thể tạo mẫu vật tư.',
+    'Không thể tạo mẫu thiết bị.',
   'project.materials.spreadsheet.errors.specificationModel':
-    'Thông số “{name}” không thuộc mẫu vật tư đã chọn.',
+    'Thông số “{name}” không thuộc mẫu thiết bị đã chọn.',
   'project.materials.spreadsheet.errors.specificationValue':
     'Không nhận diện được giá trị màu của thông số “{name}”.',
   'project.materials.spreadsheet.errors.formInvalid':
-    'Thông tin vật tư không hợp lệ. Kiểm tra lại dữ liệu đã ánh xạ.',
+    'Thông tin thiết bị không hợp lệ. Kiểm tra lại dữ liệu đã ánh xạ.',
   'project.materials.actions.view': 'Xem chi tiết',
   'project.materials.actions.viewShort': 'Xem',
   'project.materials.actions.more': 'Thao tác khác',
   'project.materials.actions.edit': 'Sửa thông tin',
-  'project.materials.actions.editMaterial': 'Sửa thông tin vật tư',
-  'project.materials.actions.handover': 'Bàn giao vật tư',
-  'project.materials.actions.delete': 'Xóa vật tư',
-  'project.materials.bulk.selectedCount': 'Đã chọn {count} vật tư',
+  'project.materials.actions.editMaterial': 'Sửa thông tin thiết bị',
+  'project.materials.actions.handover': 'Bàn giao thiết bị',
+  'project.materials.actions.delete': 'Xóa thiết bị',
+  'project.materials.bulk.selectedCount': 'Đã chọn {count} thiết bị',
   'project.materials.bulk.chooseAction': 'Chọn thao tác',
   'project.materials.bulk.apply': 'Áp dụng',
-  'project.materials.selection.selectedCount': 'Đã chọn {count} vật tư',
-  'project.materials.selection.title': 'Chọn vật tư',
+  'project.materials.selection.selectedCount': 'Đã chọn {count} thiết bị',
+  'project.materials.selection.title': 'Chọn thiết bị',
   'project.materials.selection.confirm': 'Xác nhận',
-  'project.materials.bulk.handover': 'Bàn giao vật tư',
+  'project.materials.bulk.handover': 'Bàn giao thiết bị',
   'project.materials.bulk.handover.dialog.title':
     'Kiểm tra trước khi lập phiếu bàn giao',
   'project.materials.bulk.handover.dialog.close': 'Đóng',
   'project.materials.bulk.handover.check.sameOwner':
-    'Tất cả vật tư cùng một đối tượng sở hữu',
+    'Tất cả thiết bị cùng một đối tượng sở hữu',
   'project.materials.bulk.handover.check.ready':
-    'Tất cả vật tư sẵn sàng để bàn giao',
+    'Tất cả thiết bị sẵn sàng để bàn giao',
   'project.materials.bulk.handover.check.passed': 'Đạt',
   'project.materials.bulk.handover.check.failed': 'Cần kiểm tra',
   'project.materials.bulk.handover.errors.mixedOwners':
-    'Các vật tư đã chọn không cùng một đối tượng sở hữu.',
+    'Các thiết bị đã chọn không cùng một đối tượng sở hữu.',
   'project.materials.bulk.handover.errors.missingOwner':
-    'Không xác định được chủ sở hữu của vật tư {code}.',
+    'Không xác định được chủ sở hữu của thiết bị {code}.',
   'project.materials.bulk.handover.errors.notAvailable':
-    'Vật tư {code} chưa ở trạng thái sẵn sàng để bàn giao.',
+    'Thiết bị {code} chưa ở trạng thái sẵn sàng để bàn giao.',
   'project.materials.bulk.handover.errors.reserved':
-    'Vật tư {code} đang được giữ trong một phiếu bàn giao ({status}).',
+    'Thiết bị {code} đang được giữ trong một phiếu bàn giao ({status}).',
   'project.materials.bulk.printQr': 'In nhãn QR',
-  'project.materials.bulk.delete': 'Xóa vật tư',
+  'project.materials.bulk.delete': 'Xóa thiết bị',
   'project.materials.bulk.deleteDescription':
-    'Bạn có chắc muốn xóa {count} vật tư đã chọn? Hành động này không thể hoàn tác.',
-  'project.materials.bulk.deleteConfirm': 'Xóa {count} vật tư',
-  'project.materials.actions.save': 'Lưu vật tư',
-  'project.materials.actions.back': 'Quay lại danh sách vật tư',
+    'Bạn có chắc muốn xóa {count} thiết bị đã chọn? Hành động này không thể hoàn tác.',
+  'project.materials.bulk.deleteConfirm': 'Xóa {count} thiết bị',
+  'project.materials.actions.save': 'Lưu thiết bị',
+  'project.materials.actions.back': 'Quay lại danh sách thiết bị',
   'project.materials.actions.retry': 'Thử tải lại',
   'project.materials.actions.printLabel': 'In nhãn',
   'project.materials.actions.cancel': 'Hủy',
@@ -433,30 +433,30 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.actions.useModelValue': 'Dùng giá trị theo mẫu',
   'project.materials.actions.resetImage': 'Dùng ảnh theo mẫu',
   'project.materials.actions.printQr': 'In nhãn QR',
-  'project.materials.actions.expandImage': 'Phóng to ảnh vật tư',
-  'project.materials.actions.expandQrCode': 'Phóng to mã QR vật tư {code}',
+  'project.materials.actions.expandImage': 'Phóng to ảnh thiết bị',
+  'project.materials.actions.expandQrCode': 'Phóng to mã QR thiết bị {code}',
   'project.materials.actions.viewImage': 'Xem ảnh',
   'project.materials.actions.openQrLink': 'Mở liên kết chi tiết',
   'project.materials.actions.manageCustodians': 'Quản lý đơn vị EPS',
-  'project.materials.actions.openReservation': 'Mở phiếu đang giữ vật tư',
+  'project.materials.actions.openReservation': 'Mở phiếu đang giữ thiết bị',
   'project.materials.actions.syncing': 'Đang đồng bộ',
   'project.materials.actions.syncModel': 'Đồng bộ từ mẫu',
   'project.materials.actions.confirmSync': 'Xác nhận đồng bộ',
   'project.materials.actions.createHandover': 'Lập phiếu bàn giao',
   'project.materials.actions.createLoan': 'Cho mượn',
   'project.materials.actions.return': 'Nhận trả',
-  'project.materials.fields.code': 'Mã vật tư',
-  'project.materials.fields.identity': 'Vật tư',
+  'project.materials.fields.code': 'Mã thiết bị',
+  'project.materials.fields.identity': 'Thiết bị',
   'project.materials.fields.qrCode': 'Mã QR',
   'project.materials.fields.holder': 'Đơn vị đang giữ',
-  'project.materials.fields.enable': 'Bật sử dụng vật tư {name}',
-  'project.materials.fields.disable': 'Tắt sử dụng vật tư {name}',
-  'project.materials.fields.model': 'Mẫu vật tư',
+  'project.materials.fields.enable': 'Bật sử dụng thiết bị {name}',
+  'project.materials.fields.disable': 'Tắt sử dụng thiết bị {name}',
+  'project.materials.fields.model': 'Mẫu thiết bị',
   'project.materials.fields.useModelImages': 'Sử dụng ảnh từ mẫu',
-  'project.materials.fields.name': 'Tên vật tư',
+  'project.materials.fields.name': 'Tên thiết bị',
   'project.materials.fields.description': 'Mô tả',
-  'project.materials.fields.image': 'Ảnh vật tư',
-  'project.materials.fields.imagePreview': 'Xem trước ảnh vật tư',
+  'project.materials.fields.image': 'Ảnh thiết bị',
+  'project.materials.fields.imagePreview': 'Xem trước ảnh thiết bị',
   'project.materials.fields.serialNumber': 'Số sê-ri',
   'project.materials.fields.owner': 'Chủ sở hữu',
   'project.materials.fields.managedBy': 'Đơn vị quản lý',
@@ -480,27 +480,27 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.fields.status': 'Trạng thái sử dụng',
   'project.materials.fields.requiresInspection': 'Cần kiểm định',
   'project.materials.inspectionSchedule.modelStatus':
-    'Đang sử dụng cấu hình kiểm định an toàn theo mẫu vật tư',
+    'Đang sử dụng cấu hình kiểm định an toàn theo mẫu thiết bị',
   'project.materials.inspectionSchedule.customStatus':
-    'Đang không sử dụng cấu hình kiểm định an toàn theo mẫu vật tư',
+    'Đang không sử dụng cấu hình kiểm định an toàn theo mẫu thiết bị',
   'project.materials.inspectionSchedule.edit': 'Sửa cấu hình',
   'project.materials.inspectionSchedule.restoreDefault': 'Khôi phục mặc định',
   'project.materials.inspectionSchedule.restoreDialogTitle':
     'Khôi phục cấu hình mặc định?',
   'project.materials.inspectionSchedule.restoreDialogDescription':
-    'Dữ liệu kiểm định an toàn được thiết lập riêng cho vật tư này sẽ bị xóa và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục không?',
+    'Dữ liệu kiểm định an toàn được thiết lập riêng cho thiết bị này sẽ bị xóa và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục không?',
   'project.materials.safetyInspection.checklist.modelStatus': 'Theo mẫu VT',
   'project.materials.safetyInspection.checklist.customStatus':
     'Tùy chỉnh không theo mẫu VT',
   'project.materials.safetyInspection.checklist.edit': 'Sửa bảng kiểm định',
   'project.materials.safetyInspection.checklist.overrideRequired':
-    'Vui lòng cấu hình bảng kiểm định an toàn riêng cho vật tư.',
+    'Vui lòng cấu hình bảng kiểm định an toàn riêng cho thiết bị.',
   'project.materials.safetyInspection.checklist.restoreDefault':
     'Khôi phục mặc định',
   'project.materials.safetyInspection.checklist.restoreDialogTitle':
     'Khôi phục bảng kiểm định mặc định?',
   'project.materials.safetyInspection.checklist.restoreDialogDescription':
-    'Dữ liệu bảng kiểm định an toàn thiết lập riêng cho vật tư này sẽ bị xóa và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục không?',
+    'Dữ liệu bảng kiểm định an toàn thiết lập riêng cho thiết bị này sẽ bị xóa và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục không?',
   'project.materials.safetyInspection.typeConfig.title':
     'Các loại kiểm định an toàn',
   'project.materials.safetyInspection.typeConfig.newDraftTab': 'Kiểm định mới',
@@ -634,10 +634,10 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.typeConfig.startsOn':
     'Hạn kiểm định đầu tiên',
   'project.materials.safetyInspection.typeConfig.materialScopeHelp':
-    'Loại kiểm định kế thừa nội dung từ nhóm hoặc mẫu vật tư. Có thể bật hoặc tắt loại này; nếu cần nội dung riêng, hãy tạo loại kiểm định mới.',
-  'project.materials.safetyInspection.typeConfig.source.group': 'nhóm vật tư',
-  'project.materials.safetyInspection.typeConfig.source.model': 'mẫu vật tư',
-  'project.materials.safetyInspection.typeConfig.source.material': 'vật tư',
+    'Loại kiểm định kế thừa nội dung từ nhóm hoặc mẫu thiết bị. Có thể bật hoặc tắt loại này; nếu cần nội dung riêng, hãy tạo loại kiểm định mới.',
+  'project.materials.safetyInspection.typeConfig.source.group': 'nhóm thiết bị',
+  'project.materials.safetyInspection.typeConfig.source.model': 'mẫu thiết bị',
+  'project.materials.safetyInspection.typeConfig.source.material': 'thiết bị',
   'project.materials.safetyInspection.typeConfig.inherit':
     'Dùng cấu hình được kế thừa',
   'project.materials.safetyInspection.typeConfig.validation.name':
@@ -657,7 +657,7 @@ export const materialMessagesVi: Record<string, string> = {
     'Bổ sung vào bảng kiểm định được kế thừa',
   'project.materials.safetyInspection.typeConfig.checklistMode.label':
     'Cách áp dụng bảng kiểm định',
-  'project.materials.fields.group': 'Nhóm vật tư',
+  'project.materials.fields.group': 'Nhóm thiết bị',
   'project.materials.fields.createdAt': 'Ngày tạo',
   'project.materials.fields.updatedAt': 'Cập nhật gần nhất',
   'project.materials.filters.search': 'Tìm mã, tên, mẫu hoặc số sê-ri',
@@ -679,28 +679,28 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.filters.notInUse': 'Không sử dụng',
   'project.materials.filters.ownerType': 'Loại đối tượng',
   'project.materials.filters.ownerSelect': 'Chọn đối tượng',
-  'project.materials.empty.list': 'Chưa có vật tư nào.',
-  'project.materials.empty.search': 'Không tìm thấy vật tư phù hợp.',
-  'project.materials.errors.loadTitle': 'Không tải được danh sách vật tư',
+  'project.materials.empty.list': 'Chưa có thiết bị nào.',
+  'project.materials.empty.search': 'Không tìm thấy thiết bị phù hợp.',
+  'project.materials.errors.loadTitle': 'Không tải được danh sách thiết bị',
   'project.materials.errors.loadFiltersTitle':
     'Không tải được bộ lọc danh sách',
   'project.materials.errors.loadHandoversTitle':
     'Không tải được phiếu bàn giao liên quan',
-  'project.materials.errors.loadHistoryTitle': 'Không tải được lịch sử vật tư',
+  'project.materials.errors.loadHistoryTitle': 'Không tải được lịch sử thiết bị',
   'project.materials.errors.loadSyncTitle':
     'Không tải được thông tin đối chiếu mẫu',
   'project.materials.errors.loadCustodiansTitle':
     'Không tải được danh sách chủ thể',
   'project.materials.errors.authorizationTitle': 'Không có quyền truy cập',
-  'project.materials.errors.notFoundTitle': 'Không tìm thấy vật tư',
-  'project.materials.errors.loadDetailTitle': 'Không tải được thông tin vật tư',
+  'project.materials.errors.notFoundTitle': 'Không tìm thấy thiết bị',
+  'project.materials.errors.loadDetailTitle': 'Không tải được thông tin thiết bị',
   'project.materials.errors.authorization':
     'Bạn không có quyền xem thông tin này.',
   'project.materials.errors.mixedStatuses':
-    'Vui lòng chỉ chọn vật tư cùng trạng thái để lập một phiếu bàn giao.',
-  'project.materials.errors.notFound': 'Vật tư không tồn tại hoặc đã bị xóa.',
-  'project.materials.dialogs.deleteTitle': 'Xác nhận xóa vật tư',
-  'project.materials.dialogs.deleteConfirm': 'Xóa vật tư',
+    'Vui lòng chỉ chọn thiết bị cùng trạng thái để lập một phiếu bàn giao.',
+  'project.materials.errors.notFound': 'Thiết bị không tồn tại hoặc đã bị xóa.',
+  'project.materials.dialogs.deleteTitle': 'Xác nhận xóa thiết bị',
+  'project.materials.dialogs.deleteConfirm': 'Xóa thiết bị',
   'project.materials.dialogs.deleteDescription':
     'Bạn có chắc muốn xóa “{name}”? Hành động này không thể hoàn tác.',
   'project.materials.tabs.overview': 'Tổng quan',
@@ -753,7 +753,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.page.detailTitle':
     'Chi tiết phiếu kiểm định an toàn',
   'project.materials.safetyInspection.page.createDescription':
-    'Ghi nhận kết quả kiểm định thực tế của vật tư.',
+    'Ghi nhận kết quả kiểm định thực tế của thiết bị.',
   'project.materials.safetyInspection.toasts.created':
     'Đã lưu phiếu kiểm định an toàn.',
   'project.materials.safetyInspection.sections.information':
@@ -761,7 +761,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.sections.checklist': 'Bảng kiểm định',
   'project.materials.safetyInspection.sections.resultAndAttachments':
     'Nhận xét và tệp đính kèm',
-  'project.materials.safetyInspection.fields.material': 'Vật tư kiểm định',
+  'project.materials.safetyInspection.fields.material': 'Thiết bị kiểm định',
   'project.materials.safetyInspection.fields.inspectedAt':
     'Thời gian kiểm định',
   'project.materials.safetyInspection.fields.inspector': 'Người thực hiện',
@@ -799,9 +799,9 @@ export const materialMessagesVi: Record<string, string> = {
     'Không thể tạo liên kết tải tệp.',
   'project.materials.safetyInspection.history.title': 'Lịch sử kiểm định',
   'project.materials.safetyInspection.history.description':
-    'Các phiếu kiểm định an toàn đã lập cho vật tư này.',
+    'Các phiếu kiểm định an toàn đã lập cho thiết bị này.',
   'project.materials.safetyInspection.history.empty':
-    'Vật tư chưa có phiếu kiểm định an toàn.',
+    'Thiết bị chưa có phiếu kiểm định an toàn.',
   'project.materials.safetyInspection.history.loadTitle':
     'Không tải được lịch sử kiểm định',
   'project.materials.safetyInspection.history.open':
@@ -809,7 +809,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.history.view': 'Xem phiếu',
   'project.materials.safetyInspection.history.criteriaCount':
     '{count} nội dung',
-  'project.materials.safetyInspection.queue.title': 'Vật tư cần kiểm định',
+  'project.materials.safetyInspection.queue.title': 'Thiết bị cần kiểm định',
   'project.materials.safetyInspection.type': 'Loại kiểm định',
   'project.materials.safetyInspection.allTypes': 'Tất cả loại kiểm định',
   'project.materials.safetyInspection.schedule.title': 'Lịch kiểm định',
@@ -829,11 +829,11 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.config.saveEntityFirst':
     'Lưu thông tin trước để thiết lập các loại kiểm định.',
   'project.materials.safetyInspection.errors.typeUnavailable':
-    'Vật tư chưa có loại kiểm định khả dụng. Hãy xem lại cấu hình và bảng kiểm định của vật tư.',
+    'Thiết bị chưa có loại kiểm định khả dụng. Hãy xem lại cấu hình và bảng kiểm định của thiết bị.',
   'project.materials.safetyInspection.queue.recordCountLabel': 'lượt kiểm định',
   'project.materials.safetyInspection.queue.groupCount':
     '{count} lượt kiểm định',
-  'project.materials.safetyInspection.queue.search': 'Tìm mã hoặc tên vật tư',
+  'project.materials.safetyInspection.queue.search': 'Tìm mã hoặc tên thiết bị',
   'project.materials.safetyInspection.queue.filterStatus': 'Lọc trạng thái',
   'project.materials.safetyInspection.queue.allStatuses': 'Tất cả trạng thái',
   'project.materials.safetyInspection.queue.lastInspection':
@@ -867,21 +867,21 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.queue.daysOverdue': 'Quá hạn {days} ngày',
   'project.materials.safetyInspection.queue.dueToday': 'Đến hạn hôm nay',
   'project.materials.safetyInspection.queue.empty':
-    'Không có vật tư cần kiểm định theo bộ lọc này.',
+    'Không có thiết bị cần kiểm định theo bộ lọc này.',
   'project.materials.safetyInspection.queue.loadTitle':
-    'Không tải được danh sách vật tư cần kiểm định',
+    'Không tải được danh sách thiết bị cần kiểm định',
   'project.materials.safetyInspection.queue.noChecklist':
-    'Vật tư chưa có bảng kiểm định an toàn.',
+    'Thiết bị chưa có bảng kiểm định an toàn.',
   'project.materials.safetyInspection.queue.noManage':
     'Bạn không có quyền lập phiếu kiểm định an toàn.',
   'project.materials.safetyInspection.list.title': 'Phiếu kiểm định an toàn',
   'project.materials.safetyInspection.list.recordCountLabel': 'phiếu',
   'project.materials.safetyInspection.list.search':
-    'Tìm mã vật tư, tên vật tư hoặc người thực hiện',
+    'Tìm mã thiết bị, tên thiết bị hoặc người thực hiện',
   'project.materials.safetyInspection.list.filterStatus': 'Lọc trạng thái',
   'project.materials.safetyInspection.list.allStatuses': 'Tất cả trạng thái',
   'project.materials.safetyInspection.list.inspectedAt': 'Ngày kiểm định',
-  'project.materials.safetyInspection.list.material': 'Vật tư',
+  'project.materials.safetyInspection.list.material': 'Thiết bị',
   'project.materials.safetyInspection.list.inspector': 'Người thực hiện',
   'project.materials.safetyInspection.list.result': 'Kết quả',
   'project.materials.safetyInspection.list.empty':
@@ -894,9 +894,9 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.errors.startTitle':
     'Không thể bắt đầu phiếu kiểm định',
   'project.materials.safetyInspection.errors.noChecklist':
-    'Vật tư chưa có bảng kiểm định. Hãy bổ sung bảng kiểm định vào mẫu vật tư hoặc cấu hình riêng cho vật tư trước khi lập phiếu.',
+    'Thiết bị chưa có bảng kiểm định. Hãy bổ sung bảng kiểm định vào mẫu thiết bị hoặc cấu hình riêng cho thiết bị trước khi lập phiếu.',
   'project.materials.safetyInspection.errors.notRequired':
-    'Mẫu vật tư này chưa được bật kiểm định an toàn.',
+    'Mẫu thiết bị này chưa được bật kiểm định an toàn.',
   'project.materials.safetyInspection.errors.notFound':
     'Phiếu kiểm định không tồn tại hoặc đã bị xóa.',
   'project.materials.safetyInspection.errors.fileTooLarge':
@@ -919,42 +919,42 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.sync.title': 'Xem trước đồng bộ mẫu',
   'project.materials.sync.modelInformation': 'Thông tin mẫu',
   'project.materials.sync.specification': 'Thông số: {name}',
-  'project.materials.sync.groupChanged': 'Nhóm vật tư được thay đổi',
+  'project.materials.sync.groupChanged': 'Nhóm thiết bị được thay đổi',
   'project.materials.sync.description':
-    'Thông tin mẫu đã lưu của vật tư sẽ được cập nhật. Tên, mô tả, ảnh và thông số đã chọn của vật tư sẽ được giữ nguyên.',
+    'Thông tin mẫu đã lưu của thiết bị sẽ được cập nhật. Tên, mô tả, ảnh và thông số đã chọn của thiết bị sẽ được giữ nguyên.',
   'project.materials.sync.empty': 'Mẫu hiện không có thay đổi mới.',
-  'project.materials.sync.preserved': 'Thông tin vật tư được giữ lại',
+  'project.materials.sync.preserved': 'Thông tin thiết bị được giữ lại',
   'project.materials.sections.identity': 'Thông tin nhận diện',
   'project.materials.sections.initialState': 'Thông tin khởi tạo',
   'project.materials.sections.modelSnapshot': 'Thông tin mẫu đã lưu',
   'project.materials.sections.specifications': 'Thông số kỹ thuật',
   'project.materials.sections.currentState': 'Tình trạng hiện tại',
-  'project.materials.sections.materialInfo': 'Thông tin vật tư',
-  'project.materials.sections.qr': 'Mã QR vật tư',
-  'project.materials.sections.printedQrLabel': 'Nhãn QR vật tư đã in',
+  'project.materials.sections.materialInfo': 'Thông tin thiết bị',
+  'project.materials.sections.qr': 'Mã QR thiết bị',
+  'project.materials.sections.printedQrLabel': 'Nhãn QR thiết bị đã in',
   'project.materials.form.chooseModelHint':
-    'Chọn mẫu vật tư để xem thông tin được lưu khi tạo.',
+    'Chọn mẫu thiết bị để xem thông tin được lưu khi tạo.',
   'project.materials.form.autoCodeHint':
     'Có thể để trống để tự sinh theo mã mẫu và bộ đếm. Ví dụ: {example}',
   'project.materials.form.publicDisplay.title': 'Thông tin hiển thị công khai',
   'project.materials.form.publicDisplay.enabled': 'Có',
   'project.materials.form.publicDisplay.disabled': 'Không',
   'project.materials.form.publicDisplay.basicInfo':
-    'Thông tin cơ bản: gồm ảnh vật tư, mã QR, tình trạng vật tư và đơn vị đang sở hữu',
+    'Thông tin cơ bản: gồm ảnh thiết bị, mã QR, tình trạng thiết bị và đơn vị đang sở hữu',
   'project.materials.form.publicDisplay.specifications': 'Thông số kỹ thuật',
   'project.materials.form.publicDisplay.safetyInspection': 'Kiểm định an toàn',
   'project.materials.safetyInspection.schedule.notScheduled': 'Chưa có lịch',
-  'project.materials.publicDetail.title': 'Thông tin vật tư',
+  'project.materials.publicDetail.title': 'Thông tin thiết bị',
   'project.materials.publicDetail.basicInfo': 'Thông tin cơ bản',
   'project.materials.publicDetail.specifications': 'Thông số kỹ thuật',
   'project.materials.publicDetail.emptySpecifications':
-    'Vật tư chưa có thông số kỹ thuật.',
+    'Thiết bị chưa có thông số kỹ thuật.',
   'project.materials.publicDetail.notShared': 'Thông tin không được công khai',
-  'project.materials.publicDetail.unavailable': 'Không thể xem vật tư',
+  'project.materials.publicDetail.unavailable': 'Không thể xem thiết bị',
   'project.materials.publicDetail.unavailableDescription':
-    'Vật tư không được cho phép hiển thị công khai hoặc đã ngừng hoạt động.',
+    'Thiết bị không được cho phép hiển thị công khai hoặc đã ngừng hoạt động.',
   'project.materials.publicDetail.errors.loadTitle':
-    'Không tải được thông tin vật tư',
+    'Không tải được thông tin thiết bị',
   'project.materials.form.inheritedSpecifications':
     'Thông số kế thừa ({count})',
   'project.materials.form.chooseSpecificationValue': 'Chọn giá trị gợi ý',
@@ -962,11 +962,11 @@ export const materialMessagesVi: Record<string, string> = {
     'Chọn một hoặc nhiều giá trị',
   'project.materials.form.searchSpecificationValues': 'Tìm giá trị',
   'project.materials.form.noRepresentedOwner':
-    'Tài khoản hiện chưa được đại diện chủ thể nào. Hãy thiết lập người đại diện trước khi tạo vật tư.',
-  'project.materials.gallery.title': 'Ảnh vật tư',
-  'project.materials.gallery.emptyTitle': 'Thêm ảnh vật tư',
+    'Tài khoản hiện chưa được đại diện chủ thể nào. Hãy thiết lập người đại diện trước khi tạo thiết bị.',
+  'project.materials.gallery.title': 'Ảnh thiết bị',
+  'project.materials.gallery.emptyTitle': 'Thêm ảnh thiết bị',
   'project.materials.gallery.dropInstruction': 'Kéo thả ảnh vào đây hoặc',
-  'project.materials.gallery.dropActive': 'Thả ảnh để thêm vào vật tư',
+  'project.materials.gallery.dropActive': 'Thả ảnh để thêm vào thiết bị',
   'project.materials.gallery.chooseImages': 'Chọn ảnh',
   'project.materials.gallery.count': '{count} ảnh',
   'project.materials.gallery.viewImage': 'Xem ảnh {index}',
@@ -975,24 +975,24 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.gallery.setCover': 'Đặt làm ảnh đại diện',
   'project.materials.gallery.remove': 'Xóa ảnh',
   'project.materials.gallery.limit':
-    'Mỗi vật tư có thể có tối đa 10 ảnh riêng.',
+    'Mỗi thiết bị có thể có tối đa 10 ảnh riêng.',
   'project.materials.gallery.invalidType':
     'Vui lòng chọn ảnh JPG, PNG hoặc WEBP.',
   'project.materials.gallery.tooLarge': 'Mỗi ảnh không được vượt quá 5MB.',
   'project.materials.gallery.coverRequired': 'Vui lòng chọn một ảnh đại diện.',
-  'project.materials.toasts.created': 'Đã thêm vật tư.',
-  'project.materials.toasts.updated': 'Đã cập nhật thông tin vật tư.',
-  'project.materials.toasts.activated': 'Đã bật sử dụng vật tư.',
-  'project.materials.toasts.deactivated': 'Đã tắt sử dụng vật tư.',
-  'project.materials.toasts.deleted': 'Đã xóa vật tư “{name}”.',
-  'project.materials.toasts.deletedMultiple': 'Đã xóa {count} vật tư.',
-  'project.materials.list.recordCountLabel': 'vật tư',
+  'project.materials.toasts.created': 'Đã thêm thiết bị.',
+  'project.materials.toasts.updated': 'Đã cập nhật thông tin thiết bị.',
+  'project.materials.toasts.activated': 'Đã bật sử dụng thiết bị.',
+  'project.materials.toasts.deactivated': 'Đã tắt sử dụng thiết bị.',
+  'project.materials.toasts.deleted': 'Đã xóa thiết bị “{name}”.',
+  'project.materials.toasts.deletedMultiple': 'Đã xóa {count} thiết bị.',
+  'project.materials.list.recordCountLabel': 'thiết bị',
   'project.materials.empty.handovers': 'Chưa có phiếu bàn giao liên quan.',
-  'project.materials.empty.specifications': 'Mẫu vật tư chưa có thông số.',
+  'project.materials.empty.specifications': 'Mẫu thiết bị chưa có thông số.',
   'project.materials.empty.history': 'Chưa có lịch sử phát sinh.',
   'project.materials.toasts.synced': 'Đã cập nhật thông tin từ mẫu.',
-  'project.materials.history.created': 'Tạo vật tư',
-  'project.materials.history.updated': 'Cập nhật thông tin vật tư',
+  'project.materials.history.created': 'Tạo thiết bị',
+  'project.materials.history.updated': 'Cập nhật thông tin thiết bị',
   'project.materials.history.model_synced': 'Cập nhật thông tin từ mẫu',
   'project.materials.history.handover': 'Hoàn tất bàn giao',
   'project.materials.handoverType.transfer': 'Chuyển sở hữu',
@@ -1007,9 +1007,9 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.states.error': 'Đã xảy ra lỗi',
   'project.materials.states.loadFailed': 'Không tải được thông tin',
   'project.materials.states.lastPrintedLabel': 'Nhãn đã in lần cuối',
-  'project.materials.states.notPrintedLabel': 'Vật tư chưa in tem nhãn',
+  'project.materials.states.notPrintedLabel': 'Thiết bị chưa in tem nhãn',
   'project.materials.states.reserved':
-    'Vật tư đang nằm trong phiếu bàn giao chưa hoàn tất.',
+    'Thiết bị đang nằm trong phiếu bàn giao chưa hoàn tất.',
   'project.materials.history.actor': 'Người thực hiện',
   'project.materials.history.changed': 'Đã thay đổi',
   'project.materials.history.unknownActor': 'Tài khoản đã thực hiện',

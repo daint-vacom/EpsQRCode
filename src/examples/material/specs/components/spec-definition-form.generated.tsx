@@ -495,7 +495,7 @@ export function SpecDefinitionFormDialog({
         <DialogHeader className="shrink-0 space-y-1.5 px-6 py-5 text-start">
           <DialogTitle>{title ?? 'Thêm thông số kỹ thuật'}</DialogTitle>
           <DialogDescription>
-            Khai báo một thông số dùng chung cho mẫu vật tư.
+            Khai báo một thông số dùng chung cho mẫu thiết bị.
           </DialogDescription>
         </DialogHeader>
 

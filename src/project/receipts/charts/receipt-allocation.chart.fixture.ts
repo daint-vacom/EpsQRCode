@@ -8,7 +8,7 @@ const spec = {
   series: [
     {
       key: 'value',
-      label: 'Vật tư',
+      label: 'Thiết bị',
       color: 'var(--admin-blue-primary)',
     },
   ],

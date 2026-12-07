@@ -113,14 +113,14 @@ export const materialGalleryItems: MaterialGalleryImage[] = [
 
 export const materialFacts = [
   {
-    label: 'Mã vật tư',
+    label: 'Mã thiết bị',
     value: materialPublicInfo.code,
     icon: QrCode,
     showQr: true,
     tone: 'primary',
   },
   {
-    label: 'Nhóm vật tư',
+    label: 'Nhóm thiết bị',
     value: materialPublicInfo.group,
     icon: Boxes,
     tone: 'muted',

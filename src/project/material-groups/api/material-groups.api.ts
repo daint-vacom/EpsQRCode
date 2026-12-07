@@ -56,7 +56,7 @@ export async function loadMaterialGroupById(
   const group = (await loadMaterialGroups(signal)).find(
     (item) => item.id === id,
   );
-  if (!group) throw new Error('Không tìm thấy nhóm vật tư.');
+  if (!group) throw new Error('Không tìm thấy nhóm thiết bị.');
   return group;
 }
 
@@ -173,7 +173,7 @@ export async function updateMaterialGroupAvailability(
       },
     ),
   );
-  if (!rows[0]) throw new Error('Không tìm thấy nhóm vật tư để cập nhật.');
+  if (!rows[0]) throw new Error('Không tìm thấy nhóm thiết bị để cập nhật.');
   return rows[0];
 }
 

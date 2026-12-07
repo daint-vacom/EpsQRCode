@@ -26,16 +26,20 @@ export const BUNDLED_SPREADSHEET_TEMPLATE_PREFIX = 'bundled:';
 export const SPREADSHEET_TEMPLATE_DEFINITIONS = {
   materialsImport: {
     key: 'materialsImport',
-    fileName: 'vat-tu-nhap.xlsx',
-    bundledPath: '/templates/vat-tu-nhap.xlsx',
-    folderName: 'Nhập vật tư',
+    fileName: 'thiet-bi-nhap.xlsx',
+    bundledPath: '/templates/thiet-bi-nhap.xlsx',
+    folderName: 'Nhập thiết bị',
+    legacyFileNames: ['vat-tu-nhap.xlsx'],
+    legacyFolderNames: ['Nhập vật tư'],
     titleMessageId: 'settings.spreadsheetTemplates.materialsImport',
   },
   materialsExport: {
     key: 'materialsExport',
-    fileName: 'vat-tu-xuat.xlsx',
-    bundledPath: '/templates/vat-tu-xuat.xlsx',
-    folderName: 'Xuất vật tư',
+    fileName: 'thiet-bi-xuat.xlsx',
+    bundledPath: '/templates/thiet-bi-xuat.xlsx',
+    folderName: 'Xuất thiết bị',
+    legacyFileNames: ['vat-tu-xuat.xlsx'],
+    legacyFolderNames: ['Xuất vật tư'],
     titleMessageId: 'settings.spreadsheetTemplates.materialsExport',
   },
   safetyInspectionReport: {
@@ -49,6 +53,47 @@ export const SPREADSHEET_TEMPLATE_DEFINITIONS = {
 
 export type SpreadsheetTemplateKey =
   keyof typeof SPREADSHEET_TEMPLATE_DEFINITIONS;
+
+type SpreadsheetTemplateDefinition =
+  (typeof SPREADSHEET_TEMPLATE_DEFINITIONS)[SpreadsheetTemplateKey];
+
+function getLegacyTemplateFileNames(
+  definition: SpreadsheetTemplateDefinition,
+) {
+  return 'legacyFileNames' in definition ? definition.legacyFileNames : [];
+}
+
+function getLegacyTemplateFolderNames(
+  definition: SpreadsheetTemplateDefinition,
+) {
+  return 'legacyFolderNames' in definition
+    ? definition.legacyFolderNames
+    : [];
+}
+
+function isTemplateFileName(key: SpreadsheetTemplateKey, fileName: string) {
+  const definition = SPREADSHEET_TEMPLATE_DEFINITIONS[key];
+  return [definition.fileName, ...getLegacyTemplateFileNames(definition)].some(
+    (candidate) => candidate.toLowerCase() === fileName.toLowerCase(),
+  );
+}
+
+function normalizeTemplateFileName(
+  key: SpreadsheetTemplateKey,
+  fileName: string,
+) {
+  return isTemplateFileName(key, fileName)
+    ? SPREADSHEET_TEMPLATE_DEFINITIONS[key].fileName
+    : fileName;
+}
+
+function isTemplateFolderName(key: SpreadsheetTemplateKey, folderName: string) {
+  const definition = SPREADSHEET_TEMPLATE_DEFINITIONS[key];
+  return [
+    definition.folderName,
+    ...getLegacyTemplateFolderNames(definition),
+  ].some((candidate) => candidate === folderName);
+}
 
 export interface SpreadsheetTemplateSummary {
   id: string;
@@ -130,7 +175,7 @@ async function ensureTemplateCategoryFolder(
         (folder) =>
           folder.parentId === parentFolder.id &&
           folder.folderType === 'custom' &&
-          folder.name === SPREADSHEET_TEMPLATE_DEFINITIONS[key].folderName,
+          isTemplateFolderName(key, folder.name),
       ) ?? null
     );
   };
@@ -167,16 +212,14 @@ async function listSharedTemplateItems(
   const categoryFolder = rootItems.find(
     (item) =>
       item.kind === 'folder' &&
-      item.name === SPREADSHEET_TEMPLATE_DEFINITIONS[key].folderName,
+        isTemplateFolderName(key, item.name),
   );
   const categoryItems = categoryFolder
     ? await listFileManagerItems(categoryFolder.id)
     : [];
-  const legacyTemplateName = SPREADSHEET_TEMPLATE_DEFINITIONS[key].fileName;
   const legacyItems = rootItems.filter(
     (item) =>
-      item.kind === 'file' &&
-      item.name.toLowerCase() === legacyTemplateName.toLowerCase(),
+      item.kind === 'file' && isTemplateFileName(key, item.name),
   );
   const categoryFiles = categoryItems.filter(
     (item) => item.kind === 'file' && item.name.toLowerCase().endsWith('.xlsx'),
@@ -200,7 +243,7 @@ export async function listSpreadsheetTemplates(
   const sharedTemplates = sharedItems.map((item) => ({
     id: item.id,
     key,
-    fileName: item.name,
+    fileName: normalizeTemplateFileName(key, item.name),
     updatedAt: item.modifiedAt,
     isBundled: false,
   }));
@@ -248,7 +291,7 @@ async function loadSpreadsheetTemplateFile(
 
   return {
     ...template,
-    fileName: reference.fileName,
+    fileName: normalizeTemplateFileName(key, reference.fileName),
     blob: await response.blob(),
   };
 }

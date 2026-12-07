@@ -10,7 +10,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'identity',
-      header: 'Mẫu vật tư',
+      header: 'Mẫu thiết bị',
       headerMessageId: 'receipts.modelSelection.model',
       size: 440,
       headerClassName: 'min-w-[300px]',

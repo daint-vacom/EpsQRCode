@@ -91,7 +91,7 @@ export function ExampleMaterialModelsPage() {
   const handleDelete = () => {
     if (!deleting) return;
     if (materials.some((material) => material.modelId === deleting.id)) {
-      toast.error('Không thể xóa mẫu đang được vật tư sử dụng.');
+      toast.error('Không thể xóa mẫu đang được thiết bị sử dụng.');
       setDeleting(null);
       return;
     }
@@ -103,7 +103,7 @@ export function ExampleMaterialModelsPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-admin-page-section p-4 lg:p-5">
       <PageHeader
-        title="Quản lý mẫu vật tư"
+        title="Quản lý mẫu thiết bị"
         icon={Boxes}
         actions={
           <Button asChild variant="primary" size="md">
@@ -119,15 +119,15 @@ export function ExampleMaterialModelsPage() {
         table={table}
         recordCount={filtered.length}
         emptyMessage={
-          keyword ? 'Không tìm thấy mẫu vật tư phù hợp.' : 'Chưa có mẫu vật tư.'
+          keyword ? 'Không tìm thấy mẫu thiết bị phù hợp.' : 'Chưa có mẫu thiết bị.'
         }
       >
         <Card className="min-h-[32rem] min-w-0 flex-1 overflow-hidden">
           <DataGridHeader
-            title="Mẫu vật tư"
+            title="Mẫu thiết bị"
             toolbar={
               <Input
-                aria-label="Tìm mẫu vật tư"
+                aria-label="Tìm mẫu thiết bị"
                 value={keyword}
                 onChange={(event) => {
                   setKeyword(event.target.value);
@@ -152,7 +152,7 @@ export function ExampleMaterialModelsPage() {
       <ConfirmDeleteDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Xóa mẫu vật tư"
+        title="Xóa mẫu thiết bị"
         description={`Bạn chắc chắn muốn xóa mẫu “${deleting?.name ?? ''}”?`}
         onConfirm={handleDelete}
       />
@@ -163,7 +163,7 @@ export function ExampleMaterialModelsPage() {
       >
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle>Thông tin mẫu vật tư</DialogTitle>
+            <DialogTitle>Thông tin mẫu thiết bị</DialogTitle>
           </DialogHeader>
           {viewing ? (
             <div className="space-y-5">

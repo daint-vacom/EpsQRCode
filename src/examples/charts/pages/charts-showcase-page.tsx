@@ -1412,7 +1412,7 @@ export function ChartsShowcasePage() {
                           strokeDasharray="4 4"
                         />
                         <Scatter
-                          name="Kho vật tư"
+                          name="Kho thiết bị"
                           data={[
                             { x: 12, y: 22 },
                             { x: 24, y: 34 },

@@ -186,8 +186,8 @@ export function MaterialGroupFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-w-2xl flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="shrink-0 space-y-1.5 px-6 py-5 text-start">
-          <DialogTitle>{title ?? 'Nhóm vật tư'}</DialogTitle>
-          <DialogDescription>Thông tin nhóm vật tư.</DialogDescription>
+          <DialogTitle>{title ?? 'Nhóm thiết bị'}</DialogTitle>
+          <DialogDescription>Thông tin nhóm thiết bị.</DialogDescription>
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">

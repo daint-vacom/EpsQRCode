@@ -122,7 +122,7 @@ export function ProjectMainLayout() {
       ? ROUTES.PROJECT.REPORTS
       : pathname;
   const activeItem = menuItems.find((item) => item.path === activePath);
-  const breadcrumbCurrent = activeItem?.label ?? 'Quản lý vật tư';
+  const breadcrumbCurrent = activeItem?.label ?? 'Quản lý thiết bị';
 
   return (
     <>
@@ -130,8 +130,8 @@ export function ProjectMainLayout() {
         shell={{
           menuGroups,
           homePath: ROUTES.HOME,
-          brandName: 'Quản Lý Vật Tư QR Code',
-          headerTitle: 'Quản Lý Vật Tư QR Code',
+          brandName: 'Quản Lý Thiết Bị QR Code',
+          headerTitle: 'Quản Lý Thiết Bị QR Code',
           secondarySidebarVariant: sidebarTheme,
           headerVariant: sidebarTheme,
           breadcrumbRootLabel: 'Tổng quan',

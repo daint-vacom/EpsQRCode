@@ -1,7 +1,7 @@
 import type { FormSpec } from '@/builders/form';
 
 /**
- * Form-builder spec — BƯỚC 1 của wizard mẫu vật tư (thông tin cơ bản).
+ * Form-builder spec — BƯỚC 1 của wizard mẫu thiết bị (thông tin cơ bản).
  * Bước 2 (thông số) là editor tùy biến, dùng chung 1 RHF instance.
  *
  *   npm run gen:form -- src/examples/material/models/form/material-model.form.fixture.ts \
@@ -12,7 +12,7 @@ const spec: FormSpec = {
   schemaImport: '../material-model.schema',
   schemaName: 'exampleMaterialModelFormSchema',
   valuesType: 'ExampleMaterialModelFormValues',
-  title: 'Mẫu vật tư',
+  title: 'Mẫu thiết bị',
   description: 'Thông tin cơ bản của mẫu.',
   specPath: 'src/examples/material/models/form/material-model.form.fixture.ts',
   fields: [
@@ -35,7 +35,7 @@ const spec: FormSpec = {
     {
       kind: 'select',
       name: 'groupId',
-      label: 'Nhóm vật tư',
+      label: 'Nhóm thiết bị',
       width: 'normal',
       required: true,
       placeholder: 'Chọn nhóm',

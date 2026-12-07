@@ -164,7 +164,7 @@ export function ExampleMaterialModelForm({
             render={({ field }) => (
               <FormItem className="md:col-span-6">
                 <FormLabel>
-                  Nhóm vật tư<span className="text-destructive"> *</span>
+                  Nhóm thiết bị<span className="text-destructive"> *</span>
                 </FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
@@ -234,7 +234,7 @@ export function ExampleMaterialModelForm({
                 {field.value[0] ? (
                   <img
                     src={field.value[0]}
-                    alt="Ảnh mẫu vật tư"
+                    alt="Ảnh mẫu thiết bị"
                     className="mt-2 size-20 rounded-admin-control border border-border object-cover"
                   />
                 ) : null}
@@ -317,7 +317,7 @@ export function ExampleMaterialModelFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-w-2xl flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="shrink-0 space-y-1.5 px-6 py-5 text-start">
-          <DialogTitle>{title ?? 'Mẫu vật tư'}</DialogTitle>
+          <DialogTitle>{title ?? 'Mẫu thiết bị'}</DialogTitle>
           <DialogDescription>Thông tin cơ bản của mẫu.</DialogDescription>
         </DialogHeader>
 

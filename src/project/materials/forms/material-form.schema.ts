@@ -10,7 +10,7 @@ export const materialFormSchema = z
   .object({
     code: z.string().trim(),
     codeMode: z.enum(['auto', 'manual']),
-    modelId: z.string().uuid('Vui lòng chọn mẫu vật tư.'),
+    modelId: z.string().uuid('Vui lòng chọn mẫu thiết bị.'),
     useModelImages: z.boolean(),
     nameOverride: z.string().trim(),
     descriptionOverride: z.string().trim(),
@@ -83,7 +83,7 @@ export const materialFormSchema = z
       context.addIssue({
         code: 'custom',
         path: ['modelId'],
-        message: 'Vui lòng chọn mẫu vật tư.',
+        message: 'Vui lòng chọn mẫu thiết bị.',
       });
     const ownerKind = values.ownerSnapshot?.kind ?? 'eps';
     if (!values.ownerPartyId && ownerKind !== 'other')

@@ -111,14 +111,14 @@ export function MaterialsManagementPage() {
       <DataGrid
         table={table}
         recordCount={filtered.length}
-        emptyMessage="Chưa có vật tư nào"
+        emptyMessage="Chưa có thiết bị nào"
       >
         <Card className="min-h-0 flex-1 overflow-hidden">
           <CardHeader className="flex-col items-stretch gap-4 p-5 xl:flex-row xl:items-center xl:justify-between">
             <CardHeading>
-              <CardTitle>Quản lý vật tư</CardTitle>
+              <CardTitle>Quản lý thiết bị</CardTitle>
               <CardDescription>
-                Danh sách vật tư / thiết bị gắn mã QR
+                Danh sách thiết bị gắn mã QR
               </CardDescription>
             </CardHeading>
             <CardToolbar>

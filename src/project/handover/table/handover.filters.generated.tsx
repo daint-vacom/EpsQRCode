@@ -66,7 +66,7 @@ export function HandoverFilterBar({
           kind: 'search',
           value: search,
           onValueChange: onSearchChange,
-          placeholder: 'Tìm mã phiếu hoặc vật tư',
+          placeholder: 'Tìm mã phiếu hoặc thiết bị',
           className: 'w-64',
           debounceMs: 300,
           disabled,

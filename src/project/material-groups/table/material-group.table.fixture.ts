@@ -15,7 +15,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'materialGroup',
-      header: 'Nhóm vật tư',
+      header: 'Nhóm thiết bị',
       headerMessageId: 'materialGroups.columns.group',
       size: 320,
     },

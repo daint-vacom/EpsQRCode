@@ -1,14 +1,14 @@
 export const dashboardMessagesVi: Record<string, string> = {
-  'project.dashboard.title': 'Tổng quan vật tư',
-  'project.dashboard.metrics.total': 'Tổng vật tư',
+  'project.dashboard.title': 'Tổng quan thiết bị',
+  'project.dashboard.metrics.total': 'Tổng thiết bị',
   'project.dashboard.metrics.available': 'Có sẵn',
   'project.dashboard.metrics.loaned': 'Đang mượn',
   'project.dashboard.metrics.needsInspection': 'Cần kiểm định',
-  'project.dashboard.charts.receipts.title': 'Số vật tư nhập theo tháng',
+  'project.dashboard.charts.receipts.title': 'Số thiết bị nhập theo tháng',
   'project.dashboard.charts.handovers.title': 'Lượt bàn giao theo tháng',
   'project.dashboard.charts.monthly.sectionLabel':
     'Biểu đồ nhập và bàn giao theo tháng',
-  'project.dashboard.charts.eps.title': 'Số lượng vật tư theo đơn vị EPS',
+  'project.dashboard.charts.eps.title': 'Số lượng thiết bị theo đơn vị EPS',
   'project.dashboard.charts.eps.checked': 'Đã kiểm định',
   'project.dashboard.charts.eps.needsInspection': 'Cần kiểm định',
   'project.dashboard.charts.inspection.title':
@@ -20,8 +20,8 @@ export const dashboardMessagesVi: Record<string, string> = {
   'project.dashboard.charts.inspection.empty':
     'Chưa có lượt kiểm định trong tháng này.',
   'project.dashboard.charts.eps.empty':
-    'Chưa có vật tư thuộc các đơn vị EPS trong phạm vi tài khoản.',
-  'project.dashboard.errors.loadTitle': 'Không thể tải tổng quan vật tư',
+    'Chưa có thiết bị thuộc các đơn vị EPS trong phạm vi tài khoản.',
+  'project.dashboard.errors.loadTitle': 'Không thể tải tổng quan thiết bị',
 };
 
 export const dashboardMessagesEn: Record<string, string> = {

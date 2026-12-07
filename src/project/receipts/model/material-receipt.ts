@@ -198,7 +198,7 @@ export const materialReceiptFormSchema = z
             context.addIssue({
               code: 'custom',
               path: ['modelId'],
-              message: 'Vui lòng chọn mẫu vật tư.',
+              message: 'Vui lòng chọn mẫu thiết bị.',
             });
           }
         }),

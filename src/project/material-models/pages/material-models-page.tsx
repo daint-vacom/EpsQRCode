@@ -330,7 +330,7 @@ export function MaterialModelsPage() {
           <Card className="min-h-[32rem] min-w-0 flex-1 overflow-hidden">
             <DataGridHeader
               variant="stats"
-              recordCountLabel="mẫu vật tư"
+              recordCountLabel="mẫu thiết bị"
               stats={
                 <div className="flex min-w-0 flex-col gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">

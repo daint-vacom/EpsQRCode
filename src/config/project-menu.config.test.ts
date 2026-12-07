@@ -8,7 +8,7 @@ describe('PROJECT_MENU_GROUPS', () => {
   it('includes material operations and shared administration surfaces', () => {
     expect(PROJECT_MENU_GROUPS.map((group) => group.title)).toEqual([
       'Báo cáo',
-      'Quản lý vật tư',
+      'Quản lý thiết bị',
       'Quản lý phiếu',
       'Quản trị tổ chức',
       'Hệ thống',
@@ -18,19 +18,19 @@ describe('PROJECT_MENU_GROUPS', () => {
       'Báo cáo',
     ]);
     expect(PROJECT_MENU_GROUPS[1]?.items.map((item) => item.label)).toEqual([
-      'Tất cả vật tư',
+      'Tất cả thiết bị',
       'Theo dõi mã QR',
-      'Vật tư cần kiểm tra',
-      'Vật tư kho',
+      'Thiết bị cần kiểm tra',
+      'Thiết bị kho',
     ]);
     expect(PROJECT_MENU_GROUPS[2]?.items.map((item) => item.label)).toEqual([
       'Phiếu kiểm tra an toàn',
-      'Bàn giao vật tư',
-      'Nhập vật tư',
+      'Bàn giao thiết bị',
+      'Nhập thiết bị',
     ]);
     expect(PROJECT_MENU_GROUPS[3]?.items.map((item) => item.label)).toEqual([
-      'Nhóm vật tư',
-      'Mẫu vật tư',
+      'Nhóm thiết bị',
+      'Mẫu thiết bị',
       'Mẫu tem nhãn QR',
       'Thông số kỹ thuật',
       'Đơn vị EPS',

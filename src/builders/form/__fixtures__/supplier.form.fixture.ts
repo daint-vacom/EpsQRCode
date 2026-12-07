@@ -49,7 +49,7 @@ const spec: FormSpec = {
       required: true,
       placeholder: 'Chọn nhóm',
       options: [
-        { value: 'vat-tu', label: 'Vật tư' },
+        { value: 'vat-tu', label: 'Thiết bị' },
         { value: 'dich-vu', label: 'Dịch vụ' },
       ],
     },

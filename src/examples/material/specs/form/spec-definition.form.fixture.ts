@@ -15,7 +15,7 @@ const spec: FormSpec = {
   schemaName: 'specDefinitionFormSchema',
   valuesType: 'SpecDefinitionFormValues',
   title: 'Thêm thông số kỹ thuật',
-  description: 'Khai báo một thông số dùng chung cho mẫu vật tư.',
+  description: 'Khai báo một thông số dùng chung cho mẫu thiết bị.',
   specPath: 'src/examples/material/specs/form/spec-definition.form.fixture.ts',
   fields: [
     {

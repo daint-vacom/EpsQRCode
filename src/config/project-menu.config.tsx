@@ -23,11 +23,11 @@ export const PROJECT_MENU_GROUPS: MenuGroupConfig[] = [
     ],
   },
   {
-    title: 'Quản lý vật tư',
+    title: 'Quản lý thiết bị',
     titleMessageId: 'project.navigation.groups.materialManagement',
     items: [
       {
-        label: 'Tất cả vật tư',
+        label: 'Tất cả thiết bị',
         labelMessageId: 'project.navigation.allMaterials',
         icon: PROJECT_FEATURE_ICONS.materials,
         path: ROUTES.PROJECT.MATERIALS,
@@ -39,13 +39,13 @@ export const PROJECT_MENU_GROUPS: MenuGroupConfig[] = [
         path: ROUTES.PROJECT.MATERIAL_QR_TRACKING,
       },
       {
-        label: 'Vật tư cần kiểm định',
+        label: 'Thiết bị cần kiểm định',
         labelMessageId: 'project.navigation.materialsRequiringInspection',
         icon: PROJECT_FEATURE_ICONS.materialsRequiringInspection,
         path: ROUTES.PROJECT.MATERIALS_REQUIRING_INSPECTION,
       },
       {
-        label: 'Vật tư kho',
+        label: 'Thiết bị kho',
         labelMessageId: 'project.navigation.warehouseStock',
         icon: PROJECT_FEATURE_ICONS.warehouseStock,
         path: ROUTES.PROJECT.WAREHOUSE_STOCK,
@@ -63,13 +63,13 @@ export const PROJECT_MENU_GROUPS: MenuGroupConfig[] = [
         path: ROUTES.PROJECT.SAFETY_INSPECTIONS,
       },
       {
-        label: 'Bàn giao vật tư',
+        label: 'Bàn giao thiết bị',
         labelMessageId: 'project.navigation.handovers',
         icon: PROJECT_FEATURE_ICONS.handovers,
         path: ROUTES.PROJECT.HANDOVERS,
       },
       {
-        label: 'Nhập vật tư',
+        label: 'Nhập thiết bị',
         labelMessageId: 'project.navigation.receipts',
         icon: PROJECT_FEATURE_ICONS.receipts,
         path: ROUTES.PROJECT.RECEIPTS,
@@ -81,13 +81,13 @@ export const PROJECT_MENU_GROUPS: MenuGroupConfig[] = [
     titleMessageId: 'project.navigation.groups.organization',
     items: [
       {
-        label: 'Nhóm vật tư',
+        label: 'Nhóm thiết bị',
         labelMessageId: 'project.navigation.materialGroups',
         icon: PROJECT_FEATURE_ICONS.materialGroups,
         path: ROUTES.PROJECT.MATERIAL_GROUPS,
       },
       {
-        label: 'Mẫu vật tư',
+        label: 'Mẫu thiết bị',
         labelMessageId: 'project.navigation.materialModels',
         icon: PROJECT_FEATURE_ICONS.materialModels,
         path: ROUTES.PROJECT.MATERIAL_MODELS,

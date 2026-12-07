@@ -73,7 +73,7 @@ describe('SafetyInspectionTypeConfigs', () => {
 
     expect(
       screen.queryByText(
-        'Tính lại hạn hiện tại cho các vật tư áp dụng chu kỳ này',
+        'Tính lại hạn hiện tại cho các thiết bị áp dụng chu kỳ này',
       ),
     ).not.toBeInTheDocument();
 

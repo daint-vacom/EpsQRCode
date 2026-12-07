@@ -1,7 +1,7 @@
 import type { TableSpec } from '@/builders/table';
 
 /**
- * Table-builder spec cho bảng mẫu vật tư.
+ * Table-builder spec cho bảng mẫu thiết bị.
  *
  *   npm run gen:table -- src/examples/material/models/table/material-model.table.fixture.ts \
  *     src/examples/material/models/components/material-model-columns.generated.tsx
@@ -22,7 +22,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'identity',
-      header: 'Mẫu vật tư',
+      header: 'Mẫu thiết bị',
       headerClassName: 'min-w-[260px]',
       size: 320,
     },

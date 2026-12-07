@@ -748,7 +748,7 @@ export function HandoverDetailPage({
         <table className="w-full min-w-[760px] text-sm">
           <thead className="text-left text-xs text-muted-foreground">
             <tr>
-              <th className="py-2">Vật tư</th>
+              <th className="py-2">Thiết bị</th>
               <th className="py-2">Mẫu</th>
               <th className="py-2">Số sê-ri</th>
               <th className="py-2">Lúc giao</th>
@@ -1102,7 +1102,7 @@ export function HandoverDetailPage({
               </DialogTitle>
             </DialogHeader>
             <p className="text-sm text-muted-foreground">
-              Xác nhận tình trạng của từng vật tư trước khi hoàn tất phiếu{' '}
+              Xác nhận tình trạng của từng thiết bị trước khi hoàn tất phiếu{' '}
               {document.code}.
             </p>
             <div className="max-h-[55vh] space-y-3 overflow-y-auto">

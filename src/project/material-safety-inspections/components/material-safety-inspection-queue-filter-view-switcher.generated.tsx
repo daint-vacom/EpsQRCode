@@ -37,7 +37,7 @@ export function MaterialSafetyInspectionQueueFilterViewSwitcher({
       variant="light-neutral"
       size="md"
       className={cn('w-fit', className)}
-      aria-label="Cách lọc vật tư"
+      aria-label="Cách lọc thiết bị"
     >
       {options.map((option) => (
         <ToggleGroupItem

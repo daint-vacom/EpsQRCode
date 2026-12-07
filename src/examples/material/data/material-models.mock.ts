@@ -1,6 +1,6 @@
 import type { ExampleMaterialModel } from '../model/material-model';
 
-/** Mẫu vật tư mock — gom các thiết bị thật cùng loại. */
+/** Mẫu thiết bị mock — gom các thiết bị thật cùng loại. */
 export const EXAMPLE_MATERIAL_MODELS_MOCK: ExampleMaterialModel[] = [
   {
     id: 'model-palang-xich-tay',

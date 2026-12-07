@@ -47,7 +47,7 @@ import {
 } from './supplier-form.schema';
 
 const groupOptions = [
-  { value: 'vat-tu', label: 'Vật tư' },
+  { value: 'vat-tu', label: 'Thiết bị' },
   { value: 'dich-vu', label: 'Dịch vụ' },
 ];
 

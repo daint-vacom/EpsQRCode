@@ -10,7 +10,7 @@ const spec: ChartSpec = {
   series: [
     {
       key: 'value',
-      label: 'Vật tư',
+      label: 'Thiết bị',
       color: 'var(--admin-red-primary)',
     },
   ],

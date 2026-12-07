@@ -68,7 +68,7 @@ export function LayoutProvider({
     menuGroups: [],
     homePath: '/',
     brandName: 'Admin Template',
-    headerTitle: 'Quản Lý Vật Tư QR Code',
+    headerTitle: 'Quản Lý Thiết Bị QR Code',
     breadcrumbRootLabel: 'Tổng quan',
     breadcrumbRootPath: '/',
     breadcrumbCurrent: 'Nhân viên',

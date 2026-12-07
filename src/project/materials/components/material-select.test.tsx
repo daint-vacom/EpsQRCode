@@ -22,7 +22,7 @@ const material = {
   id: '1',
   code: 'VT001',
   modelId: 'model',
-  modelSnapshot: { code: 'M1', name: 'Vật tư A', groupId: 'group' },
+  modelSnapshot: { code: 'M1', name: 'Thiết bị A', groupId: 'group' },
   status: 'available',
   condition: 'good',
 } as Material;

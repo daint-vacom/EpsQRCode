@@ -15,7 +15,7 @@ import {
 import type { MaterialReceiptAllocationChartPoint } from '../model/material-receipt';
 
 const chartConfig = {
-  value: { label: 'Vật tư', color: 'var(--admin-blue-primary)' },
+  value: { label: 'Thiết bị', color: 'var(--admin-blue-primary)' },
 } satisfies ChartConfig;
 
 export interface MaterialReceiptAllocationChartProps {

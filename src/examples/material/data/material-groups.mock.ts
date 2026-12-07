@@ -1,6 +1,6 @@
 import type { MaterialGroup } from '../model/material-group';
 
-/** Cây nhóm vật tư mock — 3 nhánh: Kiểm định, Kiểm tra, CCDC. */
+/** Cây nhóm thiết bị mock — 3 nhánh: Kiểm định, Kiểm tra, CCDC. */
 export const MATERIAL_GROUPS_MOCK: MaterialGroup[] = [
   // Nhóm Kiểm định
   {

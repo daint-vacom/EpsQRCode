@@ -52,7 +52,7 @@ describe('MaterialGroupedTable', () => {
     expect(screen.getByText('Sẵn sàng')).toHaveAttribute('data-slot', 'badge');
     expect(screen.getByText('…')).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Xem vật tư trong nhóm' }),
+      screen.getByRole('button', { name: 'Xem thiết bị trong nhóm' }),
     );
     expect(onOpenGroup).toHaveBeenCalledWith('["model-1",["warehouse"] ,null]');
   });
