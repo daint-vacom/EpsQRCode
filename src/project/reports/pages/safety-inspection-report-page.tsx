@@ -52,12 +52,14 @@ import type {
   SafetyInspectionReportFilters,
   SafetyInspectionReportItem,
   SafetyInspectionReportModel,
+  SafetyInspectionReportOrganizationCount,
 } from '../model/safety-inspection-report';
 import { createSafetyInspectionReportExport } from '../spreadsheet/safety-inspection-report-export';
 
 const EMPTY_GROUPS: MaterialGroup[] = [];
 const EMPTY_REPORT_ITEMS: SafetyInspectionReportItem[] = [];
 const EMPTY_REPORT_MODELS: SafetyInspectionReportModel[] = [];
+const EMPTY_ORGANIZATION_COUNTS: SafetyInspectionReportOrganizationCount[] = [];
 const EMPTY_SELECTED_MODEL_IDS: string[] = [];
 const YEAR_OPTIONS_PAGE_SIZE = 10;
 
@@ -97,6 +99,28 @@ function toEmployeeOption(employee: EpsEmployeeCatalogEntry) {
     label: `${employee.name} · ${employee.code}`,
     searchableText: `${employee.name} ${employee.code}`,
     data: employee,
+  };
+}
+
+function getSafetyInspectionProgress(
+  materialCount: number,
+  completedMaterialCount: number,
+): {
+  completedPercent: number;
+  progressVariant: 'success' | 'destructive' | 'primary';
+} {
+  const completedPercent = materialCount
+    ? Math.round((completedMaterialCount / materialCount) * 100)
+    : 0;
+
+  return {
+    completedPercent,
+    progressVariant:
+      completedPercent === 100
+        ? 'success'
+        : completedPercent === 0
+          ? 'destructive'
+          : 'primary',
   };
 }
 
@@ -175,6 +199,32 @@ export function SafetyInspectionReportPage() {
   );
   const items = reportQuery.data?.items ?? EMPTY_REPORT_ITEMS;
   const models = reportQuery.data?.models ?? EMPTY_REPORT_MODELS;
+  const organizationCounts =
+    reportQuery.data?.organizationCounts ?? EMPTY_ORGANIZATION_COUNTS;
+  const epsOrganizationCounts = organizationCounts.filter(
+    (
+      organization,
+    ): organization is Extract<
+      SafetyInspectionReportOrganizationCount,
+      { unitSourceType: 'eps_department' }
+    > => organization.unitSourceType === 'eps_department',
+  );
+  const externalOrganizationCount = organizationCounts.find(
+    (
+      organization,
+    ): organization is Extract<
+      SafetyInspectionReportOrganizationCount,
+      { unitSourceType: 'external' }
+    > => organization.unitSourceType === 'external',
+  );
+  const externalProgress = getSafetyInspectionProgress(
+    externalOrganizationCount?.materialCount ?? 0,
+    externalOrganizationCount?.completedMaterialCount ?? 0,
+  );
+  const externalCompletedLabel = intl.formatMessage(
+    { id: 'reports.safetyInspection.cards.inspectedPercent' },
+    { percent: intl.formatNumber(externalProgress.completedPercent) },
+  );
   const modelCatalogById = useMemo(
     () => new Map((modelsQuery.data ?? []).map((model) => [model.id, model])),
     [modelsQuery.data],
@@ -303,9 +353,107 @@ export function SafetyInspectionReportPage() {
     }
   };
 
+  const organizationCountsCard = (
+    <Card className="min-w-0">
+      <CardHeader className="pb-2">
+        <CardHeading>
+          <CardTitle>
+            {intl.formatMessage({
+              id: 'reports.safetyInspection.cards.organizationCountsTitle',
+            })}
+          </CardTitle>
+          <CardDescription>
+            {intl.formatMessage({
+              id: 'reports.safetyInspection.cards.organizationCountsDescription',
+            })}
+          </CardDescription>
+        </CardHeading>
+      </CardHeader>
+      <CardContent className="min-w-0 space-y-3">
+        <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {epsOrganizationCounts.map((organization) => {
+            const secondaryName =
+              organization.unitShortName || organization.unitCode;
+            const { completedPercent, progressVariant } =
+              getSafetyInspectionProgress(
+                organization.materialCount,
+                organization.completedMaterialCount,
+              );
+            const completedLabel = intl.formatMessage(
+              { id: 'reports.safetyInspection.cards.inspectedPercent' },
+              { percent: intl.formatNumber(completedPercent) },
+            );
+
+            return (
+              <div
+                key={organization.unitId}
+                className="flex min-h-40 min-w-0 flex-col justify-between gap-4 rounded-md border border-border p-4"
+              >
+                <div className="min-w-0">
+                  <p
+                    title={organization.unitName}
+                    className="line-clamp-2 text-sm font-medium text-foreground"
+                  >
+                    {organization.unitName}
+                  </p>
+                  {secondaryName ? (
+                    <p className="truncate text-xs text-muted-foreground">
+                      {secondaryName}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-end justify-between gap-3">
+                    <span className="text-2xl font-semibold tabular-nums text-foreground">
+                      {intl.formatNumber(organization.materialCount)}
+                    </span>
+                    <span className="text-right text-sm text-muted-foreground">
+                      {completedLabel}
+                    </span>
+                  </div>
+                  <Progress
+                    value={completedPercent}
+                    variant={progressVariant}
+                    aria-label={completedLabel}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {externalOrganizationCount ? (
+          <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="flex min-h-40 min-w-0 flex-col justify-between gap-4 rounded-md border border-border p-4">
+              <p className="text-sm font-medium text-foreground">
+                {intl.formatMessage({
+                  id: 'reports.safetyInspection.cards.externalOrganizations',
+                })}
+              </p>
+              <div className="space-y-3">
+                <div className="flex items-end justify-between gap-3">
+                  <span className="text-2xl font-semibold tabular-nums text-foreground">
+                    {intl.formatNumber(externalOrganizationCount.materialCount)}
+                  </span>
+                  <span className="text-right text-sm text-muted-foreground">
+                    {externalCompletedLabel}
+                  </span>
+                </div>
+                <Progress
+                  value={externalProgress.completedPercent}
+                  variant={externalProgress.progressVariant}
+                  aria-label={externalCompletedLabel}
+                />
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
-      <div className="shrink-0 px-4 pt-4 lg:px-5 lg:pt-5">
+      <div className="shrink-0 px-4 pt-4 pb-4 lg:px-5 lg:pt-5 lg:pb-5">
         <PageHeader
           title={intl.formatMessage({ id: 'reports.safetyInspection.title' })}
           icon={PROJECT_FEATURE_ICONS.reports}
@@ -346,7 +494,7 @@ export function SafetyInspectionReportPage() {
         className="min-h-0 min-w-0 flex-1"
         viewportClassName="h-full w-full min-w-0 max-w-full overflow-x-hidden"
       >
-        <div className="w-full min-w-0 max-w-full space-y-4 px-4 pb-4 pt-4 lg:px-5 lg:pb-5 lg:pt-5">
+        <div className="w-full min-w-0 max-w-full space-y-4 px-4 pb-4 lg:px-5 lg:pb-5">
           <Card className="w-full min-w-0 max-w-full">
             <CardContent className="min-w-0 space-y-4">
               {!isAuthorized ? (
@@ -700,18 +848,26 @@ export function SafetyInspectionReportPage() {
                 <Skeleton className="h-72 w-full" />
               </div>
             ) : models.length === 0 ? (
-              <EmptyState
-                icon={PROJECT_FEATURE_ICONS.reports}
-                title={intl.formatMessage({
-                  id: 'reports.safetyInspection.results.emptyTitle',
-                })}
-                description={intl.formatMessage({
-                  id: 'reports.safetyInspection.results.emptyDescription',
-                })}
-                className="min-h-[22rem]"
-              />
+              <section className="min-w-0 space-y-4">
+                {organizationCountsCard}
+                {organizationCounts.some(
+                  (item) => item.materialCount > 0,
+                ) ? null : (
+                  <EmptyState
+                    icon={PROJECT_FEATURE_ICONS.reports}
+                    title={intl.formatMessage({
+                      id: 'reports.safetyInspection.results.emptyTitle',
+                    })}
+                    description={intl.formatMessage({
+                      id: 'reports.safetyInspection.results.emptyDescription',
+                    })}
+                    className="min-h-[22rem]"
+                  />
+                )}
+              </section>
             ) : (
-              <section className="min-w-0">
+              <section className="min-w-0 space-y-4">
+                {organizationCountsCard}
                 <div className="grid min-w-0 grid-cols-1 gap-4">
                   {reportGroups.map((group) => (
                     <Card key={group.id} className="min-w-0">

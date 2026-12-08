@@ -44,10 +44,31 @@ export interface SafetyInspectionReportUnit {
   unitSourceType: 'eps_department';
 }
 
+export type SafetyInspectionReportOrganizationCount =
+  | {
+      unitId: string;
+      unitCode: string;
+      unitName: string;
+      unitShortName: string | null;
+      unitSourceType: 'eps_department';
+      materialCount: number;
+      completedMaterialCount: number;
+    }
+  | {
+      unitId: null;
+      unitCode: null;
+      unitName: null;
+      unitShortName: null;
+      unitSourceType: 'external';
+      materialCount: number;
+      completedMaterialCount: number;
+    };
+
 export interface SafetyInspectionReportResult {
   items: SafetyInspectionReportItem[];
   models: SafetyInspectionReportModel[];
   units: SafetyInspectionReportUnit[];
+  organizationCounts: SafetyInspectionReportOrganizationCount[];
   totalMaterials: number;
   completedMaterials: number;
   dueMaterials: number;

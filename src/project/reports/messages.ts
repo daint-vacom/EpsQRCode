@@ -20,7 +20,8 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.safetyInspection.filters.chooseModel': 'Chọn',
   'reports.safetyInspection.filters.clearModel': 'Bỏ lọc mẫu thiết bị',
   'reports.safetyInspection.filters.allModels': 'Tất cả mẫu trong nhóm',
-  'reports.safetyInspection.filters.selectGroupFirst': 'Chọn nhóm thiết bị trước',
+  'reports.safetyInspection.filters.selectGroupFirst':
+    'Chọn nhóm thiết bị trước',
   'reports.safetyInspection.filters.startDate': 'Từ ngày',
   'reports.safetyInspection.filters.endDate': 'Đến ngày',
   'reports.safetyInspection.filters.year': 'Năm',
@@ -36,6 +37,11 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.safetyInspection.table.empty':
     'Không có thiết bị đến hạn hoặc được kiểm định trong khoảng thời gian này.',
   'reports.safetyInspection.cards.groupCode': 'Mã nhóm',
+  'reports.safetyInspection.cards.organizationCountsTitle':
+    'Thiết bị trong kỳ theo đơn vị',
+  'reports.safetyInspection.cards.organizationCountsDescription':
+    'Thiết bị đến hạn hoặc đã kiểm định trong kỳ.',
+  'reports.safetyInspection.cards.externalOrganizations': 'Các đơn vị ngoài',
   'reports.safetyInspection.chart.countLabel':
     'Thiết bị đến hạn hoặc đã kiểm định trong kỳ',
   'reports.safetyInspection.cards.totalMaterialsInPeriod':
@@ -50,7 +56,8 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.safetyInspection.results.emptyTitle': 'Chưa có số liệu kiểm định',
   'reports.safetyInspection.results.emptyDescription':
     'Không có thiết bị đến hạn hoặc có phiếu kiểm định hoàn thành trong khoảng thời gian đã chọn.',
-  'reports.safetyInspection.results.selectGroupTitle': 'Chưa chọn nhóm thiết bị',
+  'reports.safetyInspection.results.selectGroupTitle':
+    'Chưa chọn nhóm thiết bị',
   'reports.safetyInspection.results.selectGroupDescription':
     'Chọn nhóm thiết bị để xem thống kê kiểm định.',
   'reports.safetyInspection.errors.loadTitle':
@@ -100,6 +107,12 @@ export const reportMessagesEn: Record<string, string> = {
   'reports.safetyInspection.table.empty':
     'No materials were due or inspected during this date range.',
   'reports.safetyInspection.cards.groupCode': 'Group code',
+  'reports.safetyInspection.cards.organizationCountsTitle':
+    'Materials in period by organization',
+  'reports.safetyInspection.cards.organizationCountsDescription':
+    'Materials due for or completing inspection during the period.',
+  'reports.safetyInspection.cards.externalOrganizations':
+    'External organizations',
   'reports.safetyInspection.chart.countLabel':
     'Materials due or inspected during the period',
   'reports.safetyInspection.cards.totalMaterialsInPeriod':
