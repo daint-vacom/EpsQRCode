@@ -253,6 +253,6 @@ describe('DataGridTable action column spacing', () => {
     expect(cell).toHaveClass('px-2.5');
     expect(cell).not.toHaveClass('px-6');
     expect(cell).toHaveStyle({ width: '48px' });
-    expect(button).toHaveClass('w-7', 'h-7', 'p-0');
+    expect(button).toHaveClass('size-[28px]', 'p-0');
   });
 });

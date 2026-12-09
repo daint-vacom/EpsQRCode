@@ -66,7 +66,7 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-between gap-3',
+        'flex min-w-0 flex-wrap items-center justify-between gap-3',
         className,
       )}
     >
@@ -81,13 +81,15 @@ export function PageHeader({
         {Icon ? (
           <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
         ) : null}
-        <h1 className="shrink-0 text-page-title font-semibold text-foreground">
+        <h1 className="min-w-0 break-words text-page-title font-semibold text-foreground">
           {title}
         </h1>
         {titleAside ? <div className="min-w-0 flex-1">{titleAside}</div> : null}
       </div>
       {actions ? (
-        <div className="flex shrink-0 items-center gap-2">{actions}</div>
+        <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
+          {actions}
+        </div>
       ) : null}
     </div>
   );

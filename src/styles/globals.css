@@ -10,8 +10,7 @@
 
 /** Colors - https://tailwindcss.com/docs/colors **/
 :root {
-  --app-root-font-size: 16px;
-  font-size: var(--app-root-font-size);
+  font-size: 90%;
 
   --admin-primary: var(--admin-blue-primary);
   --admin-primary-dark: var(--admin-blue-dark);
@@ -72,8 +71,16 @@
   --admin-font-display: 'Roboto Condensed', sans-serif;
   --admin-icon-rail-width: 56px;
   --admin-sidebar-width: 224px;
-  --admin-topbar-height: 64px;
-  --admin-page-section-gap: 0.75rem;
+  --admin-topbar-height: 48px;
+  --admin-topbar-mobile-height: 56px;
+  --admin-page-padding-x: 16px;
+  --admin-page-padding-y: 12px;
+  --admin-page-header-padding-y: 8px;
+  --admin-page-section-gap: 12px;
+  --admin-card-padding: 14px;
+  --admin-card-header-padding-y: 8px;
+  --admin-card-header-min-height: 40px;
+  --admin-card-content-gap: 8px;
   --admin-content-wide-max: 96rem;
 
   --background: var(--admin-surface);
@@ -103,6 +110,36 @@
   --input: var(--admin-neutral-200);
   --ring: var(--admin-primary);
   --radius: 0.5rem;
+}
+
+html:has([data-admin-density-scope]) {
+  --admin-control-height-sm: 1.8056rem;
+  --admin-control-height-md: 2.2222rem;
+  --admin-control-height-lg: 2.5rem;
+  --admin-grid-header-height: 2.0833rem;
+  --admin-grid-cell-padding-y: 0.2778rem;
+  --admin-grid-toolbar-gap: 0.5556rem;
+  --admin-grid-identity-size: 2.2222rem;
+}
+
+html[data-app-density='medium']:has([data-admin-density-scope]) {
+  --admin-control-height-sm: 1.9444rem;
+  --admin-control-height-md: 2.3611rem;
+  --admin-control-height-lg: 2.7778rem;
+  --admin-grid-header-height: 2.3611rem;
+  --admin-grid-cell-padding-y: 0.4167rem;
+  --admin-grid-toolbar-gap: 0.6944rem;
+  --admin-grid-identity-size: 2.5rem;
+}
+
+html[data-app-density='large']:has([data-admin-density-scope]) {
+  --admin-control-height-sm: 2.2222rem;
+  --admin-control-height-md: 2.6389rem;
+  --admin-control-height-lg: 3.0556rem;
+  --admin-grid-header-height: 2.6389rem;
+  --admin-grid-cell-padding-y: 0.5556rem;
+  --admin-grid-toolbar-gap: 0.8333rem;
+  --admin-grid-identity-size: 3.0556rem;
 }
 
 .dark {
@@ -220,14 +257,22 @@
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
-  --radius-admin-card: 12px;
+  --radius-admin-card: 8px;
   --radius-admin-control: 8px;
   --radius-admin-field: 6px;
 
   --spacing-admin-rail: var(--admin-icon-rail-width);
   --spacing-admin-sidebar: var(--admin-sidebar-width);
   --spacing-admin-topbar: var(--admin-topbar-height);
+  --spacing-admin-topbar-mobile: var(--admin-topbar-mobile-height);
+  --spacing-admin-page-x: var(--admin-page-padding-x);
+  --spacing-admin-page-y: var(--admin-page-padding-y);
+  --spacing-admin-page-header-y: var(--admin-page-header-padding-y);
   --spacing-admin-page-section: var(--admin-page-section-gap);
+  --spacing-admin-card: var(--admin-card-padding);
+  --spacing-admin-card-header-y: var(--admin-card-header-padding-y);
+  --spacing-admin-card-header: var(--admin-card-header-min-height);
+  --spacing-admin-card-content-gap: var(--admin-card-content-gap);
 
   /** Animations **/
   --animate-marquee: marquee var(--duration) infinite linear;
@@ -314,6 +359,15 @@
   }
 }
 
+:where([data-slot='card-content']) {
+  --admin-card-content-padding-top: var(--admin-card-padding);
+}
+
+[data-slot='card-header']:not([data-section-borders='default']):not(.border-b)
+  + [data-slot='card-content'] {
+  --admin-card-content-padding-top: 0px;
+}
+
 /** Custom Scrollbar **/
 @layer base {
   ::-webkit-scrollbar {
@@ -356,9 +410,9 @@ html {
   max-width: var(--admin-content-wide-max);
 }
 
-@media (width >= --theme(--breakpoint-lg)) {
+@media (width < 640px) {
   :root {
-    --admin-page-section-gap: 1rem;
+    --admin-page-padding-x: 12px;
   }
 }
 

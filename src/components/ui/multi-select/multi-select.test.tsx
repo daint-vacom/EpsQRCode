@@ -100,7 +100,10 @@ describe('MultiSelect', () => {
     expect(within(trigger).getByText('Quản lý')).toBeInTheDocument();
     expect(within(trigger).getByText('Chủ sở hữu')).toBeInTheDocument();
     expect(within(trigger).queryByText('+2')).not.toBeInTheDocument();
-    expect(trigger).toHaveClass('h-auto', 'min-h-8.5');
+    expect(trigger).toHaveClass(
+      'h-auto',
+      'min-h-[var(--admin-control-height-md,2.125rem)]',
+    );
   });
 
   it('shows the selected option when only one option is selected', () => {

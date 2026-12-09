@@ -49,25 +49,27 @@ export function DataGridHeader({
     <CardHeader
       className={cn(
         'pe-3 flex-col items-stretch',
-        secondaryRow ? 'gap-2' : 'gap-4',
+        'gap-[var(--admin-grid-toolbar-gap,0.5rem)]',
         className,
       )}
     >
-      <div className="flex flex-col items-stretch gap-4 xl:flex-row xl:items-center xl:justify-between">
+      <div className="flex flex-col items-stretch gap-[var(--admin-grid-toolbar-gap,0.5rem)] xl:flex-row xl:items-center xl:justify-between">
         <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-3">
           <span className="shrink-0 whitespace-nowrap text-sm font-medium text-foreground">
             {recordCount.toLocaleString('vi-VN')} {recordCountLabel}
           </span>
           {titleContent}
         </div>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 xl:gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-[var(--admin-grid-toolbar-gap,0.5rem)]">
           {stats ? (
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-[var(--admin-grid-toolbar-gap,0.5rem)]">
               {stats}
             </div>
           ) : null}
           {toolbar ? (
-            <CardToolbar className="flex-wrap">{toolbar}</CardToolbar>
+            <CardToolbar className="flex-wrap gap-[var(--admin-grid-toolbar-gap,0.5rem)]">
+              {toolbar}
+            </CardToolbar>
           ) : null}
         </div>
       </div>

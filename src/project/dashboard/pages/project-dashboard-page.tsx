@@ -24,12 +24,12 @@ import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
+import { AdminMetricStrip } from '@/components/ui/admin-metric-strip';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
-import { PageLoading } from '@/components/ui/loading';
 import { PageHeader } from '@/components/ui/page-header';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const INSPECTION_COLORS = {
   passed: 'var(--color-success-accent,var(--color-green-600))',
@@ -62,39 +62,6 @@ function formatMonthLabel(month: string) {
   return `${numericMonth}/${year}`;
 }
 
-function MetricCard({
-  title,
-  value,
-  icon: Icon,
-  iconClassName,
-}: {
-  title: string;
-  value: number;
-  icon: typeof Boxes;
-  iconClassName: string;
-}) {
-  const intl = useIntl();
-
-  return (
-    <Card>
-      <CardContent className="flex min-w-0 items-center gap-3 p-4 lg:gap-4 lg:p-5">
-        <span
-          aria-hidden="true"
-          className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${iconClassName}`}
-        >
-          <Icon className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-sm text-muted-foreground">{title}</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground lg:text-3xl">
-            {intl.formatNumber(value)}
-          </p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 function ChartCard({
   title,
   icon: Icon,
@@ -119,6 +86,30 @@ function ChartCard({
       </CardHeader>
       <CardContent className="min-w-0 pt-0">{children}</CardContent>
     </Card>
+  );
+}
+
+function DashboardLoading({ label }: { label: string }) {
+  const metricItems = ['total', 'available', 'loaned', 'needsInspection'].map(
+    (key) => ({
+      key,
+      label: <Skeleton className="h-4 w-24" />,
+      value: <Skeleton className="h-6 w-14" />,
+    }),
+  );
+
+  return (
+    <div className="space-y-admin-page-section" aria-label={label}>
+      <AdminMetricStrip label={label} items={metricItems} />
+      <div className="grid gap-admin-page-section lg:grid-cols-2">
+        <Skeleton className="h-64 min-w-0" />
+        <Skeleton className="h-64 min-w-0" />
+      </div>
+      <div className="grid items-start gap-admin-page-section lg:grid-cols-2">
+        <Skeleton className="h-72 min-w-0" />
+        <Skeleton className="h-72 min-w-0" />
+      </div>
+    </div>
   );
 }
 
@@ -186,17 +177,17 @@ export function ProjectDashboardPage() {
     0,
   );
   const epsMaterials = summary?.materialsByEpsUnit ?? [];
-  const epsChartHeight = Math.max(288, epsMaterials.length * 38 + 28);
+  const epsChartHeight = Math.max(180, epsMaterials.length * 30 + 8);
 
   return (
-    <div className="flex min-h-full flex-col gap-admin-page-section p-4 lg:p-5">
+    <div className="flex min-h-full flex-col gap-admin-page-section px-admin-page-x py-admin-page-y">
       <PageHeader
         title={intl.formatMessage({ id: 'project.dashboard.title' })}
         icon={PROJECT_FEATURE_ICONS.overview}
       />
 
       {isPermissionsPending || (canViewMaterials && query.isPending) ? (
-        <PageLoading
+        <DashboardLoading
           label={intl.formatMessage({ id: 'common.state.loading' })}
         />
       ) : !canViewMaterials ? (
@@ -218,50 +209,58 @@ export function ProjectDashboardPage() {
         />
       ) : summary ? (
         <div className="space-y-admin-page-section pb-1">
-          <section
-            aria-label={intl.formatMessage({ id: 'project.dashboard.title' })}
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-          >
-            <MetricCard
-              title={intl.formatMessage({
-                id: 'project.dashboard.metrics.total',
-              })}
-              value={summary.totalMaterials}
-              icon={Boxes}
-              iconClassName="bg-primary/10 text-primary"
-            />
-            <MetricCard
-              title={intl.formatMessage({
-                id: 'project.dashboard.metrics.available',
-              })}
-              value={summary.availableMaterials}
-              icon={ShieldCheck}
-              iconClassName="bg-admin-success-bg text-admin-success-text"
-            />
-            <MetricCard
-              title={intl.formatMessage({
-                id: 'project.dashboard.metrics.loaned',
-              })}
-              value={summary.loanedMaterials}
-              icon={ArrowLeftRight}
-              iconClassName="bg-primary/10 text-primary"
-            />
-            <MetricCard
-              title={intl.formatMessage({
-                id: 'project.dashboard.metrics.needsInspection',
-              })}
-              value={summary.materialsToInspect}
-              icon={TriangleAlert}
-              iconClassName="bg-[var(--color-warning-soft,var(--color-yellow-100))] text-[var(--color-warning-accent,var(--color-yellow-700))]"
-            />
-          </section>
+          <AdminMetricStrip
+            label={intl.formatMessage({ id: 'project.dashboard.title' })}
+            items={[
+              {
+                key: 'total',
+                label: intl.formatMessage({
+                  id: 'project.dashboard.metrics.total',
+                }),
+                value: intl.formatNumber(summary.totalMaterials),
+                icon: <Boxes className="size-4 text-primary" />,
+              },
+              {
+                key: 'available',
+                label: intl.formatMessage({
+                  id: 'project.dashboard.metrics.available',
+                }),
+                value: intl.formatNumber(summary.availableMaterials),
+                icon: (
+                  <ShieldCheck className="size-4 text-admin-success-text" />
+                ),
+              },
+              {
+                key: 'loaned',
+                label: intl.formatMessage({
+                  id: 'project.dashboard.metrics.loaned',
+                }),
+                value: intl.formatNumber(summary.loanedMaterials),
+                icon: <ArrowLeftRight className="size-4 text-primary" />,
+              },
+              {
+                key: 'needsInspection',
+                label: intl.formatMessage({
+                  id: 'project.dashboard.metrics.needsInspection',
+                }),
+                value: intl.formatNumber(summary.materialsToInspect),
+                icon: (
+                  <TriangleAlert className="size-4 text-[var(--color-warning-accent,var(--color-yellow-700))]" />
+                ),
+              },
+            ]}
+          />
 
           {canViewReceipts || canViewHandovers ? (
             <section
               aria-label={intl.formatMessage({
                 id: 'project.dashboard.charts.monthly.sectionLabel',
               })}
-              className="grid gap-admin-page-section xl:grid-cols-2"
+              className={
+                canViewReceipts && canViewHandovers
+                  ? 'grid gap-admin-page-section lg:grid-cols-2'
+                  : 'grid gap-admin-page-section'
+              }
             >
               {canViewReceipts ? (
                 <ChartCard
@@ -270,7 +269,10 @@ export function ProjectDashboardPage() {
                   })}
                   icon={BarChart3}
                 >
-                  <MaterialDashboardReceiptTrendChart data={receiptTrend} />
+                  <MaterialDashboardReceiptTrendChart
+                    data={receiptTrend}
+                    className="h-[176px]"
+                  />
                 </ChartCard>
               ) : null}
               {canViewHandovers ? (
@@ -280,13 +282,16 @@ export function ProjectDashboardPage() {
                   })}
                   icon={BarChart3}
                 >
-                  <MaterialDashboardHandoverTrendChart data={handoverTrend} />
+                  <MaterialDashboardHandoverTrendChart
+                    data={handoverTrend}
+                    className="h-[176px]"
+                  />
                 </ChartCard>
               ) : null}
             </section>
           ) : null}
 
-          <section className="grid items-stretch gap-admin-page-section xl:grid-cols-2">
+          <section className="grid items-start gap-admin-page-section lg:grid-cols-2">
             <ChartCard
               title={intl.formatMessage({
                 id: 'project.dashboard.charts.eps.title',
@@ -313,16 +318,23 @@ export function ProjectDashboardPage() {
                   title={intl.formatMessage({
                     id: 'project.dashboard.charts.eps.empty',
                   })}
-                  className="min-h-[18rem]"
+                  className="min-h-[180px]"
                 />
               ) : (
-                <ScrollArea className="max-h-[560px]">
+                <div
+                  role="region"
+                  aria-label={intl.formatMessage({
+                    id: 'project.dashboard.charts.eps.title',
+                  })}
+                  tabIndex={epsChartHeight > 240 ? 0 : undefined}
+                  className="max-h-[240px] overflow-y-auto rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                >
                   <MaterialDashboardEpsMaterialsChart
                     data={epsMaterials}
                     height={epsChartHeight}
                     className="w-full"
                   />
-                </ScrollArea>
+                </div>
               )}
             </ChartCard>
 
@@ -344,14 +356,14 @@ export function ProjectDashboardPage() {
                   title={intl.formatMessage({
                     id: 'project.dashboard.charts.inspection.empty',
                   })}
-                  className="min-h-[18rem]"
+                  className="min-h-[180px]"
                 />
               ) : (
                 <div className="flex min-w-0 flex-col items-center gap-3 sm:flex-row sm:items-center">
-                  <div className="relative h-56 w-56 shrink-0">
+                  <div className="relative h-[180px] w-[180px] shrink-0">
                     <MaterialDashboardInspectionStatusChart
                       data={inspectionPoints}
-                      className="h-56 w-full aspect-auto"
+                      className="h-[180px] w-full aspect-auto"
                     />
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
                       <span className="text-2xl font-semibold tabular-nums text-foreground">
@@ -397,7 +409,12 @@ export function ProjectDashboardPage() {
             </ChartCard>
           </section>
         </div>
-      ) : null}
+      ) : (
+        <EmptyState
+          icon={BarChart3}
+          title={intl.formatMessage({ id: 'common.state.empty' })}
+        />
+      )}
     </div>
   );
 }

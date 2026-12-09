@@ -232,7 +232,7 @@ export function SelectSearch<T = unknown>({
           <div
             data-slot="select-trigger"
             className={cn(
-              'inline-flex min-h-7 min-w-0 items-center gap-1 text-sm',
+              'inline-flex min-h-[var(--admin-control-height-sm,1.75rem)] min-w-0 items-center gap-1 text-sm',
               className,
             )}
           >

@@ -28,12 +28,12 @@ const useCardContext = () => {
 
 // Variants
 const cardVariants = cva(
-  'flex flex-col items-stretch text-card-foreground rounded-lg',
+  'flex flex-col items-stretch rounded-[var(--radius-admin-card)] text-card-foreground',
   {
     variants: {
       variant: {
-        default: 'bg-card border border-border shadow-xs black/5',
-        accent: 'bg-muted shadow-xs p-1',
+        default: 'border border-border bg-card',
+        accent: 'bg-muted p-1',
       },
     },
     defaultVariants: {
@@ -43,7 +43,7 @@ const cardVariants = cva(
 );
 
 const cardHeaderVariants = cva(
-  'flex items-center justify-between flex-wrap px-5 py-3 min-h-12 gap-2.5',
+  'flex min-h-[var(--admin-card-header-min-height)] flex-wrap items-center justify-between gap-[var(--admin-card-content-gap)] px-[var(--admin-card-padding)] py-[var(--admin-card-header-padding-y)]',
   {
     variants: {
       variant: {
@@ -62,23 +62,27 @@ const cardHeaderVariants = cva(
   },
 );
 
-const cardContentVariants = cva('grow p-5', {
-  variants: {
-    variant: {
-      default: '',
-      accent: 'bg-card rounded-t-lg [&:last-child]:rounded-b-lg',
+const cardContentVariants = cva(
+  'grow p-[var(--admin-card-padding)] pt-[var(--admin-card-content-padding-top,var(--admin-card-padding))]',
+  {
+    variants: {
+      variant: {
+        default: '',
+        accent:
+          'rounded-t-[var(--radius-admin-card)] bg-card [&:last-child]:rounded-b-[var(--radius-admin-card)]',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
     },
   },
-  defaultVariants: {
-    variant: 'default',
-  },
-});
+);
 
 const cardTableVariants = cva('grid grow', {
   variants: {
     variant: {
       default: '',
-      accent: 'bg-card rounded-lg',
+      accent: 'rounded-[var(--radius-admin-card)] bg-card',
     },
   },
   defaultVariants: {
@@ -86,22 +90,25 @@ const cardTableVariants = cva('grid grow', {
   },
 });
 
-const cardFooterVariants = cva('flex items-center px-5 py-3 min-h-12', {
-  variants: {
-    variant: {
-      default: '',
-      accent: 'bg-card rounded-b-lg mt-[2px]',
+const cardFooterVariants = cva(
+  'flex min-h-[var(--admin-card-header-min-height)] items-center px-[var(--admin-card-padding)] py-[var(--admin-card-header-padding-y)]',
+  {
+    variants: {
+      variant: {
+        default: '',
+        accent: 'mt-[2px] rounded-b-[var(--radius-admin-card)] bg-card',
+      },
+      sectionBorders: {
+        none: '',
+        default: 'border-t border-border',
+      },
     },
-    sectionBorders: {
-      none: '',
-      default: 'border-t border-border',
+    defaultVariants: {
+      variant: 'default',
+      sectionBorders: 'none',
     },
   },
-  defaultVariants: {
-    variant: 'default',
-    sectionBorders: 'none',
-  },
-});
+);
 
 // Card Component
 function Card({
@@ -138,6 +145,7 @@ function CardHeader({
   return (
     <div
       data-slot="card-header"
+      data-section-borders={sectionBorders}
       className={cn(cardHeaderVariants({ variant, sectionBorders }), className)}
       {...props}
     />

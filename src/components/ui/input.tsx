@@ -20,15 +20,15 @@ const inputVariants = cva(
         background: 'bg-background',
       },
       variant: {
-        lg: 'h-10 px-4 text-sm rounded-md file:pe-4 file:me-4',
-        md: 'h-8.5 px-3 text-[0.8125rem] leading-(--text-sm--line-height) rounded-md file:pe-3 file:me-3',
-        sm: 'h-7 px-2.5 text-xs rounded-md file:pe-2.5 file:me-2.5',
+        lg: 'h-[var(--admin-control-height-lg,2.5rem)] px-4 text-sm rounded-md file:pe-4 file:me-4',
+        md: 'h-[var(--admin-control-height-md,2.125rem)] px-3 text-[0.8125rem] leading-(--text-sm--line-height) rounded-md file:pe-3 file:me-3',
+        sm: 'h-[var(--admin-control-height-sm,1.75rem)] px-2.5 text-xs rounded-md file:pe-2.5 file:me-2.5',
         header:
-          'h-8.5 rounded-md border-current/25 bg-transparent px-3 text-[0.8125rem] text-inherit shadow-none focus-visible:!bg-transparent focus-visible:border-current/50 focus-visible:ring-current/20 file:pe-3 file:me-3',
+          'h-[var(--admin-control-height-md,2.125rem)] rounded-md border-current/25 bg-transparent px-3 text-[0.8125rem] text-inherit shadow-none focus-visible:!bg-transparent focus-visible:border-current/50 focus-visible:ring-current/20 file:pe-3 file:me-3',
         ghost:
-          'h-8.5 rounded-md border-transparent bg-transparent px-2.5 text-[0.8125rem] leading-(--text-sm--line-height) shadow-none hover:bg-accent/60 focus-visible:bg-background file:pe-2.5 file:me-2.5',
+          'h-[var(--admin-control-height-md,2.125rem)] rounded-md border-transparent bg-transparent px-2.5 text-[0.8125rem] leading-(--text-sm--line-height) shadow-none hover:bg-accent/60 focus-visible:bg-background file:pe-2.5 file:me-2.5',
         'ghost-underline':
-          'h-8.5 rounded-none border-0 border-b border-input bg-transparent px-0 text-[0.8125rem] leading-(--text-sm--line-height) shadow-none hover:bg-transparent focus-visible:border-b-2 focus-visible:border-b-primary focus-visible:bg-transparent focus-visible:ring-0 aria-invalid:border-b-destructive aria-invalid:ring-0 file:pe-2.5 file:me-2.5',
+          'h-[var(--admin-control-height-md,2.125rem)] rounded-none border-0 border-b border-input bg-transparent px-0 text-[0.8125rem] leading-(--text-sm--line-height) shadow-none hover:bg-transparent focus-visible:border-b-2 focus-visible:border-b-primary focus-visible:bg-transparent focus-visible:ring-0 aria-invalid:border-b-destructive aria-invalid:ring-0 file:pe-2.5 file:me-2.5',
       },
     },
     defaultVariants: {
@@ -43,9 +43,9 @@ const inputAddonVariants = cva(
   {
     variants: {
       variant: {
-        sm: 'rounded-md h-7 min-w-7 text-xs px-2.5 [&_svg:not([class*=size-])]:size-3.5',
-        md: 'rounded-md h-8.5 min-w-8.5 px-3 text-[0.8125rem] leading-(--text-sm--line-height) [&_svg:not([class*=size-])]:size-4.5',
-        lg: 'rounded-md h-10 min-w-10 px-4 text-sm [&_svg:not([class*=size-])]:size-4.5',
+        sm: 'rounded-md h-[var(--admin-control-height-sm,1.75rem)] min-w-[var(--admin-control-height-sm,1.75rem)] text-xs px-2.5 [&_svg:not([class*=size-])]:size-3.5',
+        md: 'rounded-md h-[var(--admin-control-height-md,2.125rem)] min-w-[var(--admin-control-height-md,2.125rem)] px-3 text-[0.8125rem] leading-(--text-sm--line-height) [&_svg:not([class*=size-])]:size-4.5',
+        lg: 'rounded-md h-[var(--admin-control-height-lg,2.5rem)] min-w-[var(--admin-control-height-lg,2.5rem)] px-4 text-sm [&_svg:not([class*=size-])]:size-4.5',
       },
       mode: {
         default: '',

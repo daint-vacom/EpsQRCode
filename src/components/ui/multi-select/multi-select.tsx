@@ -36,7 +36,8 @@ export type MultiSelectGroupOption<T = unknown> = Omit<
 };
 
 export type MultiSelectTreeOption<T = unknown> =
-  MultiSelectOption<T> | MultiSelectGroupOption<T>;
+  | MultiSelectOption<T>
+  | MultiSelectGroupOption<T>;
 
 export type MultiSelectSize = 'sm' | 'md' | 'lg';
 
@@ -78,9 +79,9 @@ const multiSelectTriggerVariants = cva(
   {
     variants: {
       size: {
-        sm: 'h-7 min-h-7 px-2.5 text-xs',
-        md: 'h-8.5 min-h-8.5 px-3 text-[0.8125rem]',
-        lg: 'h-10 min-h-10 px-4 text-sm',
+        sm: 'h-[var(--admin-control-height-sm,1.75rem)] min-h-[var(--admin-control-height-sm,1.75rem)] px-2.5 text-xs',
+        md: 'h-[var(--admin-control-height-md,2.125rem)] min-h-[var(--admin-control-height-md,2.125rem)] px-3 text-[0.8125rem]',
+        lg: 'h-[var(--admin-control-height-lg,2.5rem)] min-h-[var(--admin-control-height-lg,2.5rem)] px-4 text-sm',
       },
     },
     defaultVariants: {
@@ -346,7 +347,8 @@ export function MultiSelect<T = unknown>({
             className={cn(
               multiSelectTriggerVariants({ size: resolvedSize }),
               'bg-background py-1.5',
-              isStacked && 'h-auto min-h-8.5 items-start',
+              isStacked &&
+                'h-auto min-h-[var(--admin-control-height-md,2.125rem)] items-start',
               disabled && 'cursor-not-allowed opacity-50',
               className,
             )}
@@ -371,7 +373,8 @@ export function MultiSelect<T = unknown>({
             className={cn(
               multiSelectTriggerVariants({ size: resolvedSize }),
               'bg-background',
-              isStacked && 'h-auto min-h-8.5 items-start py-1.5',
+              isStacked &&
+                'h-auto min-h-[var(--admin-control-height-md,2.125rem)] items-start py-1.5',
               className,
             )}
           >

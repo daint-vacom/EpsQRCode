@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -51,11 +52,16 @@ export function DataGridActionButton({
   action,
   tooltip,
   children,
+  className,
   ...buttonProps
 }: DataGridActionButtonProps) {
+  const hasFixedColumnSize =
+    buttonProps.mode === 'icon' && buttonProps.size === 'sm';
+
   const button = (
     <Button
       {...buttonProps}
+      className={cn(hasFixedColumnSize && 'size-[28px] shrink-0', className)}
       variant={getDataGridActionVariant(action)}
       appearance="ghost"
     >

@@ -18,11 +18,14 @@ export function DetailEntryLayout() {
 
   return (
     <DetailEntryHeaderContext.Provider value={setHeader}>
-      <div className="fixed inset-0 flex h-dvh min-h-0 w-full min-w-0 flex-col overflow-hidden bg-muted text-foreground">
-        <header className="z-10 flex h-14 shrink-0 items-center border-b border-border bg-card px-3 lg:px-4">
+      <div
+        className="fixed inset-0 flex h-dvh min-h-0 w-full min-w-0 flex-col overflow-hidden bg-muted text-foreground"
+        data-admin-density-scope
+      >
+        <header className="z-10 flex min-h-(--admin-topbar-mobile-height) shrink-0 items-center border-b border-border bg-card py-admin-page-header-y lg:min-h-(--admin-topbar-height)">
           <PageHeader
             {...header}
-            className="admin-content-wide w-full px-4 lg:px-5"
+            className="admin-content-wide w-full px-admin-page-x"
           />
         </header>
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto" role="main">

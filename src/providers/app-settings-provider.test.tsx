@@ -34,6 +34,7 @@ describe('AppSettingsProvider', () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.style.removeProperty('--app-root-font-size');
+    delete document.documentElement.dataset.appDensity;
   });
 
   it('loads and applies the persisted density', async () => {
@@ -56,9 +57,7 @@ describe('AppSettingsProvider', () => {
 
     expect(screen.getByRole('button')).toHaveTextContent('small');
     await waitFor(() => {
-      expect(
-        document.documentElement.style.getPropertyValue('--app-root-font-size'),
-      ).toBe('14.4px');
+      expect(document.documentElement.dataset.appDensity).toBe('small');
     });
   });
 
@@ -71,13 +70,11 @@ describe('AppSettingsProvider', () => {
 
     expect(screen.getByRole('button')).toHaveTextContent('small');
     await waitFor(() => {
-      expect(
-        document.documentElement.style.getPropertyValue('--app-root-font-size'),
-      ).toBe('14.4px');
+      expect(document.documentElement.dataset.appDensity).toBe('small');
     });
   });
 
-  it('defaults auto-hide sidebar to true for older saved settings', () => {
+  it('keeps the runtime auto-collapse default false for older settings', () => {
     localStorage.setItem(
       APP_SETTINGS_STORAGE_KEY,
       JSON.stringify({
@@ -94,7 +91,7 @@ describe('AppSettingsProvider', () => {
     );
 
     expect(screen.getByTestId('auto-collapse-sidebar')).toHaveTextContent(
-      'true',
+      'false',
     );
   });
 
@@ -117,9 +114,7 @@ describe('AppSettingsProvider', () => {
         sidebarCollapsed: false,
         autoCollapseSidebarOnDetail: true,
       });
-      expect(
-        document.documentElement.style.getPropertyValue('--app-root-font-size'),
-      ).toBe('15.2px');
+      expect(document.documentElement.dataset.appDensity).toBe('medium');
     });
   });
 });

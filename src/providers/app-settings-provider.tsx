@@ -10,14 +10,10 @@ import { getStorageItem, setStorageItem } from '@/lib/storage';
 
 export const APP_SETTINGS_STORAGE_KEY = 'app-settings';
 
-export const APP_DENSITY_SCALES = {
-  small: 0.9,
-  medium: 0.95,
-  large: 1,
-} as const;
+export const APP_DENSITIES = ['small', 'medium', 'large'] as const;
 
 export type AppTheme = 'system' | 'light' | 'dark';
-export type AppDensity = keyof typeof APP_DENSITY_SCALES;
+export type AppDensity = (typeof APP_DENSITIES)[number];
 export type AppSidebarTheme = 'theme' | 'light' | 'dark';
 
 export type AppAppearanceSettings = {
@@ -85,10 +81,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const [appearance, setAppearance] = useState(readAppearanceSettings);
 
   useEffect(() => {
-    const root = document.documentElement;
-    const rootFontSize = 16 * APP_DENSITY_SCALES[appearance.density];
-
-    root.style.setProperty('--app-root-font-size', `${rootFontSize}px`);
+    document.documentElement.dataset.appDensity = appearance.density;
   }, [appearance.density]);
 
   const value = useMemo<AppSettingsContextValue>(

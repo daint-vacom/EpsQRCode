@@ -22,8 +22,8 @@ export function MainLayout({ shell }: MainLayoutProps = {}) {
           {
             '--sidebar-width': '224px',
             '--sidebar-collapsed-width': '64px',
-            '--header-height': '56px',
-            '--header-height-mobile': '56px',
+            '--header-height': 'var(--admin-topbar-height)',
+            '--header-height-mobile': 'var(--admin-topbar-mobile-height)',
           } as CSSProperties
         }
       >

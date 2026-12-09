@@ -32,11 +32,15 @@ function DataGridPagination(props: DataGridPaginationProps) {
     sizes: [5, 10, 25, 50, 100],
     sizesLabel: '',
     sizesDescription: 'dòng',
-    sizesSkeleton: <Skeleton className="h-8 w-44" />,
+    sizesSkeleton: (
+      <Skeleton className="h-[var(--admin-control-height-sm,2rem)] w-44" />
+    ),
     moreLimit: 5,
     more: false,
     info: '{count} kết quả',
-    infoSkeleton: <Skeleton className="h-8 w-60" />,
+    infoSkeleton: (
+      <Skeleton className="h-[var(--admin-control-height-sm,2rem)] w-60" />
+    ),
   };
 
   const mergedProps: DataGridPaginationProps = { ...defaultProps, ...props };
@@ -138,11 +142,11 @@ function DataGridPagination(props: DataGridPaginationProps) {
     <div
       data-slot="data-grid-pagination"
       className={cn(
-        'flex flex-wrap flex-col sm:flex-row justify-between items-center gap-2.5 py-2.5 sm:py-0 grow',
+        'flex flex-wrap flex-col sm:flex-row justify-between items-center gap-[var(--admin-grid-toolbar-gap,0.5rem)] py-2.5 sm:py-0 grow',
         mergedProps?.className,
       )}
     >
-      <div className="flex flex-wrap items-center space-x-2.5 pb-2.5 sm:pb-0 order-2 sm:order-1">
+      <div className="flex flex-wrap items-center gap-[var(--admin-grid-toolbar-gap,0.5rem)] pb-2.5 sm:pb-0 order-2 sm:order-1">
         {isLoading ? (
           mergedProps?.sizesSkeleton
         ) : (
@@ -179,7 +183,7 @@ function DataGridPagination(props: DataGridPaginationProps) {
           </>
         )}
       </div>
-      <div className="flex flex-col sm:flex-row justify-center sm:justify-end items-center gap-2.5 pt-2.5 sm:pt-0 order-1 sm:order-2">
+      <div className="flex flex-col sm:flex-row justify-center sm:justify-end items-center gap-[var(--admin-grid-toolbar-gap,0.5rem)] pt-2.5 sm:pt-0 order-1 sm:order-2">
         {isLoading ? (
           mergedProps?.infoSkeleton
         ) : (
@@ -188,7 +192,7 @@ function DataGridPagination(props: DataGridPaginationProps) {
               {paginationInfo}
             </div>
             {pageCount > 1 && (
-              <div className="flex items-center space-x-1 order-1 sm:order-2">
+              <div className="flex flex-wrap items-center space-x-1 order-1 sm:order-2">
                 <Button
                   type="button"
                   size="sm"

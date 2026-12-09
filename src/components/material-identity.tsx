@@ -15,11 +15,14 @@ export function MaterialIdentity({
         <img
           src={imageUrl}
           alt=""
-          className="size-16 shrink-0 rounded-admin-control border border-border object-cover"
+          className="size-16 shrink-0 rounded-admin-control border border-border object-cover [[data-slot=data-grid-table][data-dense=true]_&]:size-[var(--admin-grid-identity-size,4rem)]"
         />
       ) : (
-        <span className="flex size-16 shrink-0 items-center justify-center rounded-admin-control border border-border bg-admin-surface-alt text-muted-foreground">
-          <Package className="size-7" aria-hidden="true" />
+        <span className="flex size-16 shrink-0 items-center justify-center rounded-admin-control border border-border bg-admin-surface-alt text-muted-foreground [[data-slot=data-grid-table][data-dense=true]_&]:size-[var(--admin-grid-identity-size,4rem)]">
+          <Package
+            className="size-7 [[data-slot=data-grid-table][data-dense=true]_&]:size-[calc(var(--admin-grid-identity-size,4rem)*0.4375)]"
+            aria-hidden="true"
+          />
         </span>
       )}
       <span className="flex min-w-0 flex-col">

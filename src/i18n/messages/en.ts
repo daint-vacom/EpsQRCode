@@ -11,6 +11,10 @@ import { warehouseMessagesEn } from '@/project/warehouses/messages';
 
 /** English translations for the material operations modules. */
 export const en: Record<string, string> = {
+  'settings.appearance.fields.density': 'Display density',
+  'settings.appearance.density.small': 'Compact',
+  'settings.appearance.density.medium': 'Medium',
+  'settings.appearance.density.large': 'Spacious',
   'common.actions.retry': 'Retry',
   'common.spreadsheets.errors.fileType':
     'Choose an Excel file in .xlsx format.',

@@ -696,9 +696,9 @@ export const vi: Record<string, string> = {
   'settings.appearance.theme.light': 'Sáng',
   'settings.appearance.theme.dark': 'Tối',
   'settings.appearance.sidebarTheme.followTheme': 'Theo chủ đề tổng',
-  'settings.appearance.density.small': 'Nhỏ (90%)',
-  'settings.appearance.density.medium': 'Vừa (95%)',
-  'settings.appearance.density.large': 'Lớn (100%)',
+  'settings.appearance.density.small': 'Nhỏ',
+  'settings.appearance.density.medium': 'Vừa',
+  'settings.appearance.density.large': 'Lớn',
   'settings.appearance.autoCollapse.title':
     'Tự động thu gọn sidebar ở trang chi tiết',
   'settings.appearance.autoCollapse.description':

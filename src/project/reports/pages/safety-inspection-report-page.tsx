@@ -35,6 +35,7 @@ import { getApiErrorMessage } from '@/lib/errors';
 import { SpreadsheetError } from '@/lib/spreadsheets/xlsx';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
+import { AdminMetricStrip } from '@/components/ui/admin-metric-strip';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -88,6 +89,7 @@ interface SafetyInspectionReportModelProgress {
   modelId: string;
   modelCode: string;
   modelName: string;
+  modelUnit: string | null;
   materialCount: number;
   completedMaterialCount: number;
   completedPercent: number;
@@ -120,11 +122,16 @@ function SafetyInspectionOrganizationDetails({
   formatPercent: (value: number) => string;
 }) {
   return (
-    <div className="min-w-0 overflow-x-auto rounded-md border border-border">
-      <table className="w-full min-w-[48rem] table-fixed text-sm">
+    <div
+      className="min-w-0 overflow-x-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      role="region"
+      tabIndex={0}
+      aria-label={labels.unit}
+    >
+      <table className="w-full min-w-[35rem] table-fixed text-sm">
         <colgroup>
-          <col style={{ width: '26%' }} />
-          <col style={{ width: '24%' }} />
+          <col style={{ width: '28%' }} />
+          <col style={{ width: '22%' }} />
           <col style={{ width: '20%' }} />
           <col style={{ width: '30%' }} />
         </colgroup>
@@ -462,6 +469,7 @@ export function SafetyInspectionReportPage() {
         modelId: model.modelId,
         modelCode: model.modelCode,
         modelName: model.modelName,
+        modelUnit: model.modelUnit,
         materialCount: counts.materialCount,
         completedMaterialCount: counts.completedMaterialCount,
         completedPercent,
@@ -548,6 +556,7 @@ export function SafetyInspectionReportPage() {
 
   const organizationCountsCard = (
     <Tabs
+      className="min-w-0 max-w-full"
       value={organizationView}
       onValueChange={(value) => {
         if (value === 'chart' || value === 'details') {
@@ -592,30 +601,62 @@ export function SafetyInspectionReportPage() {
         </CardHeader>
         <TabsContent value="chart" className="mt-0">
           <CardContent className="min-w-0">
-            <SafetyInspectionReportOrganizationChart
-              data={organizationChartData}
-              labels={{
-                total: intl.formatMessage({
-                  id: 'reports.safetyInspection.cards.totalMaterialsInPeriod',
-                }),
-                completed: intl.formatMessage({
-                  id: 'reports.safetyInspection.chart.completed',
-                }),
-                inProgress: intl.formatMessage({
-                  id: 'reports.safetyInspection.chart.inProgress',
-                }),
-                notInspected: intl.formatMessage({
-                  id: 'reports.safetyInspection.chart.notInspected',
-                }),
-              }}
-              formatCount={(value) => intl.formatNumber(value)}
-              formatPercent={(value) =>
-                intl.formatNumber(value, {
-                  style: 'percent',
-                  maximumFractionDigits: 0,
-                })
-              }
-            />
+            <div
+              className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+              aria-label={intl.formatMessage({
+                id: 'reports.safetyInspection.cards.viewSelector',
+              })}
+            >
+              {[
+                ['completed', 'var(--admin-success-dot)'],
+                ['inProgress', 'var(--admin-amber-primary)'],
+                ['notInspected', 'var(--admin-red-primary)'],
+              ].map(([key, color]) => (
+                <span key={key} className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="size-2 shrink-0 rounded-sm"
+                    style={{ backgroundColor: color }}
+                  />
+                  {intl.formatMessage({
+                    id: `reports.safetyInspection.chart.${key}`,
+                  })}
+                </span>
+              ))}
+            </div>
+            <div
+              className="max-h-[300px] overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              role="region"
+              tabIndex={organizationChartData.length >= 9 ? 0 : undefined}
+              aria-label={intl.formatMessage({
+                id: 'reports.safetyInspection.cards.organizationCountsTitle',
+              })}
+            >
+              <SafetyInspectionReportOrganizationChart
+                data={organizationChartData}
+                labels={{
+                  total: intl.formatMessage({
+                    id: 'reports.safetyInspection.cards.totalMaterialsInPeriod',
+                  }),
+                  completed: intl.formatMessage({
+                    id: 'reports.safetyInspection.chart.completed',
+                  }),
+                  inProgress: intl.formatMessage({
+                    id: 'reports.safetyInspection.chart.inProgress',
+                  }),
+                  notInspected: intl.formatMessage({
+                    id: 'reports.safetyInspection.chart.notInspected',
+                  }),
+                }}
+                formatCount={(value) => intl.formatNumber(value)}
+                formatPercent={(value) =>
+                  intl.formatNumber(value, {
+                    style: 'percent',
+                    maximumFractionDigits: 0,
+                  })
+                }
+              />
+            </div>
           </CardContent>
         </TabsContent>
         <TabsContent value="details" className="mt-0">
@@ -652,7 +693,7 @@ export function SafetyInspectionReportPage() {
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
-      <div className="shrink-0 px-4 pt-4 pb-4 lg:px-5 lg:pt-5 lg:pb-5">
+      <div className="shrink-0 px-admin-page-x py-admin-page-header-y">
         <PageHeader
           title={intl.formatMessage({ id: 'reports.safetyInspection.title' })}
           icon={PROJECT_FEATURE_ICONS.reports}
@@ -692,7 +733,7 @@ export function SafetyInspectionReportPage() {
         className="min-h-0 min-w-0 flex-1"
         viewportClassName="h-full w-full min-w-0 max-w-full overflow-x-hidden"
       >
-        <div className="w-full min-w-0 max-w-full space-y-4 px-4 pb-4 lg:px-5 lg:pb-5">
+        <div className="w-full min-w-0 max-w-full space-y-admin-page-section px-admin-page-x pb-admin-page-y">
           <Card className="w-full min-w-0 max-w-full">
             <CardContent className="min-w-0 space-y-4">
               {!isAuthorized ? (
@@ -1071,54 +1112,46 @@ export function SafetyInspectionReportPage() {
           validDateRange &&
           !groupsQuery.isError &&
           !reportQuery.isError ? (
-            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {reportSummaryMetrics.map((metric) => {
-                const MetricIcon = metric.icon;
-
-                return (
-                  <Card key={metric.key} className="min-w-0">
-                    <CardContent className="space-y-2">
-                      <div className="flex min-w-0 items-center justify-between gap-2">
-                        {reportQuery.isPending ? (
-                          <Skeleton className="h-4 w-36" />
-                        ) : (
-                          <CardDescription>
-                            {intl.formatMessage({ id: metric.labelId })}
-                          </CardDescription>
-                        )}
-                        <MetricIcon
-                          aria-hidden="true"
-                          className={`size-4 shrink-0 ${metric.iconClassName}`}
-                        />
-                      </div>
-                      <div className="flex items-baseline gap-2">
-                        {reportQuery.isPending ? (
-                          <Skeleton className="h-8 w-24" />
-                        ) : (
-                          <div
-                            className={`text-metric font-semibold tabular-nums ${metric.valueClassName}`}
-                          >
-                            {intl.formatNumber(metric.count)}
-                          </div>
-                        )}
-                        {'percentage' in metric ? (
-                          reportQuery.isPending ? (
-                            <Skeleton className="h-4 w-16" />
-                          ) : (
-                            <div className="shrink-0 text-sm text-muted-foreground">
-                              {intl.formatNumber(metric.percentage, {
-                                style: 'percent',
-                                maximumFractionDigits: 1,
-                              })}
-                            </div>
-                          )
-                        ) : null}
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
+            <AdminMetricStrip
+              label={intl.formatMessage({
+                id: 'reports.safetyInspection.summary.total',
               })}
-            </div>
+              items={reportSummaryMetrics.map((metric) => {
+                const MetricIcon = metric.icon;
+                const percentage =
+                  'percentage' in metric ? metric.percentage : undefined;
+                return {
+                  key: metric.key,
+                  label: reportQuery.isPending ? (
+                    <Skeleton className="h-4 w-36" />
+                  ) : (
+                    intl.formatMessage({ id: metric.labelId })
+                  ),
+                  value: reportQuery.isPending ? (
+                    <Skeleton className="h-7 w-24" />
+                  ) : (
+                    <span className={metric.valueClassName}>
+                      {intl.formatNumber(metric.count)}
+                    </span>
+                  ),
+                  icon: (
+                    <MetricIcon className={`size-4 ${metric.iconClassName}`} />
+                  ),
+                  detail:
+                    percentage ===
+                    undefined ? undefined : reportQuery.isPending ? (
+                      <Skeleton className="h-4 w-14" />
+                    ) : (
+                      <span className={metric.valueClassName}>
+                        {intl.formatNumber(percentage, {
+                          style: 'percent',
+                          maximumFractionDigits: 1,
+                        })}
+                      </span>
+                    ),
+                };
+              })}
+            />
           ) : null}
 
           {isAuthorized && validDateRange && !groupsQuery.isError ? (
@@ -1138,7 +1171,7 @@ export function SafetyInspectionReportPage() {
                 <Skeleton className="h-72 w-full" />
               </div>
             ) : models.length === 0 ? (
-              <section className="min-w-0 space-y-4">
+              <section className="grid min-w-0 grid-cols-1 gap-admin-page-section">
                 {organizationCountsCard}
                 {organizationCounts.some(
                   (item) => item.materialCount > 0,
@@ -1156,9 +1189,9 @@ export function SafetyInspectionReportPage() {
                 )}
               </section>
             ) : (
-              <section className="min-w-0 space-y-4">
+              <section className="grid min-w-0 grid-cols-1 gap-admin-page-section">
                 {organizationCountsCard}
-                <div className="grid min-w-0 grid-cols-1 gap-4">
+                <div className="grid min-w-0 grid-cols-1 gap-admin-page-section">
                   {reportGroups.map((group) => (
                     <Card key={group.id} className="min-w-0">
                       <CardHeader className="pb-2">
@@ -1216,6 +1249,9 @@ export function SafetyInspectionReportPage() {
                               <div className="min-w-0">
                                 <p className="truncate font-semibold text-foreground">
                                   {model.modelName}
+                                  {model.modelUnit
+                                    ? ' (' + model.modelUnit + ')'
+                                    : ''}
                                 </p>
                                 <p className="truncate text-sm text-muted-foreground">
                                   {model.modelCode}

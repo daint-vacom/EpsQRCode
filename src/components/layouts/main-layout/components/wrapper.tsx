@@ -48,7 +48,10 @@ export function Wrapper() {
   });
 
   return (
-    <div className="flex h-screen w-full min-w-0 overflow-hidden bg-muted text-foreground">
+    <div
+      className="flex h-screen w-full min-w-0 overflow-hidden bg-muted text-foreground"
+      data-admin-density-scope
+    >
       {!isMobile && <Sidebar />}
 
       <div className="flex min-w-0 flex-1 flex-col">

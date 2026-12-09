@@ -49,7 +49,7 @@ export function MaterialDashboardReceiptTrendChart({
             dataKey="label"
             tickLine={false}
             axisLine={false}
-            interval={0}
+            interval="preserveStartEnd"
             tick={{ fontSize: 11 }}
           />
           <YAxis

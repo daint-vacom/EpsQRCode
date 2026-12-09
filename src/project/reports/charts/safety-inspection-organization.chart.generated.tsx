@@ -15,8 +15,6 @@ import {
 import { cn } from '@/lib/utils';
 import {
   ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
   ChartTooltip,
   type ChartConfig,
 } from '@/components/ui/chart';
@@ -129,7 +127,7 @@ export function SafetyInspectionReportOrganizationChart({
       color: 'var(--admin-red-primary)',
     },
   } satisfies ChartConfig;
-  const chartHeight = Math.max(220, data.length * 40 + 72);
+  const chartHeight = Math.max(176, data.length * 30 + 48);
 
   return (
     <ChartContainer
@@ -169,7 +167,6 @@ export function SafetyInspectionReportOrganizationChart({
             />
           }
         />
-        <ChartLegend content={<ChartLegendContent />} />
         <Bar
           dataKey="completedMaterialCount"
           stackId="inspection-status"

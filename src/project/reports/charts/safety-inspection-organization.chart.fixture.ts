@@ -27,7 +27,7 @@ const spec: ChartSpec = {
       stackId: 'inspection-status',
     },
   ],
-  includeLegend: true,
+  includeLegend: false,
   tooltipStyle: 'compact',
   heightClassName: 'h-72 w-full aspect-auto',
   showGrid: true,

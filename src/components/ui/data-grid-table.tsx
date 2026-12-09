@@ -17,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 const headerCellSpacingVariants = cva('', {
   variants: {
     size: {
-      dense: 'px-2.5 h-8',
+      dense: 'px-2.5 h-[var(--admin-grid-header-height,2.5rem)]',
       default: 'px-6',
     },
   },
@@ -29,7 +29,7 @@ const headerCellSpacingVariants = cva('', {
 const bodyCellSpacingVariants = cva('', {
   variants: {
     size: {
-      dense: 'px-2.5 py-2',
+      dense: 'px-2.5 py-[var(--admin-grid-cell-padding-y,0.5rem)]',
       default: 'px-6 py-3',
     },
   },
@@ -73,6 +73,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
   return (
     <table
       data-slot="data-grid-table"
+      data-dense={props.tableLayout?.dense ? 'true' : undefined}
       style={minWidth === undefined ? undefined : { minWidth }}
       className={cn(
         'w-full align-middle caption-bottom text-left rtl:text-right text-foreground font-normal text-sm',
@@ -174,7 +175,13 @@ function DataGridTableHeadRowCell<TData>({
       className={cn(
         'relative text-left rtl:text-right align-middle text-grid-header font-semibold normal-case tracking-[0.01em] text-secondary-foreground [&:has([role=checkbox])]:pe-0',
         headerCellSpacing,
-        headerFilter ? 'h-auto min-h-10 py-2' : 'h-10',
+        headerFilter
+          ? props.tableLayout?.dense
+            ? 'h-auto min-h-[var(--admin-grid-header-height,2.5rem)] py-[var(--admin-grid-cell-padding-y,0.5rem)]'
+            : 'h-auto min-h-10 py-2'
+          : props.tableLayout?.dense
+            ? 'h-[var(--admin-grid-header-height,2.5rem)]'
+            : 'h-10',
         props.tableLayout?.cellBorder && 'border-e',
         props.tableLayout?.columnsResizable &&
           column.getCanResize() &&
