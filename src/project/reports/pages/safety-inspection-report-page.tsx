@@ -13,11 +13,24 @@ import { getMaterialGroupDescendantIds } from '@/project/material-groups/model/m
 import { useMaterialModelsQuery } from '@/project/material-models/hooks/use-material-models';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { MaterialModelSelectionDialog } from '@/project/receipts/components/material-model-selection-dialog';
-import { FileSpreadsheet, Folder, X } from 'lucide-react';
+import {
+  BadgeCheck,
+  BarChart3,
+  Boxes,
+  ChevronDown,
+  ChevronUp,
+  CircleAlert,
+  Clock3,
+  FileSpreadsheet,
+  Folder,
+  TableProperties,
+  X,
+} from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
+import { formatDate } from '@/lib/date';
 import { getApiErrorMessage } from '@/lib/errors';
 import { SpreadsheetError } from '@/lib/spreadsheets/xlsx';
 import { useUser } from '@/providers/user-provider';
@@ -46,12 +59,20 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { MaterialIdentity } from '@/components/material-identity';
+import { SafetyInspectionReportOrganizationChart } from '../charts/safety-inspection-organization.chart.generated';
 import { useSafetyInspectionReportQuery } from '../hooks/use-safety-inspection-report';
 import type {
   SafetyInspectionReportFilters,
   SafetyInspectionReportItem,
   SafetyInspectionReportModel,
+  SafetyInspectionReportOrganizationChartPoint,
   SafetyInspectionReportOrganizationCount,
 } from '../model/safety-inspection-report';
 import { createSafetyInspectionReportExport } from '../spreadsheet/safety-inspection-report-export';
@@ -80,6 +101,104 @@ interface SafetyInspectionReportGroupCards {
   models: SafetyInspectionReportModelProgress[];
 }
 
+interface SafetyInspectionOrganizationDetailLabels {
+  unit: string;
+  materialCount: string;
+  inspectedPercent: string;
+  nearestDueDate: string;
+}
+
+function SafetyInspectionOrganizationDetails({
+  data,
+  labels,
+  formatCount,
+  formatPercent,
+}: {
+  data: SafetyInspectionReportOrganizationChartPoint[];
+  labels: SafetyInspectionOrganizationDetailLabels;
+  formatCount: (value: number) => string;
+  formatPercent: (value: number) => string;
+}) {
+  return (
+    <div className="min-w-0 overflow-x-auto rounded-md border border-border">
+      <table className="w-full min-w-[48rem] table-fixed text-sm">
+        <colgroup>
+          <col style={{ width: '26%' }} />
+          <col style={{ width: '24%' }} />
+          <col style={{ width: '20%' }} />
+          <col style={{ width: '30%' }} />
+        </colgroup>
+        <thead>
+          <tr className="bg-primary/10 text-primary">
+            <th scope="col" className="px-2 py-2 text-left font-semibold">
+              {labels.unit}
+            </th>
+            <th scope="col" className="px-2 py-2 text-right font-semibold">
+              {labels.materialCount}
+            </th>
+            <th scope="col" className="px-2 py-2 text-right font-semibold">
+              {labels.inspectedPercent}
+            </th>
+            <th scope="col" className="px-2 py-2 text-right font-semibold">
+              {labels.nearestDueDate}
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {data.map((entry) => {
+            const inspectedPercent = entry.materialCount
+              ? Math.min(1, entry.completedMaterialCount / entry.materialCount)
+              : 0;
+
+            return (
+              <tr key={entry.fullName} className="align-middle">
+                <td className="px-2 py-1.5">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span
+                        tabIndex={0}
+                        className="block min-w-0 truncate font-medium text-foreground"
+                      >
+                        {entry.name}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent
+                      variant="light"
+                      className="max-w-sm whitespace-normal break-words"
+                    >
+                      {entry.fullName}
+                    </TooltipContent>
+                  </Tooltip>
+                </td>
+                <td colSpan={2} className="px-1.5 py-1">
+                  <div className="relative grid min-h-7 grid-cols-2 items-center overflow-hidden rounded-sm bg-muted/50">
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 bg-admin-success-dot/20"
+                      style={{ width: `${inspectedPercent * 100}%` }}
+                    />
+                    <span className="relative z-10 px-2 text-right tabular-nums text-foreground">
+                      {formatCount(entry.materialCount)}
+                    </span>
+                    <span className="relative z-10 px-2 text-right tabular-nums text-foreground">
+                      {formatPercent(inspectedPercent)}
+                    </span>
+                  </div>
+                </td>
+                <td className="px-2 py-1.5 text-right tabular-nums text-foreground">
+                  {entry.nearestDueDate
+                    ? formatDate(new Date(entry.nearestDueDate + 'T00:00:00'))
+                    : '—'}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function getCurrentVietnameseYear() {
   return Number(
     new Intl.DateTimeFormat('en-US', {
@@ -102,28 +221,6 @@ function toEmployeeOption(employee: EpsEmployeeCatalogEntry) {
   };
 }
 
-function getSafetyInspectionProgress(
-  materialCount: number,
-  completedMaterialCount: number,
-): {
-  completedPercent: number;
-  progressVariant: 'success' | 'destructive' | 'primary';
-} {
-  const completedPercent = materialCount
-    ? Math.round((completedMaterialCount / materialCount) * 100)
-    : 0;
-
-  return {
-    completedPercent,
-    progressVariant:
-      completedPercent === 100
-        ? 'success'
-        : completedPercent === 0
-          ? 'destructive'
-          : 'primary',
-  };
-}
-
 export function SafetyInspectionReportPage() {
   const intl = useIntl();
   const navigate = useNavigate();
@@ -137,6 +234,10 @@ export function SafetyInspectionReportPage() {
   const [epsEmployeeId, setEpsEmployeeId] = useState('');
   const [selectedEpsEmployee, setSelectedEpsEmployee] =
     useState<EpsEmployeeCatalogEntry | null>(null);
+  const [isFiltersExpanded, setIsFiltersExpanded] = useState(false);
+  const [organizationView, setOrganizationView] = useState<'chart' | 'details'>(
+    'chart',
+  );
   const [isModelSelectionOpen, setIsModelSelectionOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const currentYear = getCurrentVietnameseYear();
@@ -193,14 +294,56 @@ export function SafetyInspectionReportPage() {
   const reportQuery = useSafetyInspectionReportQuery(
     reportFilters,
     canLoadFilters &&
-      Boolean(groupId) &&
       validDateRange &&
+      !groupsQuery.isPending &&
       !groupsQuery.isError,
   );
   const items = reportQuery.data?.items ?? EMPTY_REPORT_ITEMS;
   const models = reportQuery.data?.models ?? EMPTY_REPORT_MODELS;
   const organizationCounts =
     reportQuery.data?.organizationCounts ?? EMPTY_ORGANIZATION_COUNTS;
+  const summaryTotalCount = reportQuery.data?.totalMaterials ?? 0;
+  const getSummaryPercent = (count: number) =>
+    summaryTotalCount > 0 ? count / summaryTotalCount : 0;
+  const reportSummaryMetrics = [
+    {
+      key: 'total',
+      labelId: 'reports.safetyInspection.summary.total',
+      count: summaryTotalCount,
+      valueClassName: 'text-foreground',
+      icon: Boxes,
+      iconClassName: 'text-primary',
+    },
+    {
+      key: 'completed',
+      labelId: 'reports.safetyInspection.summary.completed',
+      count: reportQuery.data?.completedMaterials ?? 0,
+      valueClassName: 'text-admin-success-text',
+      icon: BadgeCheck,
+      iconClassName: 'text-admin-success-text',
+      percentage: getSummaryPercent(reportQuery.data?.completedMaterials ?? 0),
+    },
+    {
+      key: 'inProgress',
+      labelId: 'reports.safetyInspection.summary.inProgress',
+      count: reportQuery.data?.inProgressMaterials ?? 0,
+      valueClassName: 'text-admin-amber-primary',
+      icon: Clock3,
+      iconClassName: 'text-admin-amber-primary',
+      percentage: getSummaryPercent(reportQuery.data?.inProgressMaterials ?? 0),
+    },
+    {
+      key: 'notInspected',
+      labelId: 'reports.safetyInspection.summary.notInspected',
+      count: reportQuery.data?.notInspectedMaterials ?? 0,
+      valueClassName: 'text-admin-red-primary',
+      icon: CircleAlert,
+      iconClassName: 'text-admin-red-primary',
+      percentage: getSummaryPercent(
+        reportQuery.data?.notInspectedMaterials ?? 0,
+      ),
+    },
+  ];
   const epsOrganizationCounts = organizationCounts.filter(
     (
       organization,
@@ -217,13 +360,42 @@ export function SafetyInspectionReportPage() {
       { unitSourceType: 'external' }
     > => organization.unitSourceType === 'external',
   );
-  const externalProgress = getSafetyInspectionProgress(
-    externalOrganizationCount?.materialCount ?? 0,
-    externalOrganizationCount?.completedMaterialCount ?? 0,
-  );
-  const externalCompletedLabel = intl.formatMessage(
-    { id: 'reports.safetyInspection.cards.inspectedPercent' },
-    { percent: intl.formatNumber(externalProgress.completedPercent) },
+  const organizationChartData = useMemo(
+    () => [
+      ...epsOrganizationCounts.map((organization) => ({
+        name:
+          organization.unitShortName ||
+          organization.unitCode ||
+          organization.unitName,
+        fullName: organization.unitName,
+        materialCount: organization.materialCount,
+        completedMaterialCount: organization.completedMaterialCount,
+        nearestDueDate: organization.nearestDueDate,
+        inProgressMaterialCount: organization.inProgressMaterialCount,
+        notInspectedMaterialCount: organization.notInspectedMaterialCount,
+      })),
+      ...(externalOrganizationCount
+        ? [
+            {
+              name: intl.formatMessage({
+                id: 'reports.safetyInspection.cards.externalOrganizations',
+              }),
+              fullName: intl.formatMessage({
+                id: 'reports.safetyInspection.cards.externalOrganizations',
+              }),
+              materialCount: externalOrganizationCount.materialCount,
+              completedMaterialCount:
+                externalOrganizationCount.completedMaterialCount,
+              nearestDueDate: externalOrganizationCount.nearestDueDate,
+              inProgressMaterialCount:
+                externalOrganizationCount.inProgressMaterialCount,
+              notInspectedMaterialCount:
+                externalOrganizationCount.notInspectedMaterialCount,
+            },
+          ]
+        : []),
+    ],
+    [epsOrganizationCounts, externalOrganizationCount, intl],
   );
   const modelCatalogById = useMemo(
     () => new Map((modelsQuery.data ?? []).map((model) => [model.id, model])),
@@ -233,7 +405,10 @@ export function SafetyInspectionReportPage() {
   const reportGroups = useMemo<SafetyInspectionReportGroupCards[]>(() => {
     const countsByModel = new Map<
       string,
-      { materialCount: number; completedMaterialCount: number }
+      {
+        materialCount: number;
+        completedMaterialCount: number;
+      }
     >();
     for (const item of items) {
       const modelCounts = countsByModel.get(item.modelId) ?? {
@@ -245,16 +420,34 @@ export function SafetyInspectionReportPage() {
       countsByModel.set(item.modelId, modelCounts);
     }
 
+    const groupsById = new Map(groups.map((group) => [group.id, group]));
+    const getDisplayGroup = (sourceGroupId: string) => {
+      if (groupId) return groupsById.get(groupId);
+
+      let displayGroup = groupsById.get(sourceGroupId);
+      const visited = new Set<string>();
+      while (displayGroup?.parentId && !visited.has(displayGroup.id)) {
+        visited.add(displayGroup.id);
+        const parentGroup = groupsById.get(displayGroup.parentId);
+        if (!parentGroup) break;
+        displayGroup = parentGroup;
+      }
+      return displayGroup;
+    };
+
     const grouped = new Map<string, SafetyInspectionReportGroupCards>();
     for (const model of models) {
+      const displayGroup = getDisplayGroup(model.groupId);
+      if (!displayGroup) continue;
+
       const counts = countsByModel.get(model.modelId) ?? {
         materialCount: 0,
         completedMaterialCount: 0,
       };
-      const group = grouped.get(model.groupId) ?? {
-        id: model.groupId,
-        code: model.groupCode,
-        name: model.groupName,
+      const group = grouped.get(displayGroup.id) ?? {
+        id: displayGroup.id,
+        code: displayGroup.code,
+        name: displayGroup.name,
         totalMaterials: 0,
         models: [],
       };
@@ -273,11 +466,11 @@ export function SafetyInspectionReportPage() {
         completedMaterialCount: counts.completedMaterialCount,
         completedPercent,
       });
-      grouped.set(model.groupId, group);
+      grouped.set(displayGroup.id, group);
     }
 
     return [...grouped.values()];
-  }, [items, models]);
+  }, [groupId, groups, items, models]);
   const years = useMemo(
     () =>
       Array.from(
@@ -354,101 +547,107 @@ export function SafetyInspectionReportPage() {
   };
 
   const organizationCountsCard = (
-    <Card className="min-w-0">
-      <CardHeader className="pb-2">
-        <CardHeading>
-          <CardTitle>
-            {intl.formatMessage({
-              id: 'reports.safetyInspection.cards.organizationCountsTitle',
+    <Tabs
+      value={organizationView}
+      onValueChange={(value) => {
+        if (value === 'chart' || value === 'details') {
+          setOrganizationView(value);
+        }
+      }}
+    >
+      <Card className="min-w-0">
+        <CardHeader className="flex flex-col gap-3 pb-2 sm:flex-row sm:items-start sm:justify-between">
+          <CardHeading className="min-w-0">
+            <CardTitle>
+              {intl.formatMessage({
+                id: 'reports.safetyInspection.cards.organizationCountsTitle',
+              })}
+            </CardTitle>
+            <CardDescription>
+              {intl.formatMessage({
+                id: 'reports.safetyInspection.cards.organizationCountsDescription',
+              })}
+            </CardDescription>
+          </CardHeading>
+          <TabsList
+            variant="button"
+            size="sm"
+            aria-label={intl.formatMessage({
+              id: 'reports.safetyInspection.cards.viewSelector',
             })}
-          </CardTitle>
-          <CardDescription>
-            {intl.formatMessage({
-              id: 'reports.safetyInspection.cards.organizationCountsDescription',
-            })}
-          </CardDescription>
-        </CardHeading>
-      </CardHeader>
-      <CardContent className="min-w-0 space-y-3">
-        <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {epsOrganizationCounts.map((organization) => {
-            const secondaryName =
-              organization.unitShortName || organization.unitCode;
-            const { completedPercent, progressVariant } =
-              getSafetyInspectionProgress(
-                organization.materialCount,
-                organization.completedMaterialCount,
-              );
-            const completedLabel = intl.formatMessage(
-              { id: 'reports.safetyInspection.cards.inspectedPercent' },
-              { percent: intl.formatNumber(completedPercent) },
-            );
-
-            return (
-              <div
-                key={organization.unitId}
-                className="flex min-h-40 min-w-0 flex-col justify-between gap-4 rounded-md border border-border p-4"
-              >
-                <div className="min-w-0">
-                  <p
-                    title={organization.unitName}
-                    className="line-clamp-2 text-sm font-medium text-foreground"
-                  >
-                    {organization.unitName}
-                  </p>
-                  {secondaryName ? (
-                    <p className="truncate text-xs text-muted-foreground">
-                      {secondaryName}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="space-y-3">
-                  <div className="flex items-end justify-between gap-3">
-                    <span className="text-2xl font-semibold tabular-nums text-foreground">
-                      {intl.formatNumber(organization.materialCount)}
-                    </span>
-                    <span className="text-right text-sm text-muted-foreground">
-                      {completedLabel}
-                    </span>
-                  </div>
-                  <Progress
-                    value={completedPercent}
-                    variant={progressVariant}
-                    aria-label={completedLabel}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {externalOrganizationCount ? (
-          <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            <div className="flex min-h-40 min-w-0 flex-col justify-between gap-4 rounded-md border border-border p-4">
-              <p className="text-sm font-medium text-foreground">
-                {intl.formatMessage({
-                  id: 'reports.safetyInspection.cards.externalOrganizations',
-                })}
-              </p>
-              <div className="space-y-3">
-                <div className="flex items-end justify-between gap-3">
-                  <span className="text-2xl font-semibold tabular-nums text-foreground">
-                    {intl.formatNumber(externalOrganizationCount.materialCount)}
-                  </span>
-                  <span className="text-right text-sm text-muted-foreground">
-                    {externalCompletedLabel}
-                  </span>
-                </div>
-                <Progress
-                  value={externalProgress.completedPercent}
-                  variant={externalProgress.progressVariant}
-                  aria-label={externalCompletedLabel}
-                />
-              </div>
-            </div>
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
+          >
+            <TabsTrigger value="chart">
+              <BarChart3 aria-hidden="true" />
+              {intl.formatMessage({
+                id: 'reports.safetyInspection.chart.view',
+              })}
+            </TabsTrigger>
+            <TabsTrigger value="details">
+              <TableProperties aria-hidden="true" />
+              {intl.formatMessage({
+                id: 'reports.safetyInspection.cards.detailView',
+              })}
+            </TabsTrigger>
+          </TabsList>
+        </CardHeader>
+        <TabsContent value="chart" className="mt-0">
+          <CardContent className="min-w-0">
+            <SafetyInspectionReportOrganizationChart
+              data={organizationChartData}
+              labels={{
+                total: intl.formatMessage({
+                  id: 'reports.safetyInspection.cards.totalMaterialsInPeriod',
+                }),
+                completed: intl.formatMessage({
+                  id: 'reports.safetyInspection.chart.completed',
+                }),
+                inProgress: intl.formatMessage({
+                  id: 'reports.safetyInspection.chart.inProgress',
+                }),
+                notInspected: intl.formatMessage({
+                  id: 'reports.safetyInspection.chart.notInspected',
+                }),
+              }}
+              formatCount={(value) => intl.formatNumber(value)}
+              formatPercent={(value) =>
+                intl.formatNumber(value, {
+                  style: 'percent',
+                  maximumFractionDigits: 0,
+                })
+              }
+            />
+          </CardContent>
+        </TabsContent>
+        <TabsContent value="details" className="mt-0">
+          <CardContent className="min-w-0">
+            <SafetyInspectionOrganizationDetails
+              data={organizationChartData}
+              labels={{
+                unit: intl.formatMessage({
+                  id: 'reports.safetyInspection.details.unit',
+                }),
+                materialCount: intl.formatMessage({
+                  id: 'reports.safetyInspection.details.materialCount',
+                }),
+                inspectedPercent: intl.formatMessage({
+                  id: 'reports.safetyInspection.details.inspectedPercent',
+                }),
+                nearestDueDate: intl.formatMessage({
+                  id: 'reports.safetyInspection.details.nearestDueDate',
+                }),
+              }}
+              formatCount={(value) => intl.formatNumber(value)}
+              formatPercent={(value) =>
+                intl.formatNumber(value, {
+                  style: 'percent',
+                  maximumFractionDigits: 1,
+                })
+              }
+            />
+          </CardContent>
+        </TabsContent>
+      </Card>
+    </Tabs>
   );
 
   return (
@@ -473,7 +672,6 @@ export function SafetyInspectionReportPage() {
               })}
               disabled={
                 !isAuthorized ||
-                !groupId ||
                 !validDateRange ||
                 reportQuery.isPending ||
                 reportQuery.isFetching ||
@@ -539,299 +737,391 @@ export function SafetyInspectionReportPage() {
                 />
               ) : (
                 <>
-                  <div className="grid gap-x-5 gap-y-3 md:grid-cols-2 lg:grid-cols-3">
-                    <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
-                      <Label>
-                        {intl.formatMessage({
-                          id: 'reports.safetyInspection.filters.group',
-                        })}
-                      </Label>
-                      {groupsQuery.isPending ? (
-                        <Skeleton className="h-9 w-full" />
-                      ) : (
-                        <MaterialGroupSelect
-                          ariaLabel={intl.formatMessage({
-                            id: 'reports.safetyInspection.filters.group',
-                          })}
-                          sourceMode="options"
-                          groups={activeGroups}
-                          value={groupId}
-                          onChange={(value) => {
-                            setGroupId(value);
-                            setModelId('');
-                          }}
-                          placeholder={intl.formatMessage({
-                            id: 'reports.safetyInspection.filters.selectGroup',
-                          })}
-                          disabled={!isAuthorized}
-                          canDeselect
-                          size="md"
-                        />
-                      )}
-                    </div>
-                    <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
-                      <Label>
-                        {intl.formatMessage({
-                          id: 'reports.safetyInspection.filters.model',
-                        })}
-                      </Label>
-                      <div className="flex min-w-0 items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          mode="link"
-                          size="md"
-                          aria-label={intl.formatMessage({
-                            id: 'reports.safetyInspection.filters.model',
-                          })}
-                          onClick={() => setIsModelSelectionOpen(true)}
-                          disabled={!groupId}
+                  <div className="grid min-w-0 gap-x-5 gap-y-3 md:grid-cols-[minmax(0,1fr)_auto]">
+                    <div className="min-w-0">
+                      <div className="grid min-w-0 gap-x-5 gap-y-3 md:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
+                          <Label htmlFor="safety-report-year">
+                            {intl.formatMessage({
+                              id: 'reports.safetyInspection.filters.year',
+                            })}
+                          </Label>
+                          <Select
+                            value={selectedYear}
+                            onValueChange={handleYearChange}
+                            onOpenChange={(open) => {
+                              if (!open) return;
+
+                              requestAnimationFrame(() => {
+                                requestAnimationFrame(() => {
+                                  const viewport =
+                                    document.querySelector<HTMLElement>(
+                                      '[data-radix-select-viewport]',
+                                    );
+                                  const selectedOption =
+                                    viewport?.querySelector<HTMLElement>(
+                                      '[data-state="checked"]',
+                                    );
+                                  if (!viewport || !selectedOption) return;
+
+                                  const optionTop =
+                                    selectedOption.getBoundingClientRect().top -
+                                    viewport.getBoundingClientRect().top +
+                                    viewport.scrollTop;
+                                  viewport.scrollTop =
+                                    optionTop -
+                                    (viewport.clientHeight -
+                                      selectedOption.offsetHeight) /
+                                      2;
+                                });
+                              });
+                            }}
+                          >
+                            <SelectTrigger id="safety-report-year" size="md">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent
+                              onViewportScroll={handleYearOptionsScroll}
+                            >
+                              {yearOptions.map((year) => (
+                                <SelectItem key={year} value={year}>
+                                  {year}
+                                </SelectItem>
+                              ))}
+                              <SelectItem value="custom">
+                                {intl.formatMessage({
+                                  id: 'reports.safetyInspection.filters.customYear',
+                                })}
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
+                          <Label htmlFor="safety-report-start-date">
+                            {intl.formatMessage({
+                              id: 'reports.safetyInspection.filters.startDate',
+                            })}
+                          </Label>
+                          <DatePickerInput
+                            id="safety-report-start-date"
+                            value={startDate}
+                            onChange={changeDate(setStartDate)}
+                            valueMode="iso-date"
+                            variant="md"
+                            calendarLabel={intl.formatMessage({
+                              id: 'reports.safetyInspection.filters.startDate',
+                            })}
+                            aria-label={intl.formatMessage({
+                              id: 'reports.safetyInspection.filters.startDate',
+                            })}
+                          />
+                        </div>
+                        <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
+                          <Label htmlFor="safety-report-end-date">
+                            {intl.formatMessage({
+                              id: 'reports.safetyInspection.filters.endDate',
+                            })}
+                          </Label>
+                          <DatePickerInput
+                            id="safety-report-end-date"
+                            value={endDate}
+                            onChange={changeDate(setEndDate)}
+                            valueMode="iso-date"
+                            variant="md"
+                            calendarLabel={intl.formatMessage({
+                              id: 'reports.safetyInspection.filters.endDate',
+                            })}
+                            aria-label={intl.formatMessage({
+                              id: 'reports.safetyInspection.filters.endDate',
+                            })}
+                          />
+                        </div>
+                      </div>
+                      <div
+                        aria-hidden={!isFiltersExpanded}
+                        inert={!isFiltersExpanded}
+                        className={`grid min-w-0 overflow-hidden motion-safe:transition-[grid-template-rows] motion-safe:duration-300 motion-safe:ease-in-out ${
+                          isFiltersExpanded
+                            ? 'grid-rows-[1fr]'
+                            : 'grid-rows-[0fr]'
+                        }`}
+                      >
+                        <div className="min-h-0 min-w-0 overflow-hidden">
+                          <div className="space-y-4 pt-4">
+                            <div className="grid gap-x-5 gap-y-3 md:grid-cols-2 lg:grid-cols-3">
+                              <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
+                                <Label>
+                                  {intl.formatMessage({
+                                    id: 'reports.safetyInspection.filters.group',
+                                  })}
+                                </Label>
+                                {groupsQuery.isPending ? (
+                                  <Skeleton className="h-9 w-full" />
+                                ) : (
+                                  <MaterialGroupSelect
+                                    ariaLabel={intl.formatMessage({
+                                      id: 'reports.safetyInspection.filters.group',
+                                    })}
+                                    sourceMode="options"
+                                    groups={activeGroups}
+                                    value={groupId}
+                                    onChange={(value) => {
+                                      setGroupId(value);
+                                      setModelId('');
+                                    }}
+                                    placeholder={intl.formatMessage({
+                                      id: 'reports.safetyInspection.filters.allGroups',
+                                    })}
+                                    disabled={!isAuthorized}
+                                    canDeselect
+                                    size="md"
+                                  />
+                                )}
+                              </div>
+                              <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
+                                <Label>
+                                  {intl.formatMessage({
+                                    id: 'reports.safetyInspection.filters.model',
+                                  })}
+                                </Label>
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    mode="link"
+                                    size="md"
+                                    aria-label={intl.formatMessage({
+                                      id: 'reports.safetyInspection.filters.model',
+                                    })}
+                                    onClick={() =>
+                                      setIsModelSelectionOpen(true)
+                                    }
+                                    disabled={!groupId}
+                                  >
+                                    {intl.formatMessage({
+                                      id: 'reports.safetyInspection.filters.chooseModel',
+                                    })}
+                                  </Button>
+                                  {selectedModel ? (
+                                    <>
+                                      <div className="min-w-0 flex-1">
+                                        <MaterialIdentity
+                                          name={selectedModel.name}
+                                          code={selectedModel.code}
+                                          imageUrl={selectedModel.imageUrl}
+                                        />
+                                      </div>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        mode="icon"
+                                        size="icon"
+                                        aria-label={intl.formatMessage({
+                                          id: 'reports.safetyInspection.filters.clearModel',
+                                        })}
+                                        onClick={() => setModelId('')}
+                                      >
+                                        <X aria-hidden="true" />
+                                      </Button>
+                                    </>
+                                  ) : null}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="grid gap-x-5 gap-y-3 md:grid-cols-2 lg:grid-cols-3">
+                              <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
+                                <Label>
+                                  {intl.formatMessage({
+                                    id: 'project.materials.fields.epsUnit',
+                                  })}
+                                </Label>
+                                <EpsUnitSelect
+                                  aria-label={intl.formatMessage({
+                                    id: 'project.materials.fields.epsUnit',
+                                  })}
+                                  value={epsDepartmentId}
+                                  onChange={(value) => {
+                                    setEpsDepartmentId(value);
+                                    setEpsTeamId('');
+                                    setEpsEmployeeId('');
+                                    setSelectedEpsEmployee(null);
+                                  }}
+                                  canDeselect
+                                  size="md"
+                                  className="w-full min-w-0"
+                                  disabled={!isAuthorized}
+                                />
+                              </div>
+                              <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
+                                <Label>
+                                  {intl.formatMessage({
+                                    id: 'project.handover.partyDialog.epsTeam',
+                                  })}
+                                </Label>
+                                <EpsTeamSelect
+                                  aria-label={intl.formatMessage({
+                                    id: 'project.handover.partyDialog.epsTeam',
+                                  })}
+                                  departmentId={epsDepartmentId || undefined}
+                                  value={epsTeamId}
+                                  onChange={(value) => {
+                                    setEpsTeamId(value);
+                                    setEpsEmployeeId('');
+                                    setSelectedEpsEmployee(null);
+                                  }}
+                                  canDeselect
+                                  size="md"
+                                  className="w-full min-w-0"
+                                  disabled={!isAuthorized || !epsDepartmentId}
+                                />
+                              </div>
+                              <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
+                                <Label>
+                                  {intl.formatMessage({
+                                    id: 'project.handover.partyDialog.epsEmployee',
+                                  })}
+                                </Label>
+                                <EpsEmployeeSelect
+                                  aria-label={intl.formatMessage({
+                                    id: 'project.handover.partyDialog.epsEmployee',
+                                  })}
+                                  accessMode="view"
+                                  departmentId={epsDepartmentId || undefined}
+                                  teamId={epsTeamId || undefined}
+                                  value={epsEmployeeId}
+                                  selectedOption={
+                                    selectedEpsEmployee
+                                      ? toEmployeeOption(selectedEpsEmployee)
+                                      : undefined
+                                  }
+                                  onSelect={(option) => {
+                                    const employee = option?.data ?? null;
+                                    setSelectedEpsEmployee(employee);
+                                    setEpsEmployeeId(employee?.id ?? '');
+                                  }}
+                                  canDeselect
+                                  enabled={
+                                    isAuthorized && Boolean(epsDepartmentId)
+                                  }
+                                  className="w-full min-w-0"
+                                  disabled={!isAuthorized || !epsDepartmentId}
+                                />
+                              </div>
+                            </div>
+                            {modelsQuery.isError ? (
+                              <ErrorState
+                                className="min-h-28"
+                                title={intl.formatMessage({
+                                  id: 'reports.safetyInspection.errors.modelsTitle',
+                                })}
+                                description={getApiErrorMessage(
+                                  modelsQuery.error,
+                                )}
+                                retryLabel={intl.formatMessage({
+                                  id: 'common.actions.retry',
+                                })}
+                                onRetry={() => void modelsQuery.refetch()}
+                              />
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
+                      {!validDateRange ? (
+                        <p
+                          role="alert"
+                          className="mt-4 text-sm text-destructive"
                         >
                           {intl.formatMessage({
-                            id: 'reports.safetyInspection.filters.chooseModel',
+                            id: 'reports.safetyInspection.filters.invalidRange',
                           })}
-                        </Button>
-                        {selectedModel ? (
-                          <>
-                            <div className="min-w-0 flex-1">
-                              <MaterialIdentity
-                                name={selectedModel.name}
-                                code={selectedModel.code}
-                                imageUrl={selectedModel.imageUrl}
-                              />
-                            </div>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              mode="icon"
-                              size="icon"
-                              aria-label={intl.formatMessage({
-                                id: 'reports.safetyInspection.filters.clearModel',
-                              })}
-                              onClick={() => setModelId('')}
-                            >
-                              <X aria-hidden="true" />
-                            </Button>
-                          </>
-                        ) : null}
-                      </div>
+                        </p>
+                      ) : null}
                     </div>
-                  </div>
-                  <div className="grid gap-x-5 gap-y-3 md:grid-cols-2 lg:grid-cols-3">
-                    <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
-                      <Label htmlFor="safety-report-year">
-                        {intl.formatMessage({
-                          id: 'reports.safetyInspection.filters.year',
-                        })}
-                      </Label>
-                      <Select
-                        value={selectedYear}
-                        onValueChange={handleYearChange}
-                        onOpenChange={(open) => {
-                          if (!open) return;
-
-                          requestAnimationFrame(() => {
-                            requestAnimationFrame(() => {
-                              const viewport =
-                                document.querySelector<HTMLElement>(
-                                  '[data-radix-select-viewport]',
-                                );
-                              const selectedOption =
-                                viewport?.querySelector<HTMLElement>(
-                                  '[data-state="checked"]',
-                                );
-                              if (!viewport || !selectedOption) return;
-
-                              const optionTop =
-                                selectedOption.getBoundingClientRect().top -
-                                viewport.getBoundingClientRect().top +
-                                viewport.scrollTop;
-                              viewport.scrollTop =
-                                optionTop -
-                                (viewport.clientHeight -
-                                  selectedOption.offsetHeight) /
-                                  2;
-                            });
-                          });
-                        }}
-                      >
-                        <SelectTrigger id="safety-report-year" size="md">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent
-                          onViewportScroll={handleYearOptionsScroll}
-                        >
-                          {yearOptions.map((year) => (
-                            <SelectItem key={year} value={year}>
-                              {year}
-                            </SelectItem>
-                          ))}
-                          <SelectItem value="custom">
-                            {intl.formatMessage({
-                              id: 'reports.safetyInspection.filters.customYear',
-                            })}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
-                      <Label htmlFor="safety-report-start-date">
-                        {intl.formatMessage({
-                          id: 'reports.safetyInspection.filters.startDate',
-                        })}
-                      </Label>
-                      <DatePickerInput
-                        id="safety-report-start-date"
-                        value={startDate}
-                        onChange={changeDate(setStartDate)}
-                        valueMode="iso-date"
-                        variant="md"
-                        calendarLabel={intl.formatMessage({
-                          id: 'reports.safetyInspection.filters.startDate',
-                        })}
-                        aria-label={intl.formatMessage({
-                          id: 'reports.safetyInspection.filters.startDate',
-                        })}
-                      />
-                    </div>
-                    <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
-                      <Label htmlFor="safety-report-end-date">
-                        {intl.formatMessage({
-                          id: 'reports.safetyInspection.filters.endDate',
-                        })}
-                      </Label>
-                      <DatePickerInput
-                        id="safety-report-end-date"
-                        value={endDate}
-                        onChange={changeDate(setEndDate)}
-                        valueMode="iso-date"
-                        variant="md"
-                        calendarLabel={intl.formatMessage({
-                          id: 'reports.safetyInspection.filters.endDate',
-                        })}
-                        aria-label={intl.formatMessage({
-                          id: 'reports.safetyInspection.filters.endDate',
-                        })}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid gap-x-5 gap-y-3 md:grid-cols-2 lg:grid-cols-3">
-                    <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
-                      <Label>
-                        {intl.formatMessage({
-                          id: 'project.materials.fields.epsUnit',
-                        })}
-                      </Label>
-                      <EpsUnitSelect
-                        aria-label={intl.formatMessage({
-                          id: 'project.materials.fields.epsUnit',
-                        })}
-                        value={epsDepartmentId}
-                        onChange={(value) => {
-                          setEpsDepartmentId(value);
-                          setEpsTeamId('');
-                          setEpsEmployeeId('');
-                          setSelectedEpsEmployee(null);
-                        }}
-                        canDeselect
-                        size="md"
-                        className="w-full min-w-0"
-                        disabled={!isAuthorized}
-                      />
-                    </div>
-                    <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
-                      <Label>
-                        {intl.formatMessage({
-                          id: 'project.handover.partyDialog.epsTeam',
-                        })}
-                      </Label>
-                      <EpsTeamSelect
-                        aria-label={intl.formatMessage({
-                          id: 'project.handover.partyDialog.epsTeam',
-                        })}
-                        departmentId={epsDepartmentId || undefined}
-                        value={epsTeamId}
-                        onChange={(value) => {
-                          setEpsTeamId(value);
-                          setEpsEmployeeId('');
-                          setSelectedEpsEmployee(null);
-                        }}
-                        canDeselect
-                        size="md"
-                        className="w-full min-w-0"
-                        disabled={!isAuthorized || !epsDepartmentId}
-                      />
-                    </div>
-                    <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
-                      <Label>
-                        {intl.formatMessage({
-                          id: 'project.handover.partyDialog.epsEmployee',
-                        })}
-                      </Label>
-                      <EpsEmployeeSelect
-                        aria-label={intl.formatMessage({
-                          id: 'project.handover.partyDialog.epsEmployee',
-                        })}
-                        accessMode="view"
-                        departmentId={epsDepartmentId || undefined}
-                        teamId={epsTeamId || undefined}
-                        value={epsEmployeeId}
-                        selectedOption={
-                          selectedEpsEmployee
-                            ? toEmployeeOption(selectedEpsEmployee)
-                            : undefined
-                        }
-                        onSelect={(option) => {
-                          const employee = option?.data ?? null;
-                          setSelectedEpsEmployee(employee);
-                          setEpsEmployeeId(employee?.id ?? '');
-                        }}
-                        canDeselect
-                        enabled={isAuthorized && Boolean(epsDepartmentId)}
-                        className="w-full min-w-0"
-                        disabled={!isAuthorized || !epsDepartmentId}
-                      />
-                    </div>
-                  </div>
-                  {modelsQuery.isError ? (
-                    <ErrorState
-                      className="min-h-28"
-                      title={intl.formatMessage({
-                        id: 'reports.safetyInspection.errors.modelsTitle',
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="md"
+                      className="justify-self-end md:col-start-2 md:row-start-1"
+                      aria-label={intl.formatMessage({
+                        id: isFiltersExpanded
+                          ? 'reports.safetyInspection.filters.collapse'
+                          : 'reports.safetyInspection.filters.expand',
                       })}
-                      description={getApiErrorMessage(modelsQuery.error)}
-                      retryLabel={intl.formatMessage({
-                        id: 'common.actions.retry',
-                      })}
-                      onRetry={() => void modelsQuery.refetch()}
-                    />
-                  ) : null}
-                  {!validDateRange ? (
-                    <p role="alert" className="text-sm text-destructive">
+                      aria-expanded={isFiltersExpanded}
+                      onClick={() =>
+                        setIsFiltersExpanded((expanded) => !expanded)
+                      }
+                    >
                       {intl.formatMessage({
-                        id: 'reports.safetyInspection.filters.invalidRange',
+                        id: 'reports.safetyInspection.filters.advanced',
                       })}
-                    </p>
-                  ) : null}
+                      {isFiltersExpanded ? (
+                        <ChevronUp aria-hidden="true" />
+                      ) : (
+                        <ChevronDown aria-hidden="true" />
+                      )}
+                    </Button>
+                  </div>
                 </>
               )}
             </CardContent>
           </Card>
 
-          {isAuthorized && !groupId ? (
-            <EmptyState
-              icon={PROJECT_FEATURE_ICONS.reports}
-              title={intl.formatMessage({
-                id: 'reports.safetyInspection.results.selectGroupTitle',
+          {isAuthorized &&
+          validDateRange &&
+          !groupsQuery.isError &&
+          !reportQuery.isError ? (
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {reportSummaryMetrics.map((metric) => {
+                const MetricIcon = metric.icon;
+
+                return (
+                  <Card key={metric.key} className="min-w-0">
+                    <CardContent className="space-y-2">
+                      <div className="flex min-w-0 items-center justify-between gap-2">
+                        {reportQuery.isPending ? (
+                          <Skeleton className="h-4 w-36" />
+                        ) : (
+                          <CardDescription>
+                            {intl.formatMessage({ id: metric.labelId })}
+                          </CardDescription>
+                        )}
+                        <MetricIcon
+                          aria-hidden="true"
+                          className={`size-4 shrink-0 ${metric.iconClassName}`}
+                        />
+                      </div>
+                      <div className="flex items-baseline gap-2">
+                        {reportQuery.isPending ? (
+                          <Skeleton className="h-8 w-24" />
+                        ) : (
+                          <div
+                            className={`text-metric font-semibold tabular-nums ${metric.valueClassName}`}
+                          >
+                            {intl.formatNumber(metric.count)}
+                          </div>
+                        )}
+                        {'percentage' in metric ? (
+                          reportQuery.isPending ? (
+                            <Skeleton className="h-4 w-16" />
+                          ) : (
+                            <div className="shrink-0 text-sm text-muted-foreground">
+                              {intl.formatNumber(metric.percentage, {
+                                style: 'percent',
+                                maximumFractionDigits: 1,
+                              })}
+                            </div>
+                          )
+                        ) : null}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
               })}
-              description={intl.formatMessage({
-                id: 'reports.safetyInspection.results.selectGroupDescription',
-              })}
-              className="min-h-[22rem]"
-            />
+            </div>
           ) : null}
 
-          {isAuthorized && groupId && validDateRange && !groupsQuery.isError ? (
+          {isAuthorized && validDateRange && !groupsQuery.isError ? (
             reportQuery.isError ? (
               <ErrorState
                 title={intl.formatMessage({
@@ -872,7 +1162,7 @@ export function SafetyInspectionReportPage() {
                   {reportGroups.map((group) => (
                     <Card key={group.id} className="min-w-0">
                       <CardHeader className="pb-2">
-                        <div className="flex w-full min-w-0 items-center justify-between gap-4">
+                        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-4">
                           <div className="flex min-w-0 items-center gap-3">
                             <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
                               <Folder aria-hidden="true" className="size-5" />

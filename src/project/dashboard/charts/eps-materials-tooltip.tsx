@@ -10,8 +10,7 @@ const EPS_MATERIALS_COLORS = {
 export function EpsMaterialsTooltip({
   active,
   payload,
-  label,
-}: Pick<TooltipProps<number, string>, 'active' | 'payload' | 'label'>) {
+}: Pick<TooltipProps<number, string>, 'active' | 'payload'>) {
   const intl = useIntl();
   const point = payload?.[0]?.payload as MaterialDashboardUnitPoint | undefined;
 
@@ -36,7 +35,7 @@ export function EpsMaterialsTooltip({
 
   return (
     <div className="grid min-w-[12rem] gap-2 rounded-lg border border-border bg-background px-3 py-2.5 text-xs shadow-xl">
-      <p className="font-medium text-foreground">{label ?? point.unitName}</p>
+      <p className="font-medium text-foreground">{point.unitName}</p>
       <div className="grid gap-1.5">
         {entries.map((entry) => (
           <div key={entry.label} className="flex items-center gap-2">

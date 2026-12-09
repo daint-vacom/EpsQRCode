@@ -14,6 +14,7 @@ export interface MaterialDashboardTrendPoint {
 export interface MaterialDashboardUnitPoint {
   unitId: string;
   unitName: string;
+  unitShortName: string;
   checkedCount: number;
   needsInspectionCount: number;
   total: number;

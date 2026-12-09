@@ -286,7 +286,7 @@ export function ProjectDashboardPage() {
             </section>
           ) : null}
 
-          <section className="grid items-stretch gap-admin-page-section xl:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+          <section className="grid items-stretch gap-admin-page-section xl:grid-cols-2">
             <ChartCard
               title={intl.formatMessage({
                 id: 'project.dashboard.charts.eps.title',

@@ -3,7 +3,7 @@ const spec = {
   modelImport: '../model/material-dashboard',
   componentName: 'MaterialDashboardEpsMaterialsChart',
   chartKind: 'bar',
-  xField: 'unitName',
+  xField: 'unitShortName',
   series: [
     {
       key: 'checkedCount',

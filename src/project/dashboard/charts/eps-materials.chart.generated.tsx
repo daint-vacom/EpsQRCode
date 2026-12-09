@@ -67,7 +67,7 @@ export function MaterialDashboardEpsMaterialsChart({
           />
           <YAxis
             type="category"
-            dataKey="unitName"
+            dataKey="unitShortName"
             tickLine={false}
             axisLine={false}
             width={136}

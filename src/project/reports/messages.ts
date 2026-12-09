@@ -14,6 +14,9 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.safetyInspection.errors.templateGroupNotFound':
     'Biểu mẫu Excel chưa có sheet được ánh xạ cho một nhóm thiết bị trong báo cáo.',
   'reports.safetyInspection.filters.group': 'Nhóm thiết bị',
+  'reports.safetyInspection.filters.expand': 'Mở rộng bộ lọc',
+  'reports.safetyInspection.filters.collapse': 'Thu gọn bộ lọc',
+  'reports.safetyInspection.filters.advanced': 'Nâng cao',
   'reports.safetyInspection.filters.allGroups': 'Tất cả nhóm thiết bị',
   'reports.safetyInspection.filters.selectGroup': 'Chọn nhóm thiết bị',
   'reports.safetyInspection.filters.model': 'Mẫu thiết bị',
@@ -41,14 +44,27 @@ export const reportMessagesVi: Record<string, string> = {
     'Thiết bị trong kỳ theo đơn vị',
   'reports.safetyInspection.cards.organizationCountsDescription':
     'Thiết bị đến hạn hoặc đã kiểm định trong kỳ.',
+  'reports.safetyInspection.cards.detailView': 'Chi tiết',
+  'reports.safetyInspection.cards.viewSelector': 'Cách hiển thị thống kê',
   'reports.safetyInspection.cards.externalOrganizations': 'Các đơn vị ngoài',
-  'reports.safetyInspection.chart.countLabel':
-    'Thiết bị đến hạn hoặc đã kiểm định trong kỳ',
   'reports.safetyInspection.cards.totalMaterialsInPeriod':
     'Tổng thiết bị trong kỳ',
+  'reports.safetyInspection.details.unit': 'Đơn vị',
+  'reports.safetyInspection.details.materialCount': 'SL thiết bị kiểm định',
+  'reports.safetyInspection.details.inspectedPercent': '% đã kiểm định',
+  'reports.safetyInspection.details.nearestDueDate':
+    'Hạn gần nhất cần kiểm định',
   'reports.safetyInspection.cards.inspectedPercent': 'Đã kiểm định: {percent}%',
   'reports.safetyInspection.chart.statusCountLabel': 'Thiết bị',
   'reports.safetyInspection.chart.statusTotalLabel': 'Thiết bị trong kỳ',
+  'reports.safetyInspection.chart.view': 'Biểu đồ',
+  'reports.safetyInspection.chart.completed': 'Đã kiểm định',
+  'reports.safetyInspection.chart.inProgress': 'Đang kiểm định',
+  'reports.safetyInspection.chart.notInspected': 'Chưa kiểm định',
+  'reports.safetyInspection.summary.total': 'Tổng số thiết bị kiểm định',
+  'reports.safetyInspection.summary.completed': 'Đã kiểm định',
+  'reports.safetyInspection.summary.inProgress': 'Đang kiểm định',
+  'reports.safetyInspection.summary.notInspected': 'Chưa kiểm định',
   'reports.safetyInspection.results.total':
     'Tổng thiết bị trong kỳ (không trùng)',
   'reports.safetyInspection.results.completed': 'Đã kiểm định trong kỳ',
@@ -85,6 +101,9 @@ export const reportMessagesEn: Record<string, string> = {
   'reports.safetyInspection.errors.templateGroupNotFound':
     'The Excel template does not map a worksheet to one of the material groups in this report.',
   'reports.safetyInspection.filters.group': 'Material group',
+  'reports.safetyInspection.filters.expand': 'Expand filters',
+  'reports.safetyInspection.filters.collapse': 'Collapse filters',
+  'reports.safetyInspection.filters.advanced': 'Advanced',
   'reports.safetyInspection.filters.allGroups': 'All material groups',
   'reports.safetyInspection.filters.selectGroup': 'Choose a material group',
   'reports.safetyInspection.filters.model': 'Material model',
@@ -111,15 +130,28 @@ export const reportMessagesEn: Record<string, string> = {
     'Materials in period by organization',
   'reports.safetyInspection.cards.organizationCountsDescription':
     'Materials due for or completing inspection during the period.',
+  'reports.safetyInspection.cards.detailView': 'Details',
+  'reports.safetyInspection.cards.viewSelector': 'Statistics view',
   'reports.safetyInspection.cards.externalOrganizations':
     'External organizations',
-  'reports.safetyInspection.chart.countLabel':
-    'Materials due or inspected during the period',
   'reports.safetyInspection.cards.totalMaterialsInPeriod':
     'Total materials in period',
+  'reports.safetyInspection.details.unit': 'Organization',
+  'reports.safetyInspection.details.materialCount': 'Inspected equipment qty',
+  'reports.safetyInspection.details.inspectedPercent': 'Inspected %',
+  'reports.safetyInspection.details.nearestDueDate':
+    'Nearest inspection due date',
   'reports.safetyInspection.cards.inspectedPercent': 'Inspected: {percent}%',
   'reports.safetyInspection.chart.statusCountLabel': 'Materials',
   'reports.safetyInspection.chart.statusTotalLabel': 'Materials in period',
+  'reports.safetyInspection.chart.view': 'Chart',
+  'reports.safetyInspection.chart.completed': 'Inspected',
+  'reports.safetyInspection.chart.inProgress': 'In progress',
+  'reports.safetyInspection.chart.notInspected': 'Not inspected',
+  'reports.safetyInspection.summary.total': 'Total inspected equipment',
+  'reports.safetyInspection.summary.completed': 'Inspected',
+  'reports.safetyInspection.summary.inProgress': 'In progress',
+  'reports.safetyInspection.summary.notInspected': 'Not inspected',
   'reports.safetyInspection.results.total': 'Unique materials in period',
   'reports.safetyInspection.results.completed': 'Inspected in period',
   'reports.safetyInspection.results.due': 'Due for inspection in period',

@@ -53,6 +53,9 @@ export type SafetyInspectionReportOrganizationCount =
       unitSourceType: 'eps_department';
       materialCount: number;
       completedMaterialCount: number;
+      inProgressMaterialCount: number;
+      notInspectedMaterialCount: number;
+      nearestDueDate: string | null;
     }
   | {
       unitId: null;
@@ -62,6 +65,9 @@ export type SafetyInspectionReportOrganizationCount =
       unitSourceType: 'external';
       materialCount: number;
       completedMaterialCount: number;
+      inProgressMaterialCount: number;
+      notInspectedMaterialCount: number;
+      nearestDueDate: string | null;
     };
 
 export interface SafetyInspectionReportResult {
@@ -137,18 +143,12 @@ export interface SafetyInspectionReportStatusChartPoint {
   fill: string;
 }
 
-export interface SafetyInspectionReportChartPoint {
-  modelId: string;
-  modelCode: string;
-  modelName: string;
+export interface SafetyInspectionReportOrganizationChartPoint {
+  name: string;
+  fullName: string;
   materialCount: number;
-  colorIndex: number;
-  unitCounts: Record<string, number>;
-}
-
-export interface SafetyInspectionReportChartUnit {
-  unitId: string;
-  unitName: string;
-  unitShortName: string | null;
-  seriesKey: string;
+  nearestDueDate: string | null;
+  completedMaterialCount: number;
+  inProgressMaterialCount: number;
+  notInspectedMaterialCount: number;
 }
