@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { MaterialDashboardEpsMaterialsChart } from '@/project/dashboard/charts/eps-materials.chart.generated';
 import { MaterialDashboardHandoverTrendChart } from '@/project/dashboard/charts/handover-trend.chart.generated';
 import { MaterialDashboardInspectionStatusChart } from '@/project/dashboard/charts/inspection-status.chart.generated';
@@ -23,8 +23,10 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { useIntl } from 'react-intl';
+import { useSearchParams } from 'react-router-dom';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { mergeSearchParams } from '@/lib/search-params';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { AdminMetricStrip } from '@/components/ui/admin-metric-strip';
@@ -42,6 +44,7 @@ const INSPECTION_COLORS = {
 } as const;
 
 type DashboardView = 'default' | 'handover' | 'accounting' | 'inspection';
+const DASHBOARD_VIEW_SEARCH_PARAM = 'dashboardView';
 
 function getCurrentVietnamMonth(): {
   key: string;
@@ -123,8 +126,8 @@ export function ProjectDashboardPage() {
   const intl = useIntl();
   const { hasPermission } = useUser();
   const { isPermissionsPending } = useWorkspace();
+  const [searchParams, setSearchParams] = useSearchParams();
   const currentMonth = useMemo(getCurrentVietnamMonth, []);
-  const [selectedView, setSelectedView] = useState<DashboardView>('default');
   const canViewMaterials = hasPermission(MATERIAL_PERMISSION_CODES.view);
   const canViewReceipts = hasPermission(MATERIAL_RECEIPT_PERMISSION_CODES.view);
   const canViewHandovers = hasPermission(HANDOVER_PERMISSION_CODES.view);
@@ -157,10 +160,23 @@ export function ProjectDashboardPage() {
     });
   }
 
+  const requestedView = searchParams.get(DASHBOARD_VIEW_SEARCH_PARAM);
   const activeViewOption =
-    viewOptions.find((option) => option.value === selectedView) ??
+    viewOptions.find((option) => option.value === requestedView) ??
     viewOptions[0];
   const activeView = activeViewOption?.value;
+  useEffect(() => {
+    if (isPermissionsPending || !activeView) return;
+    if (requestedView === activeView) return;
+
+    setSearchParams(
+      (current) =>
+        mergeSearchParams(current, {
+          [DASHBOARD_VIEW_SEARCH_PARAM]: activeView,
+        }),
+      { replace: true },
+    );
+  }, [activeView, isPermissionsPending, requestedView, setSearchParams]);
   const query = useMaterialDashboardSummaryQuery(
     `${currentMonth.key}-01`,
     !isPermissionsPending && canViewMaterials && activeView === 'default',
@@ -225,7 +241,13 @@ export function ProjectDashboardPage() {
         value={activeView ?? '__no_authorized_view__'}
         onValueChange={(value) => {
           if (viewOptions.some((option) => option.value === value)) {
-            setSelectedView(value as DashboardView);
+            setSearchParams(
+              (current) =>
+                mergeSearchParams(current, {
+                  [DASHBOARD_VIEW_SEARCH_PARAM]: value,
+                }),
+              { replace: true },
+            );
           }
         }}
         className="flex min-w-0 flex-col gap-admin-page-section"

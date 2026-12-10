@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ROUTES } from '@/constants/routes';
+import { loadEpsOwnerEmployees } from '@/project/custodians/api/custodians.api';
 import {
   EpsTeamSelect,
   EpsUnitSelect,
@@ -13,6 +14,7 @@ import { getMaterialGroupDescendantIds } from '@/project/material-groups/model/m
 import { useMaterialModelsQuery } from '@/project/material-models/hooks/use-material-models';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { MaterialModelSelectionDialog } from '@/project/receipts/components/material-model-selection-dialog';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowUpRight,
   BadgeCheck,
@@ -28,11 +30,12 @@ import {
   X,
 } from 'lucide-react';
 import { useIntl } from 'react-intl';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { formatDate } from '@/lib/date';
 import { getApiErrorMessage } from '@/lib/errors';
+import { mergeSearchParams } from '@/lib/search-params';
 import { SpreadsheetError } from '@/lib/spreadsheets/xlsx';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -65,7 +68,6 @@ import { SafetyInspectionReportOrganizationChart } from '../charts/safety-inspec
 import { ReportPeriodSelect } from '../components/report-period-select';
 import { useSafetyInspectionReportQuery } from '../hooks/use-safety-inspection-report';
 import {
-  isReportPeriodKey,
   resolveReportPeriod,
   type ReportPeriodKey,
 } from '../model/report-period';
@@ -77,6 +79,10 @@ import type {
   SafetyInspectionReportOrganizationCount,
   SafetyInspectionReportTeamCount,
 } from '../model/safety-inspection-report';
+import {
+  readSafetyInspectionReportUrlState,
+  SAFETY_INSPECTION_REPORT_SEARCH_PARAMS,
+} from '../model/safety-inspection-report-url';
 import { createSafetyInspectionReportExport } from '../spreadsheet/safety-inspection-report-export';
 
 const EMPTY_GROUPS: MaterialGroup[] = [];
@@ -222,68 +228,124 @@ export function SafetyInspectionReportPage({
 } = {}) {
   const intl = useIntl();
   const navigate = useNavigate();
-  const location = useLocation();
-  const { hasPermission } = useUser();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { hasPermission, userId } = useUser();
   const { isPermissionsPending } = useWorkspace();
   const canView = hasPermission(MATERIAL_PERMISSION_CODES.view);
-  const routeRange = (
-    location.state as {
-      safetyInspectionReportRange?: {
-        startDate?: string;
-        endDate?: string;
-        period?: ReportPeriodKey;
-        periodYear?: number;
-      };
-    } | null
-  )?.safetyInspectionReportRange;
-  const hasRouteRange = Boolean(
-    routeRange?.startDate &&
-    routeRange.endDate &&
-    routeRange.startDate <= routeRange.endDate,
-  );
   const currentYearRange = resolveReportPeriod('current-year');
   const currentYear = Number(currentYearRange.from.slice(0, 4));
-  const initialRange = hasRouteRange
-    ? {
-        startDate: routeRange?.startDate ?? '',
-        endDate: routeRange?.endDate ?? '',
-      }
-    : {
-        startDate: currentYearRange.from,
-        endDate: currentYearRange.to,
-      };
-  const [groupId, setGroupId] = useState('');
-  const [modelId, setModelId] = useState('');
-  const [epsDepartmentId, setEpsDepartmentId] = useState('');
-  const [epsTeamId, setEpsTeamId] = useState('');
-  const [epsEmployeeId, setEpsEmployeeId] = useState('');
+  const urlState = readSafetyInspectionReportUrlState(
+    searchParams,
+    currentYear,
+  );
+  const {
+    selectedPeriod,
+    selectedPeriodYear,
+    startDate,
+    endDate,
+    groupId,
+    modelId,
+    epsDepartmentId,
+    epsTeamId,
+    epsEmployeeId,
+    epsEmployeeCode,
+    organizationView,
+  } = urlState;
+  const updateReportSearchParams = useCallback(
+    (updates: Record<string, string | number | null | undefined>) => {
+      setSearchParams((current) => mergeSearchParams(current, updates), {
+        replace: true,
+      });
+    },
+    [setSearchParams],
+  );
+  useEffect(() => {
+    const queryKeys = SAFETY_INSPECTION_REPORT_SEARCH_PARAMS;
+    const updates: Record<string, string | number | null> =
+      selectedPeriod !== undefined
+        ? {
+            [queryKeys.period]: selectedPeriod,
+            [queryKeys.year]: selectedPeriodYear,
+            [queryKeys.startDate]: null,
+            [queryKeys.endDate]: null,
+          }
+        : {
+            [queryKeys.period]: null,
+            [queryKeys.year]: selectedPeriodYear,
+            [queryKeys.startDate]: startDate,
+            [queryKeys.endDate]: endDate,
+          };
+    updates[queryKeys.organizationView] = organizationView;
+
+    const hasChanges = Object.entries(updates).some(([key, value]) =>
+      value === null || value === undefined || value === ''
+        ? searchParams.has(key)
+        : searchParams.get(key) !== String(value),
+    );
+    if (hasChanges) updateReportSearchParams(updates);
+  }, [
+    endDate,
+    organizationView,
+    searchParams,
+    selectedPeriod,
+    selectedPeriodYear,
+    startDate,
+    updateReportSearchParams,
+  ]);
   const [selectedEpsEmployee, setSelectedEpsEmployee] =
     useState<EpsEmployeeCatalogEntry | null>(null);
   const [isFiltersExpanded, setIsFiltersExpanded] = useState(false);
-  const [organizationView, setOrganizationView] = useState<'chart' | 'details'>(
-    'chart',
-  );
   const [isModelSelectionOpen, setIsModelSelectionOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [selectedPeriod, setSelectedPeriod] = useState<
-    ReportPeriodKey | undefined
-  >(
-    hasRouteRange
-      ? isReportPeriodKey(routeRange?.period)
-        ? routeRange.period
-        : undefined
-      : 'current-year',
-  );
-  const [selectedPeriodYear, setSelectedPeriodYear] = useState(
-    hasRouteRange && Number.isInteger(routeRange?.periodYear)
-      ? (routeRange?.periodYear ?? currentYear)
-      : hasRouteRange
-        ? Number(initialRange.startDate.slice(0, 4))
-        : currentYear,
-  );
-  const [startDate, setStartDate] = useState(initialRange.startDate);
-  const [endDate, setEndDate] = useState(initialRange.endDate);
   const canLoadFilters = !isPermissionsPending && canView;
+  const selectedEmployeeLookupQuery = useQuery({
+    queryKey: [
+      'project',
+      'reports',
+      'safety-inspection-selected-employee',
+      userId,
+      epsEmployeeId,
+      epsEmployeeCode,
+      epsDepartmentId,
+      epsTeamId,
+    ],
+    queryFn: async ({ signal }) => {
+      const result = await loadEpsOwnerEmployees(
+        {
+          search: epsEmployeeCode,
+          departmentId: epsDepartmentId || undefined,
+          teamId: epsTeamId || undefined,
+          page: 1,
+          pageSize: 100,
+          accessMode: 'view',
+        },
+        signal,
+      );
+      return (
+        result.items.find((employee) => employee.id === epsEmployeeId) ?? null
+      );
+    },
+    enabled:
+      canLoadFilters &&
+      Boolean(epsEmployeeId && epsEmployeeCode) &&
+      selectedEpsEmployee?.id !== epsEmployeeId,
+    retry: 0,
+  });
+  const resolvedSelectedEpsEmployee =
+    selectedEpsEmployee?.id === epsEmployeeId
+      ? selectedEpsEmployee
+      : selectedEmployeeLookupQuery.data?.id === epsEmployeeId
+        ? selectedEmployeeLookupQuery.data
+        : null;
+  const selectedEpsEmployeeOption = resolvedSelectedEpsEmployee
+    ? toEmployeeOption(resolvedSelectedEpsEmployee)
+    : epsEmployeeId
+      ? {
+          value: epsEmployeeId,
+          label: epsEmployeeCode || epsEmployeeId,
+          searchableText: epsEmployeeCode || epsEmployeeId,
+        }
+      : undefined;
   const groupsQuery = useMaterialGroupsQuery(canLoadFilters);
   const groups = groupsQuery.data ?? EMPTY_GROUPS;
   const activeGroups = useMemo(
@@ -575,21 +637,29 @@ export function SafetyInspectionReportPage({
   };
 
   const changeDate =
-    (setter: (value: string) => void) => (value: Date | string | undefined) => {
+    (field: 'startDate' | 'endDate') => (value: Date | string | undefined) => {
       const nextDate = typeof value === 'string' ? value : '';
-      setter(nextDate);
-      setSelectedPeriod(undefined);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(nextDate)) {
-        setSelectedPeriodYear(Number(nextDate.slice(0, 4)));
-      }
+      const nextYear = /^\d{4}-\d{2}-\d{2}$/.test(nextDate)
+        ? Number(nextDate.slice(0, 4))
+        : selectedPeriodYear;
+      const queryKeys = SAFETY_INSPECTION_REPORT_SEARCH_PARAMS;
+      updateReportSearchParams({
+        [queryKeys.startDate]: field === 'startDate' ? nextDate : startDate,
+        [queryKeys.endDate]: field === 'endDate' ? nextDate : endDate,
+        [queryKeys.period]: null,
+        [queryKeys.year]: nextYear,
+      });
     };
 
   const handlePeriodChange = (period: ReportPeriodKey, year: number) => {
     const range = resolveReportPeriod(period, year);
-    setSelectedPeriod(period);
-    setSelectedPeriodYear(year);
-    setStartDate(range.from);
-    setEndDate(range.to);
+    const queryKeys = SAFETY_INSPECTION_REPORT_SEARCH_PARAMS;
+    updateReportSearchParams({
+      [queryKeys.period]: period,
+      [queryKeys.year]: year,
+      [queryKeys.startDate]: range.from,
+      [queryKeys.endDate]: range.to,
+    });
   };
 
   const organizationCountsCard = (
@@ -598,7 +668,9 @@ export function SafetyInspectionReportPage({
       value={organizationView}
       onValueChange={(value) => {
         if (value === 'chart' || value === 'details') {
-          setOrganizationView(value);
+          updateReportSearchParams({
+            [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.organizationView]: value,
+          });
         }
       }}
     >
@@ -825,7 +897,7 @@ export function SafetyInspectionReportPage({
                           <DatePickerInput
                             id="safety-report-start-date"
                             value={startDate}
-                            onChange={changeDate(setStartDate)}
+                            onChange={changeDate('startDate')}
                             valueMode="iso-date"
                             variant="md"
                             calendarLabel={intl.formatMessage({
@@ -845,7 +917,7 @@ export function SafetyInspectionReportPage({
                           <DatePickerInput
                             id="safety-report-end-date"
                             value={endDate}
-                            onChange={changeDate(setEndDate)}
+                            onChange={changeDate('endDate')}
                             valueMode="iso-date"
                             variant="md"
                             calendarLabel={intl.formatMessage({
@@ -886,8 +958,12 @@ export function SafetyInspectionReportPage({
                                     groups={activeGroups}
                                     value={groupId}
                                     onChange={(value) => {
-                                      setGroupId(value);
-                                      setModelId('');
+                                      updateReportSearchParams({
+                                        [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.groupId]:
+                                          value,
+                                        [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.modelId]:
+                                          null,
+                                      });
                                     }}
                                     placeholder={intl.formatMessage({
                                       id: 'reports.safetyInspection.filters.allGroups',
@@ -939,7 +1015,12 @@ export function SafetyInspectionReportPage({
                                         aria-label={intl.formatMessage({
                                           id: 'reports.safetyInspection.filters.clearModel',
                                         })}
-                                        onClick={() => setModelId('')}
+                                        onClick={() =>
+                                          updateReportSearchParams({
+                                            [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.modelId]:
+                                              null,
+                                          })
+                                        }
                                       >
                                         <X aria-hidden="true" />
                                       </Button>
@@ -961,10 +1042,17 @@ export function SafetyInspectionReportPage({
                                   })}
                                   value={epsDepartmentId}
                                   onChange={(value) => {
-                                    setEpsDepartmentId(value);
-                                    setEpsTeamId('');
-                                    setEpsEmployeeId('');
                                     setSelectedEpsEmployee(null);
+                                    updateReportSearchParams({
+                                      [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.departmentId]:
+                                        value,
+                                      [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.teamId]:
+                                        null,
+                                      [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.employeeId]:
+                                        null,
+                                      [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.employeeCode]:
+                                        null,
+                                    });
                                   }}
                                   canDeselect
                                   size="md"
@@ -985,9 +1073,15 @@ export function SafetyInspectionReportPage({
                                   departmentId={epsDepartmentId || undefined}
                                   value={epsTeamId}
                                   onChange={(value) => {
-                                    setEpsTeamId(value);
-                                    setEpsEmployeeId('');
                                     setSelectedEpsEmployee(null);
+                                    updateReportSearchParams({
+                                      [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.teamId]:
+                                        value,
+                                      [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.employeeId]:
+                                        null,
+                                      [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.employeeCode]:
+                                        null,
+                                    });
                                   }}
                                   canDeselect
                                   size="md"
@@ -1009,15 +1103,16 @@ export function SafetyInspectionReportPage({
                                   departmentId={epsDepartmentId || undefined}
                                   teamId={epsTeamId || undefined}
                                   value={epsEmployeeId}
-                                  selectedOption={
-                                    selectedEpsEmployee
-                                      ? toEmployeeOption(selectedEpsEmployee)
-                                      : undefined
-                                  }
+                                  selectedOption={selectedEpsEmployeeOption}
                                   onSelect={(option) => {
                                     const employee = option?.data ?? null;
                                     setSelectedEpsEmployee(employee);
-                                    setEpsEmployeeId(employee?.id ?? '');
+                                    updateReportSearchParams({
+                                      [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.employeeId]:
+                                        employee?.id,
+                                      [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.employeeCode]:
+                                        employee?.code,
+                                    });
                                   }}
                                   canDeselect
                                   enabled={
@@ -1063,18 +1158,13 @@ export function SafetyInspectionReportPage({
                         variant="outline"
                         size="md"
                         className="justify-self-end md:col-start-2 md:row-start-1"
-                        onClick={() =>
-                          navigate(ROUTES.PROJECT.SAFETY_INSPECTION_REPORT, {
-                            state: {
-                              safetyInspectionReportRange: {
-                                startDate,
-                                endDate,
-                                period: selectedPeriod,
-                                periodYear: selectedPeriodYear,
-                              },
-                            },
-                          })
-                        }
+                        onClick={() => {
+                          const search = searchParams.toString();
+                          navigate({
+                            pathname: ROUTES.PROJECT.SAFETY_INSPECTION_REPORT,
+                            search: search ? `?${search}` : '',
+                          });
+                        }}
                       >
                         <ArrowUpRight aria-hidden="true" />
                         {intl.formatMessage({
@@ -1331,7 +1421,12 @@ export function SafetyInspectionReportPage({
       <MaterialModelSelectionDialog
         open={isModelSelectionOpen}
         onOpenChange={setIsModelSelectionOpen}
-        onConfirm={(selectedModels) => setModelId(selectedModels[0]?.id ?? '')}
+        onConfirm={(selectedModels) =>
+          updateReportSearchParams({
+            [SAFETY_INSPECTION_REPORT_SEARCH_PARAMS.modelId]:
+              selectedModels[0]?.id,
+          })
+        }
         selectionMode="single"
         groupIds={groupIds}
         selectedModelIds={selectedModelIds}
