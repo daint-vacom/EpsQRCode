@@ -70,11 +70,28 @@ export type SafetyInspectionReportOrganizationCount =
       nearestDueDate: string | null;
     };
 
+export interface SafetyInspectionReportTeamCount {
+  teamId: string | null;
+  teamCode: string | null;
+  teamName: string | null;
+  teamShortName: string | null;
+  unitId: string;
+  unitName: string;
+  unitShortName: string | null;
+  materialCount: number;
+  completedMaterialCount: number;
+  inProgressMaterialCount: number;
+  notInspectedMaterialCount: number;
+  nearestDueDate: string | null;
+}
+
 export interface SafetyInspectionReportResult {
   items: SafetyInspectionReportItem[];
   models: SafetyInspectionReportModel[];
   units: SafetyInspectionReportUnit[];
   organizationCounts: SafetyInspectionReportOrganizationCount[];
+  organizationBreakdown: 'unit' | 'team';
+  teamCounts: SafetyInspectionReportTeamCount[];
   totalMaterials: number;
   completedMaterials: number;
   dueMaterials: number;

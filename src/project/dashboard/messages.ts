@@ -1,5 +1,16 @@
 export const dashboardMessagesVi: Record<string, string> = {
   'project.dashboard.title': 'Tổng quan thiết bị',
+  'project.dashboard.views.default': 'Mặc định',
+  'project.dashboard.views.handover': 'Bàn giao',
+  'project.dashboard.views.accounting': 'Kế toán',
+  'project.dashboard.views.inspection': 'Kiểm định',
+  'project.dashboard.views.placeholderTitle': 'Báo cáo đang được chuẩn bị',
+  'project.dashboard.views.placeholderDescription':
+    'Nội dung báo cáo {view} sẽ được bổ sung sau.',
+  'project.dashboard.errors.noViewAccessTitle':
+    'Bạn chưa được cấp quyền xem nội dung tổng quan',
+  'project.dashboard.errors.noViewAccess':
+    'Liên hệ quản trị viên để được cấp quyền phù hợp.',
   'project.dashboard.metrics.total': 'Tổng thiết bị',
   'project.dashboard.metrics.available': 'Có sẵn',
   'project.dashboard.metrics.loaned': 'Đang mượn',
@@ -26,6 +37,17 @@ export const dashboardMessagesVi: Record<string, string> = {
 
 export const dashboardMessagesEn: Record<string, string> = {
   'project.dashboard.title': 'Materials overview',
+  'project.dashboard.views.default': 'Default',
+  'project.dashboard.views.handover': 'Handover',
+  'project.dashboard.views.accounting': 'Accounting',
+  'project.dashboard.views.inspection': 'Inspection',
+  'project.dashboard.views.placeholderTitle': 'Report coming soon',
+  'project.dashboard.views.placeholderDescription':
+    'The {view} report will be added in a later step.',
+  'project.dashboard.errors.noViewAccessTitle':
+    'You do not have access to overview content',
+  'project.dashboard.errors.noViewAccess':
+    'Contact an administrator to request access.',
   'project.dashboard.metrics.total': 'Total materials',
   'project.dashboard.metrics.available': 'Available',
   'project.dashboard.metrics.loaned': 'On loan',

@@ -1,4 +1,4 @@
-import { useMemo, useState, type UIEvent } from 'react';
+import { useMemo, useState } from 'react';
 import { ROUTES } from '@/constants/routes';
 import {
   EpsTeamSelect,
@@ -14,6 +14,7 @@ import { useMaterialModelsQuery } from '@/project/material-models/hooks/use-mate
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { MaterialModelSelectionDialog } from '@/project/receipts/components/material-model-selection-dialog';
 import {
+  ArrowUpRight,
   BadgeCheck,
   BarChart3,
   Boxes,
@@ -27,7 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { useIntl } from 'react-intl';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { formatDate } from '@/lib/date';
@@ -52,13 +53,6 @@ import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { Progress } from '@/components/ui/progress';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -68,13 +62,20 @@ import {
 } from '@/components/ui/tooltip';
 import { MaterialIdentity } from '@/components/material-identity';
 import { SafetyInspectionReportOrganizationChart } from '../charts/safety-inspection-organization.chart.generated';
+import { ReportPeriodSelect } from '../components/report-period-select';
 import { useSafetyInspectionReportQuery } from '../hooks/use-safety-inspection-report';
+import {
+  isReportPeriodKey,
+  resolveReportPeriod,
+  type ReportPeriodKey,
+} from '../model/report-period';
 import type {
   SafetyInspectionReportFilters,
   SafetyInspectionReportItem,
   SafetyInspectionReportModel,
   SafetyInspectionReportOrganizationChartPoint,
   SafetyInspectionReportOrganizationCount,
+  SafetyInspectionReportTeamCount,
 } from '../model/safety-inspection-report';
 import { createSafetyInspectionReportExport } from '../spreadsheet/safety-inspection-report-export';
 
@@ -82,9 +83,8 @@ const EMPTY_GROUPS: MaterialGroup[] = [];
 const EMPTY_REPORT_ITEMS: SafetyInspectionReportItem[] = [];
 const EMPTY_REPORT_MODELS: SafetyInspectionReportModel[] = [];
 const EMPTY_ORGANIZATION_COUNTS: SafetyInspectionReportOrganizationCount[] = [];
+const EMPTY_TEAM_COUNTS: SafetyInspectionReportTeamCount[] = [];
 const EMPTY_SELECTED_MODEL_IDS: string[] = [];
-const YEAR_OPTIONS_PAGE_SIZE = 10;
-
 interface SafetyInspectionReportModelProgress {
   modelId: string;
   modelCode: string;
@@ -104,7 +104,7 @@ interface SafetyInspectionReportGroupCards {
 }
 
 interface SafetyInspectionOrganizationDetailLabels {
-  unit: string;
+  organization: string;
   materialCount: string;
   inspectedPercent: string;
   nearestDueDate: string;
@@ -126,7 +126,7 @@ function SafetyInspectionOrganizationDetails({
       className="min-w-0 overflow-x-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       role="region"
       tabIndex={0}
-      aria-label={labels.unit}
+      aria-label={labels.organization}
     >
       <table className="w-full min-w-[35rem] table-fixed text-sm">
         <colgroup>
@@ -138,7 +138,7 @@ function SafetyInspectionOrganizationDetails({
         <thead>
           <tr className="bg-primary/10 text-primary">
             <th scope="col" className="px-2 py-2 text-left font-semibold">
-              {labels.unit}
+              {labels.organization}
             </th>
             <th scope="col" className="px-2 py-2 text-right font-semibold">
               {labels.materialCount}
@@ -206,19 +206,6 @@ function SafetyInspectionOrganizationDetails({
   );
 }
 
-function getCurrentVietnameseYear() {
-  return Number(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Ho_Chi_Minh',
-      year: 'numeric',
-    }).format(new Date()),
-  );
-}
-
-function getYearRange(year: number) {
-  return { startDate: `${year}-01-01`, endDate: `${year}-12-31` };
-}
-
 function toEmployeeOption(employee: EpsEmployeeCatalogEntry) {
   return {
     value: employee.id,
@@ -228,12 +215,43 @@ function toEmployeeOption(employee: EpsEmployeeCatalogEntry) {
   };
 }
 
-export function SafetyInspectionReportPage() {
+export function SafetyInspectionReportPage({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   const intl = useIntl();
   const navigate = useNavigate();
+  const location = useLocation();
   const { hasPermission } = useUser();
   const { isPermissionsPending } = useWorkspace();
   const canView = hasPermission(MATERIAL_PERMISSION_CODES.view);
+  const routeRange = (
+    location.state as {
+      safetyInspectionReportRange?: {
+        startDate?: string;
+        endDate?: string;
+        period?: ReportPeriodKey;
+        periodYear?: number;
+      };
+    } | null
+  )?.safetyInspectionReportRange;
+  const hasRouteRange = Boolean(
+    routeRange?.startDate &&
+    routeRange.endDate &&
+    routeRange.startDate <= routeRange.endDate,
+  );
+  const currentYearRange = resolveReportPeriod('current-year');
+  const currentYear = Number(currentYearRange.from.slice(0, 4));
+  const initialRange = hasRouteRange
+    ? {
+        startDate: routeRange?.startDate ?? '',
+        endDate: routeRange?.endDate ?? '',
+      }
+    : {
+        startDate: currentYearRange.from,
+        endDate: currentYearRange.to,
+      };
   const [groupId, setGroupId] = useState('');
   const [modelId, setModelId] = useState('');
   const [epsDepartmentId, setEpsDepartmentId] = useState('');
@@ -247,18 +265,24 @@ export function SafetyInspectionReportPage() {
   );
   const [isModelSelectionOpen, setIsModelSelectionOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const currentYear = getCurrentVietnameseYear();
-  const [selectedYear, setSelectedYear] = useState(String(currentYear));
-  const [firstYear, setFirstYear] = useState(
-    currentYear - YEAR_OPTIONS_PAGE_SIZE,
+  const [selectedPeriod, setSelectedPeriod] = useState<
+    ReportPeriodKey | undefined
+  >(
+    hasRouteRange
+      ? isReportPeriodKey(routeRange?.period)
+        ? routeRange.period
+        : undefined
+      : 'current-year',
   );
-  const [lastYear, setLastYear] = useState(
-    currentYear + YEAR_OPTIONS_PAGE_SIZE,
+  const [selectedPeriodYear, setSelectedPeriodYear] = useState(
+    hasRouteRange && Number.isInteger(routeRange?.periodYear)
+      ? (routeRange?.periodYear ?? currentYear)
+      : hasRouteRange
+        ? Number(initialRange.startDate.slice(0, 4))
+        : currentYear,
   );
-  const [startDate, setStartDate] = useState(
-    getYearRange(currentYear).startDate,
-  );
-  const [endDate, setEndDate] = useState(getYearRange(currentYear).endDate);
+  const [startDate, setStartDate] = useState(initialRange.startDate);
+  const [endDate, setEndDate] = useState(initialRange.endDate);
   const canLoadFilters = !isPermissionsPending && canView;
   const groupsQuery = useMaterialGroupsQuery(canLoadFilters);
   const groups = groupsQuery.data ?? EMPTY_GROUPS;
@@ -309,6 +333,10 @@ export function SafetyInspectionReportPage() {
   const models = reportQuery.data?.models ?? EMPTY_REPORT_MODELS;
   const organizationCounts =
     reportQuery.data?.organizationCounts ?? EMPTY_ORGANIZATION_COUNTS;
+  const teamCounts = reportQuery.data?.teamCounts ?? EMPTY_TEAM_COUNTS;
+  const organizationBreakdown =
+    reportQuery.data?.organizationBreakdown ?? 'unit';
+  const isTeamBreakdown = organizationBreakdown === 'team';
   const summaryTotalCount = reportQuery.data?.totalMaterials ?? 0;
   const getSummaryPercent = (count: number) =>
     summaryTotalCount > 0 ? count / summaryTotalCount : 0;
@@ -367,43 +395,78 @@ export function SafetyInspectionReportPage() {
       { unitSourceType: 'external' }
     > => organization.unitSourceType === 'external',
   );
-  const organizationChartData = useMemo(
-    () => [
-      ...epsOrganizationCounts.map((organization) => ({
-        name:
-          organization.unitShortName ||
-          organization.unitCode ||
-          organization.unitName,
-        fullName: organization.unitName,
-        materialCount: organization.materialCount,
-        completedMaterialCount: organization.completedMaterialCount,
-        nearestDueDate: organization.nearestDueDate,
-        inProgressMaterialCount: organization.inProgressMaterialCount,
-        notInspectedMaterialCount: organization.notInspectedMaterialCount,
-      })),
-      ...(externalOrganizationCount
-        ? [
-            {
-              name: intl.formatMessage({
-                id: 'reports.safetyInspection.cards.externalOrganizations',
-              }),
-              fullName: intl.formatMessage({
-                id: 'reports.safetyInspection.cards.externalOrganizations',
-              }),
-              materialCount: externalOrganizationCount.materialCount,
-              completedMaterialCount:
-                externalOrganizationCount.completedMaterialCount,
-              nearestDueDate: externalOrganizationCount.nearestDueDate,
-              inProgressMaterialCount:
-                externalOrganizationCount.inProgressMaterialCount,
-              notInspectedMaterialCount:
-                externalOrganizationCount.notInspectedMaterialCount,
-            },
-          ]
-        : []),
+  const organizationChartData = useMemo<
+    SafetyInspectionReportOrganizationChartPoint[]
+  >(
+    () =>
+      isTeamBreakdown
+        ? teamCounts.map((team) => {
+            const teamName =
+              team.teamShortName ||
+              team.teamCode ||
+              team.teamName ||
+              intl.formatMessage({
+                id: 'reports.safetyInspection.cards.unassignedTeam',
+              });
+            const fullTeamName = team.teamName || teamName;
+
+            return {
+              name: teamName,
+              fullName: `${fullTeamName} — ${team.unitName}`,
+              materialCount: team.materialCount,
+              completedMaterialCount: team.completedMaterialCount,
+              nearestDueDate: team.nearestDueDate,
+              inProgressMaterialCount: team.inProgressMaterialCount,
+              notInspectedMaterialCount: team.notInspectedMaterialCount,
+            };
+          })
+        : [
+            ...epsOrganizationCounts.map((organization) => ({
+              name:
+                organization.unitShortName ||
+                organization.unitCode ||
+                organization.unitName,
+              fullName: organization.unitName,
+              materialCount: organization.materialCount,
+              completedMaterialCount: organization.completedMaterialCount,
+              nearestDueDate: organization.nearestDueDate,
+              inProgressMaterialCount: organization.inProgressMaterialCount,
+              notInspectedMaterialCount: organization.notInspectedMaterialCount,
+            })),
+            ...(externalOrganizationCount
+              ? [
+                  {
+                    name: intl.formatMessage({
+                      id: 'reports.safetyInspection.cards.externalOrganizations',
+                    }),
+                    fullName: intl.formatMessage({
+                      id: 'reports.safetyInspection.cards.externalOrganizations',
+                    }),
+                    materialCount: externalOrganizationCount.materialCount,
+                    completedMaterialCount:
+                      externalOrganizationCount.completedMaterialCount,
+                    nearestDueDate: externalOrganizationCount.nearestDueDate,
+                    inProgressMaterialCount:
+                      externalOrganizationCount.inProgressMaterialCount,
+                    notInspectedMaterialCount:
+                      externalOrganizationCount.notInspectedMaterialCount,
+                  },
+                ]
+              : []),
+          ],
+    [
+      epsOrganizationCounts,
+      externalOrganizationCount,
+      intl,
+      isTeamBreakdown,
+      teamCounts,
     ],
-    [epsOrganizationCounts, externalOrganizationCount, intl],
   );
+  const organizationCountsTitle = intl.formatMessage({
+    id: isTeamBreakdown
+      ? 'reports.safetyInspection.cards.teamCountsTitle'
+      : 'reports.safetyInspection.cards.organizationCountsTitle',
+  });
   const modelCatalogById = useMemo(
     () => new Map((modelsQuery.data ?? []).map((model) => [model.id, model])),
     [modelsQuery.data],
@@ -479,15 +542,6 @@ export function SafetyInspectionReportPage() {
 
     return [...grouped.values()];
   }, [groupId, groups, items, models]);
-  const years = useMemo(
-    () =>
-      Array.from(
-        { length: lastYear - firstYear + 1 },
-        (_, index) => firstYear + index,
-      ),
-    [firstYear, lastYear],
-  );
-  const yearOptions = years.map(String);
   const isAuthorized = !isPermissionsPending && canView;
 
   const handleExport = async () => {
@@ -522,36 +576,20 @@ export function SafetyInspectionReportPage() {
 
   const changeDate =
     (setter: (value: string) => void) => (value: Date | string | undefined) => {
-      setter(typeof value === 'string' ? value : '');
-      setSelectedYear('custom');
+      const nextDate = typeof value === 'string' ? value : '';
+      setter(nextDate);
+      setSelectedPeriod(undefined);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(nextDate)) {
+        setSelectedPeriodYear(Number(nextDate.slice(0, 4)));
+      }
     };
 
-  const handleYearChange = (value: string) => {
-    setSelectedYear(value);
-    if (value === 'custom') return;
-    const range = getYearRange(Number(value));
-    setStartDate(range.startDate);
-    setEndDate(range.endDate);
-  };
-
-  const handleYearOptionsScroll = (event: UIEvent<HTMLDivElement>) => {
-    const viewport = event.target;
-    if (!(viewport instanceof HTMLDivElement)) return;
-
-    if (viewport.scrollTop <= 0) {
-      const previousHeight = viewport.scrollHeight;
-      setFirstYear((year) => year - YEAR_OPTIONS_PAGE_SIZE);
-      requestAnimationFrame(() => {
-        viewport.scrollTop += viewport.scrollHeight - previousHeight;
-      });
-      return;
-    }
-
-    const distanceToBottom =
-      viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
-    if (distanceToBottom <= 24) {
-      setLastYear((year) => year + YEAR_OPTIONS_PAGE_SIZE);
-    }
+  const handlePeriodChange = (period: ReportPeriodKey, year: number) => {
+    const range = resolveReportPeriod(period, year);
+    setSelectedPeriod(period);
+    setSelectedPeriodYear(year);
+    setStartDate(range.from);
+    setEndDate(range.to);
   };
 
   const organizationCountsCard = (
@@ -567,11 +605,7 @@ export function SafetyInspectionReportPage() {
       <Card className="min-w-0">
         <CardHeader className="flex flex-col gap-3 pb-2 sm:flex-row sm:items-start sm:justify-between">
           <CardHeading className="min-w-0">
-            <CardTitle>
-              {intl.formatMessage({
-                id: 'reports.safetyInspection.cards.organizationCountsTitle',
-              })}
-            </CardTitle>
+            <CardTitle>{organizationCountsTitle}</CardTitle>
           </CardHeading>
           <TabsList
             variant="button"
@@ -599,9 +633,7 @@ export function SafetyInspectionReportPage() {
             <div
               className="min-w-0"
               role="region"
-              aria-label={intl.formatMessage({
-                id: 'reports.safetyInspection.cards.organizationCountsTitle',
-              })}
+              aria-label={organizationCountsTitle}
             >
               <SafetyInspectionReportOrganizationChart
                 data={organizationChartData}
@@ -635,8 +667,10 @@ export function SafetyInspectionReportPage() {
             <SafetyInspectionOrganizationDetails
               data={organizationChartData}
               labels={{
-                unit: intl.formatMessage({
-                  id: 'reports.safetyInspection.details.unit',
+                organization: intl.formatMessage({
+                  id: isTeamBreakdown
+                    ? 'reports.safetyInspection.details.team'
+                    : 'reports.safetyInspection.details.unit',
                 }),
                 materialCount: intl.formatMessage({
                   id: 'reports.safetyInspection.details.materialCount',
@@ -663,48 +697,64 @@ export function SafetyInspectionReportPage() {
   );
 
   return (
-    <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
-      <div className="shrink-0 px-admin-page-x py-admin-page-header-y">
-        <PageHeader
-          title={intl.formatMessage({ id: 'reports.safetyInspection.title' })}
-          icon={PROJECT_FEATURE_ICONS.reports}
-          showBackButton
-          backLabel={intl.formatMessage({
-            id: 'reports.safetyInspection.back',
-          })}
-          onBack={() => navigate(ROUTES.PROJECT.REPORTS)}
-          actions={
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              loading={isExporting}
-              loadingText={intl.formatMessage({
-                id: 'reports.safetyInspection.exporting',
-              })}
-              disabled={
-                !isAuthorized ||
-                !validDateRange ||
-                reportQuery.isPending ||
-                reportQuery.isFetching ||
-                reportQuery.isError ||
-                isExporting ||
-                !reportQuery.data ||
-                reportQuery.data.totalMaterials === 0
-              }
-              onClick={() => void handleExport()}
-            >
-              <FileSpreadsheet aria-hidden="true" />
-              {intl.formatMessage({ id: 'reports.safetyInspection.export' })}
-            </Button>
-          }
-        />
-      </div>
+    <div
+      className={
+        embedded
+          ? 'w-full min-w-0'
+          : 'flex h-full min-h-0 w-full min-w-0 flex-col'
+      }
+    >
+      {!embedded ? (
+        <div className="shrink-0 px-admin-page-x py-admin-page-header-y">
+          <PageHeader
+            title={intl.formatMessage({ id: 'reports.safetyInspection.title' })}
+            icon={PROJECT_FEATURE_ICONS.reports}
+            showBackButton
+            backLabel={intl.formatMessage({
+              id: 'reports.safetyInspection.back',
+            })}
+            onBack={() => navigate(ROUTES.PROJECT.REPORTS)}
+            actions={
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                loading={isExporting}
+                loadingText={intl.formatMessage({
+                  id: 'reports.safetyInspection.exporting',
+                })}
+                disabled={
+                  !isAuthorized ||
+                  !validDateRange ||
+                  reportQuery.isPending ||
+                  reportQuery.isFetching ||
+                  reportQuery.isError ||
+                  isExporting ||
+                  !reportQuery.data ||
+                  reportQuery.data.totalMaterials === 0
+                }
+                onClick={() => void handleExport()}
+              >
+                <FileSpreadsheet aria-hidden="true" />
+                {intl.formatMessage({ id: 'reports.safetyInspection.export' })}
+              </Button>
+            }
+          />
+        </div>
+      ) : null}
       <ScrollArea
-        className="min-h-0 min-w-0 flex-1"
-        viewportClassName="h-full w-full min-w-0 max-w-full overflow-x-hidden"
+        className={embedded ? 'min-w-0' : 'min-h-0 min-w-0 flex-1'}
+        viewportClassName={
+          embedded
+            ? 'h-auto w-full min-w-0 max-w-full overflow-x-hidden'
+            : 'h-full w-full min-w-0 max-w-full overflow-x-hidden'
+        }
       >
-        <div className="w-full min-w-0 max-w-full space-y-admin-page-section px-admin-page-x pb-admin-page-y">
+        <div
+          className={`w-full min-w-0 max-w-full space-y-admin-page-section ${
+            embedded ? 'pb-1' : 'px-admin-page-x pb-admin-page-y'
+          }`}
+        >
           <Card className="w-full min-w-0 max-w-full">
             <CardContent className="min-w-0 space-y-4">
               {!isAuthorized ? (
@@ -753,60 +803,18 @@ export function SafetyInspectionReportPage() {
                     <div className="min-w-0">
                       <div className="grid min-w-0 gap-x-5 gap-y-3 md:grid-cols-2 lg:grid-cols-3">
                         <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
-                          <Label htmlFor="safety-report-year">
+                          <Label>
                             {intl.formatMessage({
-                              id: 'reports.safetyInspection.filters.year',
+                              id: 'reports.safetyInspection.filters.period',
                             })}
                           </Label>
-                          <Select
-                            value={selectedYear}
-                            onValueChange={handleYearChange}
-                            onOpenChange={(open) => {
-                              if (!open) return;
-
-                              requestAnimationFrame(() => {
-                                requestAnimationFrame(() => {
-                                  const viewport =
-                                    document.querySelector<HTMLElement>(
-                                      '[data-radix-select-viewport]',
-                                    );
-                                  const selectedOption =
-                                    viewport?.querySelector<HTMLElement>(
-                                      '[data-state="checked"]',
-                                    );
-                                  if (!viewport || !selectedOption) return;
-
-                                  const optionTop =
-                                    selectedOption.getBoundingClientRect().top -
-                                    viewport.getBoundingClientRect().top +
-                                    viewport.scrollTop;
-                                  viewport.scrollTop =
-                                    optionTop -
-                                    (viewport.clientHeight -
-                                      selectedOption.offsetHeight) /
-                                      2;
-                                });
-                              });
-                            }}
-                          >
-                            <SelectTrigger id="safety-report-year" size="md">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent
-                              onViewportScroll={handleYearOptionsScroll}
-                            >
-                              {yearOptions.map((year) => (
-                                <SelectItem key={year} value={year}>
-                                  {year}
-                                </SelectItem>
-                              ))}
-                              <SelectItem value="custom">
-                                {intl.formatMessage({
-                                  id: 'reports.safetyInspection.filters.customYear',
-                                })}
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
+                          <ReportPeriodSelect
+                            key={selectedPeriodYear}
+                            value={selectedPeriod}
+                            valueYear={selectedPeriodYear}
+                            initialYear={selectedPeriodYear}
+                            onChange={handlePeriodChange}
+                          />
                         </div>
                         <div className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
                           <Label htmlFor="safety-report-start-date">
@@ -1049,30 +1057,56 @@ export function SafetyInspectionReportPage() {
                         </p>
                       ) : null}
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="md"
-                      className="justify-self-end md:col-start-2 md:row-start-1"
-                      aria-label={intl.formatMessage({
-                        id: isFiltersExpanded
-                          ? 'reports.safetyInspection.filters.collapse'
-                          : 'reports.safetyInspection.filters.expand',
-                      })}
-                      aria-expanded={isFiltersExpanded}
-                      onClick={() =>
-                        setIsFiltersExpanded((expanded) => !expanded)
-                      }
-                    >
-                      {intl.formatMessage({
-                        id: 'reports.safetyInspection.filters.advanced',
-                      })}
-                      {isFiltersExpanded ? (
-                        <ChevronUp aria-hidden="true" />
-                      ) : (
-                        <ChevronDown aria-hidden="true" />
-                      )}
-                    </Button>
+                    {embedded ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="md"
+                        className="justify-self-end md:col-start-2 md:row-start-1"
+                        onClick={() =>
+                          navigate(ROUTES.PROJECT.SAFETY_INSPECTION_REPORT, {
+                            state: {
+                              safetyInspectionReportRange: {
+                                startDate,
+                                endDate,
+                                period: selectedPeriod,
+                                periodYear: selectedPeriodYear,
+                              },
+                            },
+                          })
+                        }
+                      >
+                        <ArrowUpRight aria-hidden="true" />
+                        {intl.formatMessage({
+                          id: 'reports.safetyInspection.viewDetails',
+                        })}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="md"
+                        className="justify-self-end md:col-start-2 md:row-start-1"
+                        aria-label={intl.formatMessage({
+                          id: isFiltersExpanded
+                            ? 'reports.safetyInspection.filters.collapse'
+                            : 'reports.safetyInspection.filters.expand',
+                        })}
+                        aria-expanded={isFiltersExpanded}
+                        onClick={() =>
+                          setIsFiltersExpanded((expanded) => !expanded)
+                        }
+                      >
+                        {intl.formatMessage({
+                          id: 'reports.safetyInspection.filters.advanced',
+                        })}
+                        {isFiltersExpanded ? (
+                          <ChevronUp aria-hidden="true" />
+                        ) : (
+                          <ChevronDown aria-hidden="true" />
+                        )}
+                      </Button>
+                    )}
                   </div>
                 </>
               )}
@@ -1125,7 +1159,46 @@ export function SafetyInspectionReportPage() {
             />
           ) : null}
 
-          {isAuthorized && validDateRange && !groupsQuery.isError ? (
+          {embedded &&
+          isAuthorized &&
+          validDateRange &&
+          !groupsQuery.isError ? (
+            reportQuery.isError ? (
+              <ErrorState
+                title={intl.formatMessage({
+                  id: 'reports.safetyInspection.errors.loadTitle',
+                })}
+                description={getApiErrorMessage(reportQuery.error)}
+                retryLabel={intl.formatMessage({
+                  id: 'common.actions.retry',
+                })}
+                onRetry={() => void reportQuery.refetch()}
+              />
+            ) : reportQuery.isPending ? (
+              <Skeleton className="h-72 w-full" />
+            ) : (
+              <section className="grid min-w-0 grid-cols-1 gap-admin-page-section">
+                {organizationCountsCard}
+                {models.length === 0 ? (
+                  <EmptyState
+                    icon={PROJECT_FEATURE_ICONS.reports}
+                    title={intl.formatMessage({
+                      id: 'reports.safetyInspection.results.emptyTitle',
+                    })}
+                    description={intl.formatMessage({
+                      id: 'reports.safetyInspection.results.emptyDescription',
+                    })}
+                    className="min-h-[12rem]"
+                  />
+                ) : null}
+              </section>
+            )
+          ) : null}
+
+          {!embedded &&
+          isAuthorized &&
+          validDateRange &&
+          !groupsQuery.isError ? (
             reportQuery.isError ? (
               <ErrorState
                 title={intl.formatMessage({

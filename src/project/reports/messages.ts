@@ -4,6 +4,7 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.safetyInspection.menu.description':
     'Thống kê thiết bị cần kiểm định hoặc đã kiểm định trong kỳ theo nhóm, mẫu thiết bị và đơn vị EPS.',
   'reports.safetyInspection.back': 'Quay lại báo cáo',
+  'reports.safetyInspection.viewDetails': 'Xem báo cáo chi tiết',
   'reports.safetyInspection.export': 'Xuất Excel',
   'reports.safetyInspection.exporting': 'Đang xuất',
   'reports.safetyInspection.exportSuccess': 'Đã xuất báo cáo kiểm định.',
@@ -27,8 +28,13 @@ export const reportMessagesVi: Record<string, string> = {
     'Chọn nhóm thiết bị trước',
   'reports.safetyInspection.filters.startDate': 'Từ ngày',
   'reports.safetyInspection.filters.endDate': 'Đến ngày',
-  'reports.safetyInspection.filters.year': 'Năm',
-  'reports.safetyInspection.filters.customYear': 'Tùy chỉnh',
+  'reports.safetyInspection.filters.period': 'Khoảng thời gian',
+  'reports.safetyInspection.filters.quickSelect': 'Chọn nhanh',
+  'reports.safetyInspection.filters.periodMonth': 'Tháng {month}',
+  'reports.safetyInspection.filters.periodQuarter': 'Quý {quarter}',
+  'reports.safetyInspection.filters.periodCurrentYear': 'Cả năm',
+  'reports.safetyInspection.filters.previousYearButton': 'Năm trước',
+  'reports.safetyInspection.filters.nextYearButton': 'Năm sau',
   'reports.safetyInspection.filters.invalidRange':
     'Vui lòng chọn khoảng thời gian hợp lệ.',
   'reports.safetyInspection.table.group': 'Nhóm thiết bị',
@@ -42,12 +48,16 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.safetyInspection.cards.groupCode': 'Mã nhóm',
   'reports.safetyInspection.cards.organizationCountsTitle':
     'Thiết bị trong kỳ theo đơn vị',
+  'reports.safetyInspection.cards.teamCountsTitle':
+    'Thiết bị trong kỳ theo tổ/nhóm',
+  'reports.safetyInspection.cards.unassignedTeam': 'Chưa phân tổ/nhóm',
   'reports.safetyInspection.cards.detailView': 'Chi tiết',
   'reports.safetyInspection.cards.viewSelector': 'Cách hiển thị thống kê',
   'reports.safetyInspection.cards.externalOrganizations': 'Các đơn vị ngoài',
   'reports.safetyInspection.cards.totalMaterialsInPeriod':
     'Tổng thiết bị trong kỳ',
   'reports.safetyInspection.details.unit': 'Đơn vị',
+  'reports.safetyInspection.details.team': 'Tổ/nhóm',
   'reports.safetyInspection.details.materialCount': 'SL thiết bị kiểm định',
   'reports.safetyInspection.details.inspectedPercent': '% đã kiểm định',
   'reports.safetyInspection.details.nearestDueDate':
@@ -88,6 +98,7 @@ export const reportMessagesEn: Record<string, string> = {
   'reports.safetyInspection.menu.description':
     'View material due or inspected during a period by group, model, and EPS unit.',
   'reports.safetyInspection.back': 'Back to reports',
+  'reports.safetyInspection.viewDetails': 'View detailed report',
   'reports.safetyInspection.export': 'Export Excel',
   'reports.safetyInspection.exporting': 'Exporting',
   'reports.safetyInspection.exportSuccess':
@@ -112,8 +123,13 @@ export const reportMessagesEn: Record<string, string> = {
     'Choose a material group first',
   'reports.safetyInspection.filters.startDate': 'From date',
   'reports.safetyInspection.filters.endDate': 'To date',
-  'reports.safetyInspection.filters.year': 'Year',
-  'reports.safetyInspection.filters.customYear': 'Custom',
+  'reports.safetyInspection.filters.period': 'Date range',
+  'reports.safetyInspection.filters.quickSelect': 'Quick select',
+  'reports.safetyInspection.filters.periodMonth': 'Month {month}',
+  'reports.safetyInspection.filters.periodQuarter': 'Quarter {quarter}',
+  'reports.safetyInspection.filters.periodCurrentYear': 'Full year',
+  'reports.safetyInspection.filters.previousYearButton': 'Previous year',
+  'reports.safetyInspection.filters.nextYearButton': 'Next year',
   'reports.safetyInspection.filters.invalidRange': 'Choose a valid date range.',
   'reports.safetyInspection.table.group': 'Material group',
   'reports.safetyInspection.table.model': 'Material model',
@@ -126,6 +142,9 @@ export const reportMessagesEn: Record<string, string> = {
   'reports.safetyInspection.cards.groupCode': 'Group code',
   'reports.safetyInspection.cards.organizationCountsTitle':
     'Materials in period by organization',
+  'reports.safetyInspection.cards.teamCountsTitle':
+    'Materials in period by team',
+  'reports.safetyInspection.cards.unassignedTeam': 'Unassigned team',
   'reports.safetyInspection.cards.detailView': 'Details',
   'reports.safetyInspection.cards.viewSelector': 'Statistics view',
   'reports.safetyInspection.cards.externalOrganizations':
@@ -133,6 +152,7 @@ export const reportMessagesEn: Record<string, string> = {
   'reports.safetyInspection.cards.totalMaterialsInPeriod':
     'Total materials in period',
   'reports.safetyInspection.details.unit': 'Organization',
+  'reports.safetyInspection.details.team': 'Team',
   'reports.safetyInspection.details.materialCount': 'Inspected equipment qty',
   'reports.safetyInspection.details.inspectedPercent': 'Inspected %',
   'reports.safetyInspection.details.nearestDueDate':
