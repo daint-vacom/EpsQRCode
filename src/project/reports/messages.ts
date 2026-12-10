@@ -42,8 +42,6 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.safetyInspection.cards.groupCode': 'Mã nhóm',
   'reports.safetyInspection.cards.organizationCountsTitle':
     'Thiết bị trong kỳ theo đơn vị',
-  'reports.safetyInspection.cards.organizationCountsDescription':
-    'Thiết bị đến hạn hoặc đã kiểm định trong kỳ.',
   'reports.safetyInspection.cards.detailView': 'Chi tiết',
   'reports.safetyInspection.cards.viewSelector': 'Cách hiển thị thống kê',
   'reports.safetyInspection.cards.externalOrganizations': 'Các đơn vị ngoài',
@@ -128,8 +126,6 @@ export const reportMessagesEn: Record<string, string> = {
   'reports.safetyInspection.cards.groupCode': 'Group code',
   'reports.safetyInspection.cards.organizationCountsTitle':
     'Materials in period by organization',
-  'reports.safetyInspection.cards.organizationCountsDescription':
-    'Materials due for or completing inspection during the period.',
   'reports.safetyInspection.cards.detailView': 'Details',
   'reports.safetyInspection.cards.viewSelector': 'Statistics view',
   'reports.safetyInspection.cards.externalOrganizations':

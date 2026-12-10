@@ -572,11 +572,6 @@ export function SafetyInspectionReportPage() {
                 id: 'reports.safetyInspection.cards.organizationCountsTitle',
               })}
             </CardTitle>
-            <CardDescription>
-              {intl.formatMessage({
-                id: 'reports.safetyInspection.cards.organizationCountsDescription',
-              })}
-            </CardDescription>
           </CardHeading>
           <TabsList
             variant="button"
@@ -602,32 +597,8 @@ export function SafetyInspectionReportPage() {
         <TabsContent value="chart" className="mt-0">
           <CardContent className="min-w-0">
             <div
-              className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
-              aria-label={intl.formatMessage({
-                id: 'reports.safetyInspection.cards.viewSelector',
-              })}
-            >
-              {[
-                ['completed', 'var(--admin-success-dot)'],
-                ['inProgress', 'var(--admin-amber-primary)'],
-                ['notInspected', 'var(--admin-red-primary)'],
-              ].map(([key, color]) => (
-                <span key={key} className="inline-flex items-center gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className="size-2 shrink-0 rounded-sm"
-                    style={{ backgroundColor: color }}
-                  />
-                  {intl.formatMessage({
-                    id: `reports.safetyInspection.chart.${key}`,
-                  })}
-                </span>
-              ))}
-            </div>
-            <div
-              className="max-h-[300px] overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="min-w-0"
               role="region"
-              tabIndex={organizationChartData.length >= 9 ? 0 : undefined}
               aria-label={intl.formatMessage({
                 id: 'reports.safetyInspection.cards.organizationCountsTitle',
               })}

@@ -291,27 +291,13 @@ export function ProjectDashboardPage() {
             </section>
           ) : null}
 
-          <section className="grid items-start gap-admin-page-section lg:grid-cols-2">
+          <section className="grid gap-admin-page-section lg:grid-cols-2">
             <ChartCard
               title={intl.formatMessage({
                 id: 'project.dashboard.charts.eps.title',
               })}
               icon={BarChart3}
             >
-              <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-2">
-                  <span className="size-2.5 rounded-sm bg-[var(--color-success-accent,var(--color-green-600))]" />
-                  {intl.formatMessage({
-                    id: 'project.dashboard.charts.eps.checked',
-                  })}
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="size-2.5 rounded-sm bg-[var(--color-warning-accent,var(--color-yellow-600))]" />
-                  {intl.formatMessage({
-                    id: 'project.dashboard.charts.eps.needsInspection',
-                  })}
-                </span>
-              </div>
               {epsMaterials.length === 0 ? (
                 <EmptyState
                   icon={Boxes}
@@ -326,8 +312,7 @@ export function ProjectDashboardPage() {
                   aria-label={intl.formatMessage({
                     id: 'project.dashboard.charts.eps.title',
                   })}
-                  tabIndex={epsChartHeight > 240 ? 0 : undefined}
-                  className="max-h-[240px] overflow-y-auto rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  className="min-w-0 rounded-sm"
                 >
                   <MaterialDashboardEpsMaterialsChart
                     data={epsMaterials}
