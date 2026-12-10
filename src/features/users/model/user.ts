@@ -25,9 +25,9 @@ export interface UserProfile {
   timezone: string;
   settings: UserProfileSettings;
   metadata: Record<string, unknown>;
-  lastSeenAt: string | null;
-  createdAt: string;
-  updatedAt: string;
+  lastSeenAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 /** Row shape của public.user_profiles từ PostgREST/Supabase. */
@@ -42,19 +42,19 @@ export interface UserProfileRow {
   timezone: string;
   settings: UserProfileSettings;
   metadata: Record<string, unknown>;
-  last_seen_at: string | null;
-  created_at: string;
-  updated_at: string;
+  last_seen_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
 }
 
 export interface AuthUser {
   id: string;
   email: string | null;
   phone: string | null;
-  emailConfirmedAt: string | null;
-  lastSignInAt: string | null;
-  createdAt: string;
-  updatedAt: string | null;
+  emailConfirmedAt: Date | null;
+  lastSignInAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date | null;
   userMetadata: Record<string, unknown>;
   appMetadata: Record<string, unknown>;
 }
@@ -69,10 +69,10 @@ export interface AuthUserRow {
   id: string;
   email?: string | null;
   phone?: string | null;
-  email_confirmed_at?: string | null;
-  last_sign_in_at?: string | null;
-  created_at: string;
-  updated_at?: string | null;
+  email_confirmed_at?: Date | null;
+  last_sign_in_at?: Date | null;
+  created_at: Date;
+  updated_at?: Date | null;
   user_metadata?: Record<string, unknown>;
   app_metadata?: Record<string, unknown>;
 }

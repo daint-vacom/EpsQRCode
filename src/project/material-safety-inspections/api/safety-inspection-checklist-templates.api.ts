@@ -41,7 +41,7 @@ export async function loadSafetyInspectionChecklistTemplates(
           ? String(inspectionType.name)
           : null,
         inspectionTypeArchivedAt: inspectionType?.archived_at
-          ? String(inspectionType.archived_at)
+          ? (inspectionType.archived_at as Date)
           : null,
         intervalValue:
           typeof row.interval_value === 'number' ? row.interval_value : null,
@@ -53,7 +53,7 @@ export async function loadSafetyInspectionChecklistTemplates(
             : null,
         checklist:
           row.checklist as SafetyInspectionChecklistTemplate['checklist'],
-        updatedAt: String(row.updated_at),
+        updatedAt: row.updated_at as Date,
       };
     }),
   );

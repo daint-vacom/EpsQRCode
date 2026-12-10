@@ -39,11 +39,11 @@ export interface SafetyInspectionChecklistTemplate {
   name: string;
   inspectionTypeId: string | null;
   inspectionTypeName: string | null;
-  inspectionTypeArchivedAt: string | null;
+  inspectionTypeArchivedAt: Date | null;
   intervalValue: number | null;
   intervalUnit: SafetyInspectionIntervalUnit | null;
   checklist: SafetyInspectionChecklistGroup[];
-  updatedAt: string;
+  updatedAt: Date;
 }
 
 export interface SafetyInspectionChecklistTemplateInput {

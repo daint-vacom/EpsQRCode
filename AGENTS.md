@@ -94,6 +94,14 @@ Current code, `package.json`, and `docs/00-stack-and-architecture.md` win over o
 - Diagnose slow endpoints with both end-to-end API logs and database measurements (`pg_stat_statements` plus `EXPLAIN (ANALYZE, BUFFERS)`) using representative authenticated roles and permission scopes. Separate database execution time from gateway/network latency, response size, request fan-out, and cold-start effects before attributing delay to the Supabase plan.
 - Before and after changing an RPC, compare returned IDs, counts, filters, and ordering for each relevant permission scope, then compare execution time and rows/buffers scanned. Keep the endpoint contract and authorization results unchanged unless the user approved a behavior change.
 
+## Date and Time Handling
+
+- The Supabase PostgREST and Auth Axios clients hydrate ISO timestamp properties into `Date` values at the response boundary and serialize outgoing `Date` values to ISO at the request boundary. Model/API timestamp fields use `Date`; date-only fields such as due dates and planned dates remain `YYYY-MM-DD` strings. Do not add per-form or per-feature timestamp parsing, `toISOString()` serialization, or timezone fragments. Keep exact revision tokens such as `modelUpdatedAt` and `expectedModelUpdatedAt` as strings, and do not transform opaque JSON values such as metadata, settings, audit-state snapshots, checklists, or saved-view config. Known structured domain snapshots such as material/owner snapshots retain timestamp hydration.
+
+## Table Date Display
+
+- Management table columns use the shared `col.date` renderer with `mode: 'date'` for a date-only display and `mode: 'datetime'` when time should appear. These use `formatDate` (`dd/MM/yyyy`) and `formatDateTime` (`dd/MM/yyyy HH:mm`) from `src/lib/date.ts`. Do not use locale-dependent `Intl.DateTimeFormat` styles such as `dateStyle: 'medium'` in table cells; they produce different formats such as `10 thg 12, 2026`. If a custom cell is required, call the shared formatter and show `—` for a missing value.
+
 ## Import and Runtime Symbol Rules
 
 - When adding or renaming a JSX component, hook, icon, helper, or type, update its import in the same patch. Do not rely on Vite HMR or a previous import being present in a nearby file.

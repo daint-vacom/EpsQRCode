@@ -1177,7 +1177,7 @@ function MaterialSafetyInspectionSummaryCard({
             value={new Intl.DateTimeFormat(intl.locale, {
               dateStyle: 'medium',
               timeStyle: 'short',
-            }).format(new Date(inspection.inspectedAt))}
+            }).format(inspection.inspectedAt)}
             tone="muted"
           />
           <DetailFact

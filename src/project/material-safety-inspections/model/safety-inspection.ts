@@ -17,7 +17,7 @@ export const safetyInspectionGroupResultSchema = z.object({
 });
 
 export const safetyInspectionDraftFormSchema = z.object({
-  inspectedAt: z.string().min(1, 'Vui lòng chọn thời gian kiểm định.'),
+  inspectedAt: z.date({ error: () => 'Vui lòng chọn thời gian kiểm định.' }),
   inspectorName: z.string().trim().min(1, 'Vui lòng nhập người thực hiện.'),
   checklistResult: z.array(safetyInspectionGroupResultSchema).min(1),
   overallNote: z.string(),
@@ -80,14 +80,14 @@ export interface SafetyInspection {
   inspectionTypeId: string;
   inspectionTypeName: string;
   status: SafetyInspectionStatus;
-  inspectedAt: string;
+  inspectedAt: Date;
   inspectorUserId: string;
   inspectorName: string;
   checklistResult: SafetyInspectionGroupResult[];
   overallNote: string;
   overallResult: SafetyInspectionResult | null;
   attachments: SafetyInspectionAttachment[];
-  createdAt: string;
+  createdAt: Date;
 }
 
 export type SafetyInspectionStatus = 'in_progress' | 'completed';
@@ -102,7 +102,7 @@ export interface MaterialSafetyInspectionType {
   startsOn: string | null;
   dueDate: string | null;
   daysRemaining: number | null;
-  lastInspectedAt: string | null;
+  lastInspectedAt: Date | null;
   activeInspectionId: string | null;
   status: MaterialSafetyInspectionQueueRow['status'] | null;
   sourceKind: 'group' | 'model' | 'material';
@@ -126,7 +126,7 @@ export interface MaterialSafetyInspectionQueueRow {
   typeName: string;
   code: string;
   name: string;
-  lastInspectedAt: string | null;
+  lastInspectedAt: Date | null;
   nextDueDate: string;
   daysRemaining: number;
   status: 'due' | 'upcoming' | 'in_progress';
@@ -141,7 +141,7 @@ export interface SafetyInspectionListRow {
   inspectionTypeName: string;
   materialCode: string;
   materialName: string;
-  inspectedAt: string;
+  inspectedAt: Date;
   inspectorName: string;
   status: SafetyInspectionStatus;
   overallResult: SafetyInspectionResult | null;
@@ -249,7 +249,7 @@ export interface SafetyInspectionListResult<T> {
 export function makeSafetyInspectionFormValues(
   groups: SafetyInspectionChecklistGroup[],
   inspectorName: string,
-  inspectedAt: string,
+  inspectedAt: Date,
 ): SafetyInspectionFormValues {
   return {
     inspectedAt,

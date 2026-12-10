@@ -183,7 +183,7 @@ export function useStartMaterialSafetyInspectionMutation() {
       materialId: string;
       inspectionTypeId: string;
       inspectorName: string;
-      inspectedAt: string;
+      inspectedAt: Date;
     }) =>
       startMaterialSafetyInspectionDraft(
         input.materialId,

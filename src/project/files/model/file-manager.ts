@@ -14,9 +14,9 @@ export interface FileFolder {
   name: string;
   displayName: string;
   sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
-  deletedAt: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
   children: FileFolder[];
   depth: number;
 }
@@ -30,7 +30,7 @@ export interface FileManagerItem {
   mimeType: string;
   sizeBytes: number;
   sizeLabel: string;
-  modifiedAt: string;
+  modifiedAt: Date;
   modifiedAtLabel: string;
   folderType?: FileFolderType;
   systemKey?: string | null;

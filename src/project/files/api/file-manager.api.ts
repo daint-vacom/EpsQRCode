@@ -20,9 +20,9 @@ interface FolderRow {
   name: string | null;
   display_name: string | null;
   sort_order: number | string;
-  created_at: string;
-  updated_at: string;
-  deleted_at: string | null;
+  created_at: Date;
+  updated_at: Date;
+  deleted_at: Date | null;
 }
 
 interface FileRow {
@@ -32,7 +32,7 @@ interface FileRow {
   file_name: string;
   mime_type: string;
   size_bytes: number | string;
-  created_at: string;
+  created_at: Date;
 }
 
 interface FileStorageRow {
@@ -53,11 +53,11 @@ function numberValue(value: number | string | null | undefined) {
   return value == null ? 0 : typeof value === 'number' ? value : Number(value);
 }
 
-function formatDateTime(value: string) {
+function formatDateTime(value: Date) {
   return new Intl.DateTimeFormat('vi-VN', {
     dateStyle: 'medium',
     timeStyle: 'short',
-  }).format(new Date(value));
+  }).format(value);
 }
 
 function mapFolder(row: FolderRow): FileFolder {
@@ -344,7 +344,7 @@ export async function deleteFileManagerItem(item: FileManagerItem) {
     await request(
       supabaseApi.patch(
         '/file_folders',
-        { deleted_at: new Date().toISOString() },
+        { deleted_at: new Date() },
         {
           ...queryParams({ id: `eq.${item.id}` }),
           headers: { Prefer: 'return=minimal' },

@@ -118,8 +118,8 @@ export interface MaterialModel {
   safetyInspectionChecklist?: SafetyInspectionChecklistGroup[];
   publicDisplaySettings: MaterialPublicDisplaySettings;
   isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface MaterialModelFilterSummary {
@@ -170,8 +170,8 @@ export interface MaterialModelRow {
   specifications: MaterialModelSpecification[];
   public_display_settings: MaterialPublicDisplaySettings;
   is_active: boolean;
-  created_at: string;
-  updated_at: string;
+  created_at: Date;
+  updated_at: Date;
 }
 
 export function mapMaterialModelRow(

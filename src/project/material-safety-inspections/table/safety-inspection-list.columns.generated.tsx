@@ -35,20 +35,15 @@ export function useSafetyInspectionListColumns(
     const col = createColumnHelpers<SafetyInspectionListRow>();
 
     return [
-      col.custom({
+      col.date({
         id: 'inspectedAt',
         header: intl.formatMessage({
           id: 'project.materials.safetyInspection.list.inspectedAt',
         }),
+        get: (row) => row.inspectedAt,
+        mode: 'date',
         size: 190,
         enableSorting: false,
-        cell: (row) => (
-          <span className="text-sm text-foreground">
-            {new Intl.DateTimeFormat(intl.locale, {
-              dateStyle: 'medium',
-            }).format(new Date(row.inspectedAt))}
-          </span>
-        ),
       }),
       col.custom({
         id: 'material',

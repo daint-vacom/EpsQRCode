@@ -63,7 +63,7 @@ export interface SpreadsheetTemplateSummary {
   id: string;
   key: SpreadsheetTemplateKey;
   fileName: string;
-  updatedAt: string;
+  updatedAt: Date | null;
   isBundled: boolean;
 }
 
@@ -87,7 +87,7 @@ function getBundledTemplateSummary(
     id: bundledTemplateId(key),
     key,
     fileName: SPREADSHEET_TEMPLATE_DEFINITIONS[key].fileName,
-    updatedAt: '',
+    updatedAt: null,
     isBundled: true,
   };
 }
@@ -192,7 +192,7 @@ async function listSharedTemplateItems(
 
   return [...itemsById.values()].sort(
     (left, right) =>
-      right.modifiedAt.localeCompare(left.modifiedAt) ||
+      right.modifiedAt.getTime() - left.modifiedAt.getTime() ||
       left.name.localeCompare(right.name, 'vi'),
   );
 }

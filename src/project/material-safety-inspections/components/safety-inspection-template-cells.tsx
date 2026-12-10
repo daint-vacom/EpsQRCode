@@ -7,7 +7,7 @@ export function SafetyInspectionTypeNameCell({
   archivedAt,
 }: {
   name: string | null;
-  archivedAt?: string | null;
+  archivedAt?: Date | null;
 }) {
   const intl = useIntl();
   return (

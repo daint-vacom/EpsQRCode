@@ -9,7 +9,6 @@ import { ROUTES } from '@/constants/routes';
 import { MaterialQrCode } from '@/project/materials/components/material-qr-code';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useIntl } from 'react-intl';
-import { formatDate } from '@/lib/date';
 import {
   createColumnHelpers,
   getDataGridActionsColumnSize,
@@ -75,19 +74,15 @@ export function useMaterialSafetyInspectionQueueColumns(
         size: 200,
         enableSorting: false,
       }),
-      col.custom({
+      col.date({
         id: 'lastInspection',
         header: intl.formatMessage({
           id: 'project.materials.safetyInspection.queue.lastInspection',
         }),
+        get: (row) => row.lastInspectedAt,
+        mode: 'date',
         size: 170,
         enableSorting: false,
-        cell: (row) =>
-          row.lastInspectedAt ? (
-            <span className="text-sm text-foreground">
-              {formatDate(row.lastInspectedAt)}
-            </span>
-          ) : null,
       }),
       col.custom({
         id: 'nextDue',

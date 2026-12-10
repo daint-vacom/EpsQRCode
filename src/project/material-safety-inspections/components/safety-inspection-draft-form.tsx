@@ -35,31 +35,23 @@ import { SafetyInspectionChecklistResultTable } from './safety-inspection-checkl
 export const SAFETY_INSPECTION_DRAFT_FORM_ID = 'safety-inspection-draft-form';
 const NO_HANDOVER_ATTACHMENTS: HandoverAttachment[] = [];
 
-function parseInspectionDateTime(value: string): Date | undefined {
-  if (!value) return undefined;
-
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date;
-}
-
 function formatInspectionTime(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(
     date.getMinutes(),
   ).padStart(2, '0')}`;
 }
 
-function getInspectionTime(value: string): string {
-  const date = parseInspectionDateTime(value);
-  return date ? formatInspectionTime(date) : '';
+function getInspectionTime(value: Date): string {
+  return formatInspectionTime(value);
 }
 
-function combineInspectionDateAndTime(date: Date, time: string): string {
+function combineInspectionDateAndTime(date: Date, time: string): Date {
   const [hours, minutes] = time.split(':').map(Number);
-  const result = new Date(date);
+  const result = new Date(date.getTime());
   if (Number.isInteger(hours) && Number.isInteger(minutes)) {
     result.setHours(hours, minutes, 0, 0);
   }
-  return result.toISOString();
+  return result;
 }
 
 function toFormValues(
@@ -161,19 +153,16 @@ export function SafetyInspectionDraftForm({
                   </FormLabel>
                   <FormControl>
                     <DatePickerInput
-                      value={parseInspectionDateTime(field.value)}
+                      value={field.value}
                       onChange={(value) => {
                         if (!(value instanceof Date)) {
-                          field.onChange('');
+                          field.onChange(undefined);
                           return;
                         }
-                        const currentDate = parseInspectionDateTime(
-                          field.value,
-                        );
                         field.onChange(
                           combineInspectionDateAndTime(
                             value,
-                            formatInspectionTime(currentDate ?? new Date()),
+                            formatInspectionTime(field.value ?? new Date()),
                           ),
                         );
                       }}
@@ -186,12 +175,9 @@ export function SafetyInspectionDraftForm({
                           field.onChange('');
                           return;
                         }
-                        const currentDate = parseInspectionDateTime(
-                          field.value,
-                        );
-                        if (currentDate) {
+                        if (field.value instanceof Date) {
                           field.onChange(
-                            combineInspectionDateAndTime(currentDate, time),
+                            combineInspectionDateAndTime(field.value, time),
                           );
                         }
                       }}

@@ -1,18 +1,20 @@
 import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
 
 export type CodeGenerationEntityKey =
-  'material_group' | 'material_model' | 'material_specification';
+  | 'material_group'
+  | 'material_model'
+  | 'material_specification';
 
 export interface CodeGenerationPattern {
   entityKey: CodeGenerationEntityKey;
   pattern: string;
-  updatedAt: string;
+  updatedAt: Date;
 }
 
 interface CodeGenerationPatternRow {
   entity_key: CodeGenerationEntityKey;
   pattern: string;
-  updated_at: string;
+  updated_at: Date;
 }
 
 async function request<T>(promise: Promise<unknown>): Promise<T> {

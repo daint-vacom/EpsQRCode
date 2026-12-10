@@ -7,24 +7,34 @@ import { createApiClient, getConfiguredApiToken } from './axios';
  * Chỉ dùng publishable/anon key ở browser. RLS mới là lớp bảo vệ dữ liệu;
  * tuyệt đối không đưa service_role key vào VITE_* hoặc bundle frontend.
  */
-export const supabaseApi = createApiClient({
-  baseURL: env.supabaseRestUrl,
-  timeout: env.apiTimeoutMs,
-  headers: {
-    Accept: 'application/json',
-    apikey: env.supabaseAnonKey,
+export const supabaseApi = createApiClient(
+  {
+    baseURL: env.supabaseRestUrl,
+    timeout: env.apiTimeoutMs,
+    headers: {
+      Accept: 'application/json',
+      apikey: env.supabaseAnonKey,
+    },
   },
-});
+  {
+    dateHandling: true,
+  },
+);
 
 /** Supabase Auth API, cũng gọi qua Axios để dùng chung timeout/error handling. */
-export const supabaseAuthApi = createApiClient({
-  baseURL: env.supabaseAuthUrl,
-  timeout: env.apiTimeoutMs,
-  headers: {
-    Accept: 'application/json',
-    apikey: env.supabaseAnonKey,
+export const supabaseAuthApi = createApiClient(
+  {
+    baseURL: env.supabaseAuthUrl,
+    timeout: env.apiTimeoutMs,
+    headers: {
+      Accept: 'application/json',
+      apikey: env.supabaseAnonKey,
+    },
   },
-});
+  {
+    dateHandling: true,
+  },
+);
 
 /** Supabase Storage REST client dùng cùng token/session với PostgREST. */
 export const supabaseStorageApi = createApiClient({

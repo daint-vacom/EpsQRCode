@@ -109,8 +109,8 @@ export interface RoleRow {
   sort_order: number;
   customer_assignable: boolean;
   grant_all_permissions: boolean;
-  created_at: string;
-  updated_at: string;
+  created_at: Date;
+  updated_at: Date;
 }
 
 export interface RolePermissionRow {

@@ -245,7 +245,7 @@ export function SpreadsheetTemplatesSettings({
                                     ? ` · ${new Intl.DateTimeFormat(
                                         intl.locale,
                                         { dateStyle: 'medium' },
-                                      ).format(new Date(template.updatedAt))}`
+                                      ).format(template.updatedAt)}`
                                     : ''}
                                 </p>
                               </div>

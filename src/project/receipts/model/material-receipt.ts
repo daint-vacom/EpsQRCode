@@ -94,10 +94,10 @@ export interface MaterialReceipt {
   createdBy: string;
   confirmedBy: string | null;
   completedBy: string | null;
-  createdAt: string;
-  confirmedAt: string | null;
-  completedAt: string | null;
-  updatedAt: string;
+  createdAt: Date;
+  confirmedAt: Date | null;
+  completedAt: Date | null;
+  updatedAt: Date;
   totalItems: number;
   receivedItems: number;
   pendingAllocationItems: number;
@@ -253,7 +253,7 @@ export interface MaterialReceiptSelectOption {
   warehouseId: string;
   warehouseCode: string;
   warehouseName: string;
-  createdAt: string;
+  createdAt: Date;
 }
 
 export interface MaterialReceiptSelectResult {
@@ -302,7 +302,7 @@ export interface MaterialReceiptHistoryEntry {
   reason: string | null;
   fromStatus: MaterialReceiptStatus | null;
   toStatus: MaterialReceiptStatus | null;
-  createdAt: string;
+  createdAt: Date;
   beforeState: unknown;
   afterState: unknown;
 }

@@ -31,8 +31,8 @@ export interface MaterialGroup {
   specifications: MaterialModelSpecification[];
   safetyInspectionChecklist?: SafetyInspectionChecklistGroup[];
   isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface MaterialGroupFilterSummary {
@@ -50,8 +50,8 @@ export interface MaterialGroupRow {
   specifications: MaterialModelSpecification[];
   safety_inspection_checklist?: SafetyInspectionChecklistGroup[] | null;
   is_active: boolean;
-  created_at: string;
-  updated_at: string;
+  created_at: Date;
+  updated_at: Date;
 }
 
 export function mapMaterialGroupRow(row: MaterialGroupRow): MaterialGroup {

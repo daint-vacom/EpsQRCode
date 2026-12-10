@@ -167,8 +167,8 @@ export interface MaterialSpecification {
   description: string;
   options: MaterialSpecificationOption[];
   defaultValue: MaterialSpecificationValue | null;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface MaterialSpecificationFilterSummary {
@@ -191,8 +191,8 @@ export interface MaterialSpecificationRow {
   description: string | null;
   options: MaterialSpecificationOption[];
   default_value: MaterialSpecificationValue | null;
-  created_at: string;
-  updated_at: string;
+  created_at: Date;
+  updated_at: Date;
 }
 
 export const MATERIAL_SPECIFICATION_DATA_TYPES: Record<

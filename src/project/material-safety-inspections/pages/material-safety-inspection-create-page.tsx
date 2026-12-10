@@ -74,7 +74,7 @@ export function MaterialSafetyInspectionCreatePage() {
           materialId: id,
           inspectionTypeId: typeId,
           inspectorName: user?.name ?? '',
-          inspectedAt: new Date().toISOString(),
+          inspectedAt: new Date(),
         },
         {
           onSuccess: (inspectionId) =>

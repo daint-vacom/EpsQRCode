@@ -122,7 +122,7 @@ export interface SafetyInspectionReportExportItem {
   isCompleted: boolean;
   isDue: boolean;
   isInProgress: boolean;
-  inspectedAt: string | null;
+  inspectedAt: Date | null;
   inspectionTypeName: string | null;
   inspectorName: string | null;
   overallResult: string | null;

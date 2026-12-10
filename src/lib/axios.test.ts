@@ -1,6 +1,6 @@
-import axios, { AxiosError, type AxiosAdapter } from 'axios';
+import { AxiosError, type AxiosAdapter } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, configureApiAuth } from './axios';
+import { api, configureApiAuth, createApiClient } from './axios';
 
 const adapter = vi.fn<AxiosAdapter>();
 
@@ -49,6 +49,58 @@ describe('api axios instance', () => {
 
     const request = adapter.mock.calls[0][0];
     expect(request.headers.get('Content-Type')).not.toBe('application/json');
+  });
+
+  it('serializes request Dates and hydrates API timestamp fields once', async () => {
+    const dateClient = createApiClient(
+      {},
+      {
+        authMode: 'none',
+        dateHandling: true,
+      },
+    );
+    const dateAdapter = vi
+      .fn<AxiosAdapter>()
+      .mockImplementation(async (config) => ({
+        data: {
+          inspected_at: '2026-06-17T02:05:00.123Z',
+          due_date: '2026-06-17',
+          note: '2026-06-17T02:05:00.123Z',
+          modelUpdatedAt: '2026-06-17T02:05:00.123456Z',
+        },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }));
+    dateClient.defaults.adapter = dateAdapter;
+
+    const response = await dateClient.post<{
+      inspected_at: Date;
+      due_date: string;
+      note: string;
+      modelUpdatedAt: string;
+    }>(
+      '/inspection',
+      {
+        inspectedAt: new Date('2026-06-17T02:05:00.123Z'),
+        dueDate: '2026-06-17',
+      },
+      { params: { inspectedAt: new Date('2026-06-17T02:05:00.123Z') } },
+    );
+
+    const request = dateAdapter.mock.calls[0][0];
+    expect(JSON.parse(request.data as string)).toEqual({
+      inspectedAt: '2026-06-17T02:05:00.123Z',
+      dueDate: '2026-06-17',
+    });
+    expect(request.params).toEqual({
+      inspectedAt: '2026-06-17T02:05:00.123Z',
+    });
+    expect(response.inspected_at).toBeInstanceOf(Date);
+    expect(response.due_date).toBe('2026-06-17');
+    expect(response.note).toBe('2026-06-17T02:05:00.123Z');
+    expect(response.modelUpdatedAt).toBe('2026-06-17T02:05:00.123456Z');
   });
 
   it('chuẩn hóa lỗi response và gọi logout cho 401', async () => {

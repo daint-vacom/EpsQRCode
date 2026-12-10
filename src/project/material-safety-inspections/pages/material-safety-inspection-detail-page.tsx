@@ -243,7 +243,7 @@ export function MaterialSafetyInspectionDetailPage() {
                 value={new Intl.DateTimeFormat(intl.locale, {
                   dateStyle: 'long',
                   timeStyle: 'short',
-                }).format(new Date(inspection.inspectedAt))}
+                }).format(inspection.inspectedAt)}
               />
               <DetailValue
                 label={intl.formatMessage({

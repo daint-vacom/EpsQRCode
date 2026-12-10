@@ -94,8 +94,8 @@ export interface HandoverDocument {
   version: number;
   createdBy: string;
   confirmedBy: string | null;
-  createdAt: string;
-  completedAt: string | null;
+  createdAt: Date;
+  completedAt: Date | null;
 }
 
 export interface HandoverItemInput {
@@ -174,7 +174,7 @@ export interface HandoverHistoryEntry {
   note: string | null;
   fromStatus: HandoverStatus | null;
   toStatus: HandoverStatus;
-  createdAt: string;
+  createdAt: Date;
 }
 
 export interface HandoverListFilters {

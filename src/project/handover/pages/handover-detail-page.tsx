@@ -730,7 +730,7 @@ export function HandoverDetailPage({
         />
         <Info
           label="Ngày lập"
-          value={new Date(document.createdAt).toLocaleString('vi-VN')}
+          value={document.createdAt.toLocaleString('vi-VN')}
         />
         <Info label="Ghi chú" value={document.note ?? ''} />
       </CardContent>
@@ -873,7 +873,7 @@ export function HandoverDetailPage({
                       })}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(entry.createdAt).toLocaleString('vi-VN')}
+                      {entry.createdAt.toLocaleString('vi-VN')}
                       {entry.actorDisplayName
                         ? ` · ${entry.actorDisplayName}`
                         : ''}

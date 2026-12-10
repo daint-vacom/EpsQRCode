@@ -23,6 +23,6 @@ export interface SavedView<TFilters extends object = Record<string, unknown>> {
   version: number;
   createdBy: string | null;
   updatedBy: string | null;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }

@@ -7,7 +7,7 @@ export const safetyInspectionTypeCatalogFormSchema = z.object({
 export interface SafetyInspectionTypeCatalogItem {
   id: string;
   name: string;
-  archivedAt: string | null;
+  archivedAt: Date | null;
   isSystem: boolean;
 }
 

@@ -35,8 +35,8 @@ export interface Custodian {
   isHandoverCustom?: boolean;
   handoverScopePartyId?: string | null;
   isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 /** EPS employee catalog entry used by owner and handover selectors. */

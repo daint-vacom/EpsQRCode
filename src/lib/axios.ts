@@ -7,6 +7,7 @@ import axios, {
 } from 'axios';
 import type { ApiError } from '@/types/api.types';
 import { env } from '@/config/env';
+import { parseApiTimestamps, serializeApiDates } from './date';
 
 /**
  * Axios instance dùng chung. Trả về `response.data` trực tiếp và chuẩn hóa lỗi
@@ -129,6 +130,7 @@ export type ApiAuthMode = 'bearer' | 'cookie' | 'none';
 export interface ApiClientOptions {
   authMode?: ApiAuthMode;
   onUnauthorized?: () => void;
+  dateHandling?: boolean;
 }
 
 function isAuthTokenRequest(config: AuthRequestConfig | undefined): boolean {
@@ -245,6 +247,11 @@ export function createApiClient(
 
   instance.interceptors.request.use(
     (requestConfig: InternalAxiosRequestConfig) => {
+      if (options.dateHandling) {
+        requestConfig.data = serializeApiDates(requestConfig.data);
+        requestConfig.params = serializeApiDates(requestConfig.params);
+      }
+
       if (
         shouldUseJsonContentType(requestConfig.data) &&
         !requestConfig.headers.has('Content-Type')
@@ -269,7 +276,8 @@ export function createApiClient(
   );
 
   instance.interceptors.response.use(
-    (response: AxiosResponse) => response.data,
+    (response: AxiosResponse) =>
+      options.dateHandling ? parseApiTimestamps(response.data) : response.data,
     (error: AxiosError<ApiErrorPayload>) =>
       handleResponseError(error, instance, authMode, options.onUnauthorized),
   );

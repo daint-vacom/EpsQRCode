@@ -30,22 +30,18 @@ interface SafetyInspectionRow {
   inspection_type_id: string;
   inspection_type_name_snapshot: string;
   status: 'in_progress' | 'completed';
-  inspected_at: string;
+  inspected_at: Date;
   inspected_by: string;
   inspector_name: string;
   checklist_result: SafetyInspectionGroupResult[];
   overall_note: string;
   overall_result: 'passed' | 'failed' | null;
   attachments: SafetyInspectionAttachment[];
-  created_at: string;
+  created_at: Date;
 }
 
 async function request<T>(promise: Promise<unknown>): Promise<T> {
   return (await promise) as T;
-}
-
-function toInspectionTimestamp(dateValue: string): string {
-  return new Date(`${dateValue}T12:00:00`).toISOString();
 }
 
 function mapSafetyInspection(row: SafetyInspectionRow): SafetyInspection {
@@ -205,7 +201,7 @@ export async function startMaterialSafetyInspectionDraft(
   materialId: string,
   inspectionTypeId: string,
   inspectorName: string,
-  inspectedAt: string,
+  inspectedAt: Date,
 ): Promise<string> {
   assertSupabaseConfigured();
   return request(
@@ -351,7 +347,7 @@ export async function saveMaterialSafetyInspection(input: {
       supabaseApi.patch(
         '/material_safety_inspections',
         {
-          inspected_at: toInspectionTimestamp(values.inspectedAt),
+          inspected_at: values.inspectedAt,
           inspector_name: values.inspectorName.trim(),
           checklist_result: values.checklistResult,
           overall_note: values.overallNote.trim(),

@@ -40,7 +40,7 @@ export interface MaterialModelSnapshot {
   hiddenSpecificationIds?: string[];
   publicDisplaySettings?: MaterialPublicDisplaySettings;
   images: Omit<MaterialModelImage, 'url'>[];
-  capturedAt: string;
+  capturedAt: Date;
 }
 
 export interface MaterialModelImageReference {
@@ -94,7 +94,7 @@ export interface MaterialOwnerSnapshot {
   representativeName: string;
   phone: string;
   email: string;
-  capturedAt: string;
+  capturedAt: Date;
 }
 
 export interface MaterialPublicDetailSpecification {
@@ -120,7 +120,7 @@ export interface MaterialPublicSafetyInspectionSchedule {
 export interface MaterialPublicSafetyInspectionHistoryItem {
   id: string;
   typeName: string;
-  inspectedAt: string;
+  inspectedAt: Date;
   result: 'passed' | 'failed' | null;
 }
 
@@ -223,8 +223,8 @@ export interface Material {
   reservationStatus: MaterialReservationStatus | null;
   activeLoanHandoverId: string | null;
   version: number;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
   publicDisplaySettings?: MaterialPublicDisplaySettings;
   publicSpecificationSettings: Record<string, boolean>;
 }
@@ -472,5 +472,5 @@ export interface MaterialHistoryEntry {
   note: string | null;
   fromState: Record<string, unknown> | null;
   toState: Record<string, unknown>;
-  createdAt: string;
+  createdAt: Date;
 }

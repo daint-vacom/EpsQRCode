@@ -65,7 +65,7 @@ export interface ExternalOrganization {
   code: string;
   name: string;
   is_active: boolean;
-  created_at: string;
+  created_at: Date;
   representative_user_ids: string[];
   representative_accounts: RepresentativeAccount[];
   representative_options: RepresentativeAccount[];

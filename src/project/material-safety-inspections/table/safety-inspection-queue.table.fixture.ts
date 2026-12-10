@@ -38,11 +38,13 @@ const spec: TableSpec = {
       size: 200,
     },
     {
-      kind: 'custom',
+      kind: 'date',
       id: 'lastInspection',
+      field: 'lastInspectedAt',
       header: 'Kiểm định lần cuối',
       headerMessageId:
         'project.materials.safetyInspection.queue.lastInspection',
+      mode: 'date',
       size: 170,
     },
     {

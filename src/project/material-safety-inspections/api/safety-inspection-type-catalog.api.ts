@@ -25,7 +25,7 @@ export async function loadSafetyInspectionTypeCatalog(
     rows.map((row) => ({
       id: String(row.id),
       name: String(row.name),
-      archivedAt: row.archived_at ? String(row.archived_at) : null,
+      archivedAt: (row.archived_at as Date | null) ?? null,
       isSystem: row.is_system === true,
     })),
   );
@@ -66,7 +66,7 @@ export async function saveSafetyInspectionTypeCatalogItem(
   return {
     id: String(row.id),
     name: String(row.name),
-    archivedAt: row.archived_at ? String(row.archived_at) : null,
+    archivedAt: (row.archived_at as Date | null) ?? null,
     isSystem: row.is_system === true,
   };
 }
@@ -78,7 +78,7 @@ export async function archiveSafetyInspectionTypeCatalogItem(
   const rows = await request<Array<Record<string, unknown>>>(
     supabaseApi.patch(
       '/material_safety_inspection_types',
-      { archived_at: new Date().toISOString() },
+      { archived_at: new Date() },
       {
         params: {
           id: `eq.${id}`,

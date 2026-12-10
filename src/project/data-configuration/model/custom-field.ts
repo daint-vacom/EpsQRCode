@@ -70,8 +70,8 @@ export interface CustomField {
   isActive: boolean;
   sortOrder: number;
   options: CustomFieldOption[];
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface CustomFieldDefinitionRow {
@@ -83,8 +83,8 @@ export interface CustomFieldDefinitionRow {
   is_required: boolean;
   is_active: boolean;
   sort_order: number;
-  created_at: string;
-  updated_at: string;
+  created_at: Date;
+  updated_at: Date;
 }
 
 export interface CustomFieldOptionRow {
@@ -105,8 +105,8 @@ export const customFieldDefinitionRowSchema = z.object({
   is_required: z.boolean(),
   is_active: z.boolean(),
   sort_order: z.number(),
-  created_at: z.string(),
-  updated_at: z.string(),
+  created_at: z.date(),
+  updated_at: z.date(),
 });
 
 export const customFieldOptionRowSchema = z.object({

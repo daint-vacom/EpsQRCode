@@ -12,8 +12,8 @@ export interface MaterialLabelTemplate {
   design: MaterialLabelTemplateDesign;
   isDefault: boolean;
   isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface MaterialLabelTemplateInput {
@@ -30,7 +30,7 @@ export interface MaterialLabelTemplateInput {
 export interface MaterialLabelTemplatePreference {
   materialId: string;
   templateId: string | null;
-  lastPrintedAt: string;
+  lastPrintedAt: Date;
 }
 
 export interface MaterialLabelPrintSnapshot {
@@ -38,7 +38,7 @@ export interface MaterialLabelPrintSnapshot {
   templateId: string | null;
   templateSnapshot: MaterialLabelTemplate | null;
   previewSvg: string | null;
-  lastPrintedAt: string;
+  lastPrintedAt: Date;
 }
 
 export interface MaterialLabelTemplateRow extends MaterialLabelTemplate {

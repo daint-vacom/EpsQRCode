@@ -7,8 +7,8 @@ export interface Warehouse {
   address: string;
   accountUserIds: string[];
   isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface WarehouseFilterSummary {
