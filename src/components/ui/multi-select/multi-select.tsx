@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, KeyboardEvent, ReactNode } from 'react';
 import { cva } from 'class-variance-authority';
 import { ChevronsUpDown, X } from 'lucide-react';
@@ -64,7 +64,8 @@ export interface MultiSelectProps<T = unknown> {
   maxChips?: number;
   showSelectedOptionWrapper?: boolean;
   showSelectedOptionsInTrigger?: boolean;
-  selectedOptionsLayout?: 'inline' | 'stacked';
+  /** Measure the available trigger width and show every item that fits. */
+  selectedOptionsLayout?: 'inline' | 'stacked' | 'fit';
   size?: MultiSelectSize;
   ariaLabel?: string;
   triggerVariant?: ComponentProps<typeof Button>['variant'];
@@ -113,7 +114,7 @@ export function MultiSelect<T = unknown>({
   onOpenChange,
   renderSelectedOption,
   disabled = false,
-  maxChips = 2,
+  maxChips,
   showSelectedOptionWrapper = false,
   showSelectedOptionsInTrigger = true,
   selectedOptionsLayout = 'inline',
@@ -127,7 +128,11 @@ export function MultiSelect<T = unknown>({
 }: MultiSelectProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [autoFitChipCount, setAutoFitChipCount] = useState(0);
   const resolvedSize = size ?? 'md';
+  const selectedContentRef = useRef<HTMLSpanElement | null>(null);
+  const selectedOptionMeasureRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const overflowMeasureRefs = useRef<Array<HTMLSpanElement | null>>([]);
 
   const selectedOptions = useMemo(() => {
     const availableOptions = nestedOptions
@@ -137,11 +142,14 @@ export function MultiSelect<T = unknown>({
     return availableOptions.filter((option) => value.includes(option.value));
   }, [nestedOptions, options, value]);
   const isStacked = selectedOptionsLayout === 'stacked';
+  const isFitLayout = selectedOptionsLayout === 'fit';
   const visibleChipLimit = isStacked
     ? selectedOptions.length
-    : selectedOptions.length === 1
-      ? 1
-      : maxChips;
+    : isFitLayout
+      ? autoFitChipCount
+      : selectedOptions.length === 1
+        ? 1
+        : (maxChips ?? 2);
   const visibleChips = showSelectedOptionsInTrigger
     ? selectedOptions.slice(0, visibleChipLimit)
     : [];
@@ -155,6 +163,78 @@ export function MultiSelect<T = unknown>({
     ) : (
       triggerEndIcon
     );
+
+  useLayoutEffect(() => {
+    if (!isFitLayout || isStacked || !showSelectedOptionsInTrigger) return;
+
+    const container = selectedContentRef.current;
+    if (!container) return;
+
+    const computeVisibleCount = () => {
+      const searchInput = container.querySelector('input');
+      const searchWidth =
+        searchMode === 'inline' && searchInput
+          ? Number.parseFloat(window.getComputedStyle(searchInput).minWidth) ||
+            0
+          : 0;
+      const availableWidth = Math.max(0, container.clientWidth - searchWidth);
+      const gap =
+        Number.parseFloat(window.getComputedStyle(container).columnGap) || 0;
+      const itemWidths = selectedOptions.map(
+        (_, index) =>
+          selectedOptionMeasureRefs.current[index]?.getBoundingClientRect()
+            .width ?? 0,
+      );
+
+      let bestFit = 0;
+      let visibleItemsWidth = 0;
+      for (
+        let visibleCount = 0;
+        visibleCount <= selectedOptions.length;
+        visibleCount++
+      ) {
+        if (visibleCount > 0) {
+          visibleItemsWidth +=
+            itemWidths[visibleCount - 1] + (visibleCount > 1 ? gap : 0);
+        }
+
+        const hiddenCount = selectedOptions.length - visibleCount;
+        const overflowWidth = hiddenCount
+          ? (overflowMeasureRefs.current[
+              hiddenCount - 1
+            ]?.getBoundingClientRect().width ?? 20) +
+            (visibleCount > 0 ? gap : 0)
+          : 0;
+
+        if (visibleItemsWidth + overflowWidth <= availableWidth) {
+          bestFit = visibleCount;
+        }
+      }
+
+      setAutoFitChipCount((current) =>
+        current === bestFit ? current : bestFit,
+      );
+    };
+
+    computeVisibleCount();
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(computeVisibleCount);
+    resizeObserver?.observe(container);
+    window.addEventListener('resize', computeVisibleCount);
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', computeVisibleCount);
+    };
+  }, [
+    isFitLayout,
+    isStacked,
+    searchMode,
+    selectedOptions,
+    showSelectedOptionsInTrigger,
+  ]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     setIsOpen(nextOpen);
@@ -180,6 +260,44 @@ export function MultiSelect<T = unknown>({
 
   const handleRemove = (nextValue: string) => {
     onChange?.(value.filter((item) => item !== nextValue));
+  };
+
+  const renderSelectedOptionContent = (option: MultiSelectOption<T>) => {
+    const labelText =
+      option.ariaLabel || nodeToString(option.label) || option.value;
+
+    if (renderSelectedOption) {
+      return renderSelectedOption(option, () => handleRemove(option.value));
+    }
+
+    if (!showSelectedOptionWrapper) return option.label;
+
+    return (
+      <Badge
+        variant="secondary"
+        appearance="light"
+        className={cn(
+          'justify-start',
+          isStacked ? 'w-fit max-w-full' : 'max-w-32',
+        )}
+      >
+        <span className="min-w-0 truncate">{option.label}</span>
+        <BadgeButton
+          aria-label={`Bỏ ${labelText}`}
+          onMouseDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            handleRemove(option.value);
+          }}
+        >
+          <X />
+        </BadgeButton>
+      </Badge>
+    );
   };
 
   const handleToggleGroup = (groupOptions: MultiSelectOption<T>[]) => {
@@ -249,6 +367,7 @@ export function MultiSelect<T = unknown>({
     <>
       {triggerStartIcon}
       <span
+        ref={selectedContentRef}
         className={cn(
           'flex min-w-0 flex-1 items-center gap-1.5 text-start',
           isStacked
@@ -256,50 +375,11 @@ export function MultiSelect<T = unknown>({
             : 'flex-nowrap overflow-hidden',
         )}
       >
-        {visibleChips.map((option) => {
-          const labelText =
-            option.ariaLabel || nodeToString(option.label) || option.value;
-
-          if (renderSelectedOption) {
-            return (
-              <Fragment key={option.value}>
-                {renderSelectedOption(option, () => handleRemove(option.value))}
-              </Fragment>
-            );
-          }
-
-          if (!showSelectedOptionWrapper) {
-            return <Fragment key={option.value}>{option.label}</Fragment>;
-          }
-
-          return (
-            <Badge
-              key={option.value}
-              variant="secondary"
-              appearance="light"
-              className={cn(
-                'justify-start',
-                isStacked ? 'w-fit max-w-full' : 'max-w-32',
-              )}
-            >
-              <span className="min-w-0 truncate">{option.label}</span>
-              <BadgeButton
-                aria-label={`Bỏ ${labelText}`}
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                }}
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  handleRemove(option.value);
-                }}
-              >
-                <X />
-              </BadgeButton>
-            </Badge>
-          );
-        })}
+        {visibleChips.map((option) => (
+          <Fragment key={option.value}>
+            {renderSelectedOptionContent(option)}
+          </Fragment>
+        ))}
         {overflowCount > 0 ? (
           <Badge variant="outline" className="shrink-0 text-muted-foreground">
             +{overflowCount}
@@ -382,6 +462,43 @@ export function MultiSelect<T = unknown>({
           </Button>
         )}
       </PopoverTrigger>
+      {isFitLayout && showSelectedOptionsInTrigger && !isStacked ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none fixed left-[-10000px] top-0 invisible inline-flex w-max flex-nowrap items-center gap-1.5 whitespace-nowrap',
+            multiSelectSearchTextVariants[resolvedSize],
+          )}
+        >
+          {selectedOptions.map((option, index) => (
+            <span
+              key={option.value}
+              ref={(element) => {
+                selectedOptionMeasureRefs.current[index] = element;
+              }}
+              className="inline-flex w-max shrink-0"
+            >
+              {renderSelectedOptionContent(option)}
+            </span>
+          ))}
+          {selectedOptions.map((_, index) => (
+            <span
+              key={index}
+              ref={(element) => {
+                overflowMeasureRefs.current[index] = element;
+              }}
+              className="inline-flex w-max shrink-0"
+            >
+              <Badge
+                variant="outline"
+                className="shrink-0 text-muted-foreground"
+              >
+                +{index + 1}
+              </Badge>
+            </span>
+          ))}
+        </span>
+      ) : null}
       <PopoverContent
         className="w-(--radix-popover-trigger-width) min-w-[220px] border-border bg-popover p-0 text-foreground"
         align="start"

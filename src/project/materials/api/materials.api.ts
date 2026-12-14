@@ -141,7 +141,17 @@ export async function loadGroupedMaterials(
 }
 
 export async function loadMaterialFilterSummary(
-  filters: Pick<MaterialListFilters, 'search' | 'status' | 'groupIds'> = {},
+  filters: Pick<
+    MaterialListFilters,
+    | 'search'
+    | 'status'
+    | 'groupIds'
+    | 'modelIds'
+    | 'statuses'
+    | 'scanStates'
+    | 'updatedFrom'
+    | 'updatedTo'
+  > = {},
   signal?: AbortSignal,
 ): Promise<MaterialFilterSummary> {
   assertSupabaseConfigured();

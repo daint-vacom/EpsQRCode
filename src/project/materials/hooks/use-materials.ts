@@ -41,7 +41,17 @@ export const materialKeys = {
     [...materialKeys.lists(), filters] as const,
   filterSummary: (
     userId: string | null,
-    filters: Pick<MaterialListFilters, 'search' | 'status' | 'groupIds'>,
+    filters: Pick<
+      MaterialListFilters,
+      | 'search'
+      | 'status'
+      | 'groupIds'
+      | 'modelIds'
+      | 'statuses'
+      | 'scanStates'
+      | 'updatedFrom'
+      | 'updatedTo'
+    >,
   ) => [...materialKeys.all, 'filter-summary', userId, filters] as const,
   groupMaterialCounts: (userId: string | null) =>
     [...materialKeys.all, 'group-material-counts', userId] as const,
@@ -61,7 +71,17 @@ export const materialKeys = {
 };
 
 export function useMaterialFilterSummaryQuery(
-  filters: Pick<MaterialListFilters, 'search' | 'status' | 'groupIds'> = {},
+  filters: Pick<
+    MaterialListFilters,
+    | 'search'
+    | 'status'
+    | 'groupIds'
+    | 'modelIds'
+    | 'statuses'
+    | 'scanStates'
+    | 'updatedFrom'
+    | 'updatedTo'
+  > = {},
   enabled = true,
 ) {
   const { userId } = useUser();

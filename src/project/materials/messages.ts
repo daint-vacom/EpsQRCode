@@ -53,7 +53,8 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materialQrTracking.filters.scanned': 'Đã quét',
   'project.materialQrTracking.filters.not_scanned': 'Chưa quét',
   'project.materialQrTracking.list.recordCountLabel': 'thiết bị',
-  'project.materialQrTracking.empty.list': 'Chưa có thiết bị để theo dõi mã QR.',
+  'project.materialQrTracking.empty.list':
+    'Chưa có thiết bị để theo dõi mã QR.',
   'project.materialQrTracking.empty.search': 'Không tìm thấy thiết bị phù hợp.',
   'project.materialQrTracking.actions.viewQr': 'Xem QR',
   'project.materialQrTracking.actions.open': 'Mở',
@@ -661,6 +662,33 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.fields.createdAt': 'Ngày tạo',
   'project.materials.fields.updatedAt': 'Cập nhật gần nhất',
   'project.materials.filters.search': 'Tìm mã, tên, mẫu hoặc số sê-ri',
+  'project.materials.filters.advanced': 'Lọc nâng cao',
+  'project.materials.advancedFilters.title': 'Bộ lọc nâng cao',
+  'project.materials.advancedFilters.fields.groupId': 'Nhóm thiết bị',
+  'project.materials.advancedFilters.fields.modelId': 'Mẫu thiết bị',
+  'project.materials.advancedFilters.fields.status': 'Trạng thái bàn giao',
+  'project.materials.advancedFilters.fields.scanStates': 'Trạng thái quét QR',
+  'project.materials.advancedFilters.fields.updatedAt': 'Ngày cập nhật',
+  'project.materials.advancedFilters.fields.updatedFrom': 'Từ ngày cập nhật',
+  'project.materials.advancedFilters.fields.updatedTo': 'Đến ngày cập nhật',
+  'project.materials.advancedFilters.field': 'Trường lọc',
+  'project.materials.advancedFilters.chooseField': 'Chọn trường lọc',
+  'project.materials.advancedFilters.fieldSearch': 'Tìm trường lọc',
+  'project.materials.advancedFilters.addCondition': 'Thêm điều kiện lọc',
+  'project.materials.advancedFilters.remove': 'Xóa điều kiện lọc',
+  'project.materials.advancedFilters.empty': 'Chưa có tiêu chí lọc nào.',
+  'project.materials.advancedFilters.emptyFields':
+    'Không còn trường lọc khả dụng.',
+  'project.materials.advancedFilters.placeholders.groups': 'Chọn nhóm thiết bị',
+  'project.materials.advancedFilters.placeholders.models': 'Chọn mẫu thiết bị',
+  'project.materials.advancedFilters.placeholders.statuses': 'Chọn trạng thái',
+  'project.materials.advancedFilters.placeholders.scanStates':
+    'Chọn trạng thái quét QR',
+  'project.materials.advancedFilters.search': 'Tìm kiếm',
+  'project.materials.advancedFilters.emptyGroups': 'Không có nhóm thiết bị.',
+  'project.materials.advancedFilters.emptyModels': 'Không có mẫu thiết bị.',
+  'project.materials.advancedFilters.emptyValues': 'Không có lựa chọn.',
+  'project.materials.advancedFilters.clearAll': 'Xóa bộ lọc',
   'project.materials.filters.model': 'Lọc theo mẫu',
   'project.materials.filters.owner': 'Lọc theo chủ sở hữu',
   'project.materials.filters.borrower': 'Lọc theo bên đang mượn',
@@ -686,14 +714,16 @@ export const materialMessagesVi: Record<string, string> = {
     'Không tải được bộ lọc danh sách',
   'project.materials.errors.loadHandoversTitle':
     'Không tải được phiếu bàn giao liên quan',
-  'project.materials.errors.loadHistoryTitle': 'Không tải được lịch sử thiết bị',
+  'project.materials.errors.loadHistoryTitle':
+    'Không tải được lịch sử thiết bị',
   'project.materials.errors.loadSyncTitle':
     'Không tải được thông tin đối chiếu mẫu',
   'project.materials.errors.loadCustodiansTitle':
     'Không tải được danh sách chủ thể',
   'project.materials.errors.authorizationTitle': 'Không có quyền truy cập',
   'project.materials.errors.notFoundTitle': 'Không tìm thấy thiết bị',
-  'project.materials.errors.loadDetailTitle': 'Không tải được thông tin thiết bị',
+  'project.materials.errors.loadDetailTitle':
+    'Không tải được thông tin thiết bị',
   'project.materials.errors.authorization':
     'Bạn không có quyền xem thông tin này.',
   'project.materials.errors.mixedStatuses':
@@ -1692,6 +1722,35 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.fields.updatedAt': 'Last updated',
   'project.materials.filters.search':
     'Search code, name, model, or serial number',
+  'project.materials.filters.advanced': 'Advanced filters',
+  'project.materials.advancedFilters.title': 'Advanced filters',
+  'project.materials.advancedFilters.fields.groupId': 'Material group',
+  'project.materials.advancedFilters.fields.modelId': 'Material model',
+  'project.materials.advancedFilters.fields.status': 'Handover status',
+  'project.materials.advancedFilters.fields.scanStates': 'QR scan status',
+  'project.materials.advancedFilters.fields.updatedAt': 'Last updated',
+  'project.materials.advancedFilters.fields.updatedFrom': 'Updated from',
+  'project.materials.advancedFilters.fields.updatedTo': 'Updated to',
+  'project.materials.advancedFilters.field': 'Filter field',
+  'project.materials.advancedFilters.chooseField': 'Choose a filter field',
+  'project.materials.advancedFilters.fieldSearch': 'Search filter fields',
+  'project.materials.advancedFilters.addCondition': 'Add filter condition',
+  'project.materials.advancedFilters.remove': 'Remove filter condition',
+  'project.materials.advancedFilters.empty': 'No filter criteria yet.',
+  'project.materials.advancedFilters.emptyFields':
+    'No more filter fields are available.',
+  'project.materials.advancedFilters.placeholders.groups':
+    'Select material groups',
+  'project.materials.advancedFilters.placeholders.models':
+    'Select material models',
+  'project.materials.advancedFilters.placeholders.statuses': 'Select statuses',
+  'project.materials.advancedFilters.placeholders.scanStates':
+    'Select QR scan statuses',
+  'project.materials.advancedFilters.search': 'Search',
+  'project.materials.advancedFilters.emptyGroups': 'No material groups.',
+  'project.materials.advancedFilters.emptyModels': 'No material models.',
+  'project.materials.advancedFilters.emptyValues': 'No options.',
+  'project.materials.advancedFilters.clearAll': 'Clear filters',
   'project.materials.filters.model': 'Filter by model',
   'project.materials.filters.owner': 'Filter by owner',
   'project.materials.filters.borrower': 'Filter by borrower',

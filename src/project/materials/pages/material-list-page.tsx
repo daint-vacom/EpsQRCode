@@ -35,8 +35,11 @@ import {
 } from '@tanstack/react-table';
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   CircleAlert,
   Download,
+  Funnel,
   Handshake,
   Plus,
   QrCode,
@@ -52,7 +55,14 @@ import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardFooter, CardTable } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTable,
+  CardTitle,
+} from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DataGrid } from '@/components/ui/data-grid';
 import { DataGridActionBar } from '@/components/ui/data-grid-action-bar';
@@ -70,6 +80,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+  EMPTY_MATERIAL_ADVANCED_FILTERS,
+  MaterialAdvancedFilterBuilder,
+  toMaterialAdvancedFilters,
+  type MaterialAdvancedFilterRule,
+} from '../components/material-advanced-filter-builder';
 import {
   MATERIAL_FILTER_MODES,
   MaterialFilterRow,
@@ -186,6 +202,10 @@ export function MaterialListPage() {
   const canManage = hasPermission(MATERIAL_PERMISSION_CODES.manage);
   const [search, setSearch] = useState('');
   const [groupId, setGroupId] = useState('');
+  const [advancedFilterRules, setAdvancedFilterRules] = useState<
+    MaterialAdvancedFilterRule[]
+  >(EMPTY_MATERIAL_ADVANCED_FILTERS);
+  const [isAdvancedFiltersOpen, setIsAdvancedFiltersOpen] = useState(false);
   const [selectedFilterMode, setFilterMode] = useState<MaterialFilterMode>();
   const filterMode = selectedFilterMode ?? MATERIAL_FILTER_MODES[0];
   const [isActive, setIsActive] = useState<boolean | undefined>();
@@ -228,6 +248,7 @@ export function MaterialListPage() {
   const groupedFilterSignature = JSON.stringify({
     search: search.trim(),
     groupId,
+    advancedFilterRules,
     isActive,
     condition,
     ownerType,
@@ -287,10 +308,26 @@ export function MaterialListPage() {
       groupId ? [...getMaterialGroupDescendantIds(groups, groupId)] : undefined,
     [groupId, groups],
   );
+  const advancedFilters = useMemo(
+    () => toMaterialAdvancedFilters(advancedFilterRules, groups),
+    [advancedFilterRules, groups],
+  );
+  const advancedGroupIds = advancedFilters.groupIds;
+  const advancedScalarFilters = useMemo(() => {
+    const scalarFilters = { ...advancedFilters };
+    delete scalarFilters.groupIds;
+    return scalarFilters;
+  }, [advancedFilters]);
+  const effectiveGroupIds = useMemo(() => {
+    if (!groupIds) return advancedGroupIds;
+    if (!advancedGroupIds) return groupIds;
+    return groupIds.filter((id) => advancedGroupIds.includes(id));
+  }, [advancedGroupIds, groupIds]);
   const filters = useMemo<MaterialListFilters>(
     () => ({
       search: search.trim() || undefined,
-      groupIds,
+      groupIds: effectiveGroupIds,
+      ...advancedScalarFilters,
       isActive,
       condition,
       ownerPartyId: ownerPartyId || undefined,
@@ -303,7 +340,8 @@ export function MaterialListPage() {
     [
       condition,
       drillDownGroupKey,
-      groupIds,
+      advancedScalarFilters,
+      effectiveGroupIds,
       isActive,
       ownerPartyId,
       pagination.pageIndex,
@@ -315,23 +353,36 @@ export function MaterialListPage() {
   const spreadsheetFilters = useMemo(
     () => ({
       search: search.trim() || undefined,
-      groupIds,
+      groupIds: effectiveGroupIds,
+      ...advancedScalarFilters,
       isActive,
       condition,
       ownerPartyId: ownerPartyId || undefined,
     }),
-    [condition, groupIds, isActive, ownerPartyId, search],
+    [
+      advancedScalarFilters,
+      condition,
+      effectiveGroupIds,
+      isActive,
+      ownerPartyId,
+      search,
+    ],
   );
   const filterSummaryFilters = useMemo(
     () => ({
       search: search.trim() || undefined,
-      groupIds,
+      groupIds: effectiveGroupIds,
+      ...advancedScalarFilters,
     }),
-    [groupIds, search],
+    [advancedScalarFilters, effectiveGroupIds, search],
+  );
+  const hasAdvancedFilters = Object.values(advancedFilters).some((value) =>
+    Array.isArray(value) ? value.length > 0 : Boolean(value),
   );
   const hasActiveFilters = Boolean(
     search.trim() ||
     groupId ||
+    hasAdvancedFilters ||
     isActive !== undefined ||
     condition ||
     ownerPartyId,
@@ -349,7 +400,8 @@ export function MaterialListPage() {
   const groupedQuery = useGroupedMaterialsQuery(
     {
       search: search.trim() || undefined,
-      groupIds,
+      groupIds: effectiveGroupIds,
+      ...advancedScalarFilters,
       isActive,
       condition,
       ownerPartyId: ownerPartyId || undefined,
@@ -715,6 +767,33 @@ export function MaterialListPage() {
                 }
               />
             }
+            trailingAction={
+              <Button
+                type="button"
+                variant="ghost"
+                size="md"
+                aria-label={intl.formatMessage({
+                  id: isAdvancedFiltersOpen
+                    ? 'reports.safetyInspection.filters.collapse'
+                    : 'reports.safetyInspection.filters.expand',
+                })}
+                aria-expanded={isAdvancedFiltersOpen}
+                aria-controls="material-advanced-filters"
+                onClick={() =>
+                  setIsAdvancedFiltersOpen((expanded) => !expanded)
+                }
+              >
+                <Funnel aria-hidden="true" />
+                {intl.formatMessage({
+                  id: 'project.materials.filters.advanced',
+                })}
+                {isAdvancedFiltersOpen ? (
+                  <ChevronUp aria-hidden="true" />
+                ) : (
+                  <ChevronDown aria-hidden="true" />
+                )}
+              </Button>
+            }
             mode={filterMode}
             onModeChange={handleFilterModeChange}
             counts={filterSummary.data}
@@ -748,6 +827,46 @@ export function MaterialListPage() {
               isPermissionsPending || !canView || partiesQuery.isPending
             }
           />
+          <div
+            id="material-advanced-filters"
+            aria-hidden={!isAdvancedFiltersOpen}
+            inert={!isAdvancedFiltersOpen}
+            className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none ${
+              isAdvancedFiltersOpen
+                ? 'grid-rows-[1fr] opacity-100'
+                : 'grid-rows-[0fr] opacity-0'
+            }`}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <Card className="min-w-0">
+                <CardHeader>
+                  <CardTitle>
+                    {intl.formatMessage({
+                      id: 'project.materials.advancedFilters.title',
+                    })}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <MaterialAdvancedFilterBuilder
+                    rules={advancedFilterRules}
+                    groups={groups}
+                    groupsLoading={groupsQuery.isPending}
+                    groupsError={groupsQuery.error}
+                    onRetryGroups={() => void groupsQuery.refetch()}
+                    enabled={isAdvancedFiltersOpen}
+                    disabled={isPermissionsPending || !canView}
+                    onChange={(rules) => {
+                      setAdvancedFilterRules(rules);
+                      setPagination((current) => ({
+                        ...current,
+                        pageIndex: 0,
+                      }));
+                    }}
+                  />
+                </CardContent>
+              </Card>
+            </div>
+          </div>
           <Profiler
             id="material-grid"
             onRender={(id, phase, actualDuration, baseDuration) =>

@@ -309,6 +309,7 @@ export interface MaterialListFilters {
   allowReservedByHandoverId?: string;
   search?: string;
   modelId?: string;
+  modelIds?: string[];
   groupId?: string;
   groupIds?: string[];
   ownerPartyId?: string;
@@ -322,8 +323,10 @@ export interface MaterialListFilters {
   ownerKind?: MaterialOwnerKind;
   isActive?: boolean;
   status?: MaterialStatus;
+  statuses?: MaterialStatus[];
   condition?: MaterialCondition;
   scanState?: 'scanned' | 'not_scanned';
+  scanStates?: ('scanned' | 'not_scanned')[];
   page?: number;
   pageSize?: number;
   updatedFrom?: string;

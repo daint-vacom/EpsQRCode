@@ -47,6 +47,7 @@ function toEmployeeOption(employee: EpsEmployeeCatalogEntry) {
 
 export interface MaterialFilterRowProps {
   leadingAction?: ReactNode;
+  trailingAction?: ReactNode;
   mode: MaterialFilterMode;
   onModeChange: (mode: MaterialFilterMode) => void;
   counts?: MaterialFilterSummary;
@@ -75,6 +76,7 @@ export interface MaterialFilterRowProps {
 
 export function MaterialFilterRow({
   leadingAction,
+  trailingAction,
   mode,
   onModeChange,
   counts = {},
@@ -431,6 +433,10 @@ export function MaterialFilterRow({
             />
           ) : null}
         </div>
+      ) : null}
+
+      {trailingAction ? (
+        <div className="ml-auto shrink-0">{trailingAction}</div>
       ) : null}
     </div>
   );
