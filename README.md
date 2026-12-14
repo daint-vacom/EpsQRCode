@@ -1,4 +1,6 @@
-# Admin Web Template (Vietnamese market)
+# Phần mềm quản lý thiết bị QR Code
+
+Dùng tên **Phần mềm quản lý thiết bị QR Code** trong cẩm nang, biểu mẫu và nội dung gửi người dùng. `EpsQRCode` là tên repo.
 
 Template admin/web tái sử dụng, build trên **Metronic 9 + ReUI**, hướng tới thị trường Việt Nam:
 dense, table-first, desktop 1366–1920px. Mục tiêu: copy một example page gần đúng, đổi domain data,
