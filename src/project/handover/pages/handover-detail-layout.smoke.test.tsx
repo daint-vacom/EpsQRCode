@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { useRef, useState } from 'react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -55,7 +56,10 @@ const pendingDocument: HandoverDocument = {
   completedAt: null,
 };
 
-const mocks = vi.hoisted(() => ({ document: null as HandoverDocument | null }));
+const mocks = vi.hoisted(() => ({
+  document: null as HandoverDocument | null,
+  act: vi.fn().mockResolvedValue('handover-1'),
+}));
 
 vi.mock('@/providers/user-provider', () => ({
   useUser: () => ({ userId: 'user-receiver', hasPermission: () => true }),
@@ -82,6 +86,7 @@ vi.mock('@/project/custodians/hooks/use-custodians', () => ({
         name: 'Bộ phận nhận',
         type: 'department',
         isActive: true,
+        canRepresent: true,
         accountUserId: 'user-receiver',
         accountUserIds: ['user-receiver'],
         representativeUserId: null,
@@ -105,16 +110,47 @@ vi.mock('../hooks/use-handovers', () => ({
     isError: false,
     refetch: vi.fn(),
   }),
-  useHandoverActionMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useHandoverActionMutation: () => ({
+    isPending: false,
+    mutateAsync: mocks.act,
+  }),
+  useCompleteHandoverOfflineMutation: () => ({
+    isPending: false,
+    mutateAsync: mocks.act,
+  }),
   useWarehouseHandoverActionMutation: () => ({
     isPending: false,
     mutateAsync: vi.fn(),
   }),
 }));
 
+function HandoverActionHosts() {
+  const approvalActionsTargetRef = useRef<HTMLDivElement>(null);
+  const [recipientReviewTarget, setRecipientReviewTarget] =
+    useState<HTMLDivElement | null>(null);
+  return (
+    <>
+      <div
+        role="region"
+        aria-label="Bên nhận hiệu chỉnh"
+        ref={setRecipientReviewTarget}
+      />
+      <section aria-label="Ký xác nhận">
+        <div ref={approvalActionsTargetRef} />
+      </section>
+      <HandoverDetailPage
+        actionsOnly
+        approvalActionsTargetRef={approvalActionsTargetRef}
+        recipientReviewTarget={recipientReviewTarget}
+      />
+    </>
+  );
+}
+
 describe('handover detail inside the real detail-entry layout', () => {
   beforeEach(() => {
     mocks.document = pendingDocument;
+    mocks.act.mockClear();
   });
 
   it('publishes a stable toolbar and receiver actions without a layout update loop', () => {
@@ -131,10 +167,57 @@ describe('handover detail inside the real detail-entry layout', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'BB-2026-001', level: 1 }),
+      screen.getByRole('heading', {
+        name: 'Phiếu bàn giao: BB-2026-001',
+        level: 1,
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Xác nhận nhận đủ' }),
     ).toBeInTheDocument();
+  });
+
+  it('submits the adjustment from the review step when the recipient signs', async () => {
+    render(
+      <IntlProvider locale="vi" messages={handoverMessagesVi}>
+        <MemoryRouter initialEntries={['/handovers/handover-1']}>
+          <Routes>
+            <Route path="/" element={<DetailEntryLayout />}>
+              <Route path="handovers/:id" element={<HandoverActionHosts />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </IntlProvider>,
+    );
+
+    const review = screen.getByRole('region', { name: 'Bên nhận hiệu chỉnh' });
+    fireEvent.change(
+      within(review).getByRole('textbox', { name: 'Ghi chú MAT-001' }),
+      {
+        target: { value: 'Ghi chú từ bước hiệu chỉnh' },
+      },
+    );
+    const signing = screen.getByRole('region', { name: 'Ký xác nhận' });
+    fireEvent.click(
+      within(signing).getByRole('button', { name: 'Xác nhận nhận đủ' }),
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Xác nhận nhận đủ' }),
+    );
+    expect(mocks.act).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'confirm',
+        itemConditions: [
+          {
+            materialId: 'material-1',
+            condition: 'good',
+            note: 'Ghi chú từ bước hiệu chỉnh',
+          },
+        ],
+      }),
+    );
   });
 });

@@ -133,7 +133,7 @@ export function mapHandoverToFormValues(
     items: entity.items.map((item) => ({
       materialId: item.materialId,
       condition: item.senderCondition,
-      note: item.note ?? '',
+      note: item.senderNote ?? '',
     })),
     attachmentFileIds: entity.attachments.map(
       (attachment) => attachment.fileId,

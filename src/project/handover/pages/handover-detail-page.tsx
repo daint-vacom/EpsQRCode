@@ -3,6 +3,8 @@ import type { RefObject } from 'react';
 import { ROUTES } from '@/constants/routes';
 import { useCustodiansQuery } from '@/project/custodians/hooks/use-custodians';
 import { loadFileStorageReference } from '@/project/files/api/file-manager.api';
+import { HandoverRecipientReview } from '@/project/handover/components/handover-recipient-review';
+import type { HandoverRecipientResult } from '@/project/handover/components/handover-recipient-review';
 import { HandoverSignatureInfoRow } from '@/project/handover/components/handover-signature-info-row';
 import { MATERIAL_RECEIPT_PERMISSION_CODES } from '@/project/receipts/model/material-receipt';
 import { Boxes, CircleCheck, Pencil, X } from 'lucide-react';
@@ -17,7 +19,6 @@ import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   Dialog,
@@ -28,7 +29,6 @@ import {
 } from '@/components/ui/dialog';
 import { ErrorState } from '@/components/ui/error-state';
 import { PageLoading } from '@/components/ui/loading';
-import { OptionSelect } from '@/components/ui/option-select';
 import {
   Stepper,
   StepperContent,
@@ -49,20 +49,18 @@ import {
   useHandoverQuery,
   useWarehouseHandoverActionMutation,
 } from '../hooks/use-handovers';
-import type {
-  HandoverAction,
-  HandoverDocument,
-  HandoverItemInput,
-} from '../model/handover';
+import type { HandoverAction, HandoverDocument } from '../model/handover';
 import { HANDOVER_PERMISSION_CODES } from '../model/handover-permissions';
 
 type ReasonAction = 'reject' | 'cancel';
 type PageAction = HandoverAction | 'approve';
 const EMPTY_ITEMS: HandoverDocument['items'] = [];
+const EMPTY_REVIEW = new Map<string, HandoverRecipientResult>();
 
 export function HandoverDetailPage({
   actionsOnly = false,
   approvalActionsTargetRef,
+  recipientReviewTarget,
   pendingEditMode = false,
   isPendingEditSaving = false,
   onStartPendingEdit,
@@ -71,6 +69,7 @@ export function HandoverDetailPage({
 }: {
   actionsOnly?: boolean;
   approvalActionsTargetRef?: RefObject<HTMLDivElement | null>;
+  recipientReviewTarget?: HTMLDivElement | null;
   pendingEditMode?: boolean;
   isPendingEditSaving?: boolean;
   onStartPendingEdit?: () => void;
@@ -112,12 +111,10 @@ export function HandoverDetailPage({
   const [approvalActionsTarget, setApprovalActionsTarget] =
     useState<HTMLDivElement | null>(null);
   const [activeStep, setActiveStep] = useState(1);
-  const [receiverConditions, setReceiverConditions] = useState<
-    HandoverItemInput[]
-  >([]);
-  const [receiverOutcomes, setReceiverOutcomes] = useState<
-    Record<string, boolean>
-  >({});
+  const [reviewDraft, setReviewDraft] = useState<{
+    revision: string;
+    results: Map<string, HandoverRecipientResult>;
+  } | null>(null);
   const document = query.data;
   const custodianList = custodiansQuery.data ?? [];
   const senderParty = custodianList.find(
@@ -136,6 +133,20 @@ export function HandoverDetailPage({
     (recipientParty?.canRepresent || document?.recipientCanRepresent),
   );
   const items = document?.items ?? EMPTY_ITEMS;
+  const reviewRevision = `${document?.id ?? ''}:${document?.version ?? ''}`;
+  const reviewResults =
+    reviewDraft?.revision === reviewRevision
+      ? reviewDraft.results
+      : EMPTY_REVIEW;
+  const updateReviewResult = (result: HandoverRecipientResult) => {
+    setReviewDraft((current) => {
+      const results = new Map(
+        current?.revision === reviewRevision ? current.results : EMPTY_REVIEW,
+      );
+      results.set(result.materialId, result);
+      return { revision: reviewRevision, results };
+    });
+  };
   const isWarehouseHandover = Boolean(document && document.mode !== 'standard');
   const hasOtherParty = Boolean(
     document &&
@@ -239,6 +250,31 @@ export function HandoverDetailPage({
   const runAction = useCallback(
     async (action: PageAction, note?: string) => {
       if (!document) return;
+      const receiverResults =
+        action === 'confirm'
+          ? items.map(
+              (item) =>
+                reviewResults.get(item.materialId) ?? {
+                  materialId: item.materialId,
+                  condition: item.condition,
+                  note: item.note ?? '',
+                  received: item.receiverOutcome !== 'not_received',
+                },
+            )
+          : [];
+      if (
+        receiverResults.some(
+          (item) =>
+            item.received && item.condition === 'damaged' && !item.note.trim(),
+        )
+      ) {
+        toast.error(
+          intl.formatMessage({
+            id: 'project.handover.review.damageNoteRequired',
+          }),
+        );
+        return;
+      }
       try {
         if (document.mode === 'standard') {
           if (action === 'approve') return;
@@ -248,7 +284,15 @@ export function HandoverDetailPage({
             expectedVersion: document.version,
             note,
             ...(action === 'confirm'
-              ? { itemConditions: receiverConditions }
+              ? {
+                  itemConditions: receiverResults.map(
+                    ({ materialId, condition, note }) => ({
+                      materialId,
+                      condition,
+                      note,
+                    }),
+                  ),
+                }
               : {}),
           });
         } else {
@@ -259,12 +303,14 @@ export function HandoverDetailPage({
             note,
             ...(action === 'confirm'
               ? {
-                  itemResults: receiverConditions.map((entry) => ({
-                    ...entry,
-                    outcome: receiverOutcomes[entry.materialId]
-                      ? ('received' as const)
-                      : ('not_received' as const),
-                  })),
+                  itemResults: receiverResults.map(
+                    ({ received, ...entry }) => ({
+                      ...entry,
+                      outcome: received
+                        ? ('received' as const)
+                        : ('not_received' as const),
+                    }),
+                  ),
                 }
               : {}),
           });
@@ -282,8 +328,8 @@ export function HandoverDetailPage({
       document,
       intl,
       mutateHandoverAction,
-      receiverConditions,
-      receiverOutcomes,
+      items,
+      reviewResults,
       warehouseMutation,
     ],
   );
@@ -461,21 +507,7 @@ export function HandoverDetailPage({
                     variant="primary"
                     size="md"
                     onClick={() => {
-                      setReceiverConditions(
-                        items.map((item) => ({
-                          materialId: item.materialId,
-                          condition: item.condition,
-                          note: item.note ?? '',
-                        })),
-                      );
-                      setReceiverOutcomes(
-                        Object.fromEntries(
-                          items.map((item) => [
-                            item.materialId,
-                            item.receiverOutcome !== 'not_received',
-                          ]),
-                        ),
-                      );
+                      setReviewDraft(null);
                       setConfirmOpen(true);
                     }}
                   >
@@ -551,7 +583,6 @@ export function HandoverDetailPage({
       document,
       id,
       intl,
-      items,
       isSender,
       isActionPending,
       canCompleteOffline,
@@ -590,24 +621,7 @@ export function HandoverDetailPage({
               type="button"
               variant="primary"
               size="md"
-              onClick={() => {
-                setReceiverConditions(
-                  items.map((item) => ({
-                    materialId: item.materialId,
-                    condition: item.condition,
-                    note: item.note ?? '',
-                  })),
-                );
-                setReceiverOutcomes(
-                  Object.fromEntries(
-                    items.map((item) => [
-                      item.materialId,
-                      item.receiverOutcome !== 'not_received',
-                    ]),
-                  ),
-                );
-                setConfirmOpen(true);
-              }}
+              onClick={() => setConfirmOpen(true)}
             >
               <CircleCheck className="size-4" />
               {intl.formatMessage({ id: 'project.handover.actions.confirm' })}
@@ -615,7 +629,7 @@ export function HandoverDetailPage({
           ) : null}
         </div>
       ) : null,
-    [canConfirm, canReject, intl, items],
+    [canConfirm, canReject, intl],
   );
   useEffect(() => {
     if (actionsOnly && approvalActionsTargetRef) {
@@ -1101,90 +1115,24 @@ export function HandoverDetailPage({
                 })}
               </DialogTitle>
             </DialogHeader>
-            <p className="text-sm text-muted-foreground">
-              Xác nhận tình trạng của từng thiết bị trước khi hoàn tất phiếu{' '}
-              {document.code}.
-            </p>
-            <div className="max-h-[55vh] space-y-3 overflow-y-auto">
-              {receiverConditions.map((condition, index) => {
-                const item = items.find(
-                  (row) => row.materialId === condition.materialId,
-                );
-                return (
-                  <div
-                    key={condition.materialId}
-                    className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-[minmax(0,1fr)_10rem_minmax(0,1fr)] sm:items-center"
-                  >
-                    <div>
-                      <p className="text-sm font-medium">
-                        {item?.materialCode} · {item?.materialName}
-                      </p>
-                      {isWarehouseHandover ? (
-                        <label className="mt-2 flex items-center gap-2 text-sm">
-                          <Checkbox
-                            checked={
-                              receiverOutcomes[condition.materialId] ?? true
-                            }
-                            onCheckedChange={(checked) =>
-                              setReceiverOutcomes((current) => ({
-                                ...current,
-                                [condition.materialId]: checked === true,
-                              }))
-                            }
-                          />
-                          {intl.formatMessage({
-                            id: 'project.handover.fields.itemReceived',
-                          })}
-                        </label>
-                      ) : null}
-                    </div>
-                    <OptionSelect
-                      disabled={
-                        isWarehouseHandover &&
-                        !receiverOutcomes[condition.materialId]
-                      }
-                      value={condition.condition}
-                      onChange={(value) =>
-                        setReceiverConditions((current) =>
-                          current.map((entry) =>
-                            entry.materialId === condition.materialId
-                              ? {
-                                  ...entry,
-                                  condition:
-                                    value as HandoverItemInput['condition'],
-                                }
-                              : entry,
-                          ),
-                        )
-                      }
-                      options={[
-                        { value: 'good', label: 'Tốt' },
-                        { value: 'damaged', label: 'Hỏng' },
-                      ]}
-                      searchable={false}
-                    />
-                    <Textarea
-                      disabled={
-                        isWarehouseHandover &&
-                        !receiverOutcomes[condition.materialId]
-                      }
-                      rows={1}
-                      aria-label={`${intl.formatMessage({ id: 'project.handover.fields.note' })} ${index + 1}`}
-                      value={condition.note}
-                      onChange={(event) =>
-                        setReceiverConditions((current) =>
-                          current.map((entry) =>
-                            entry.materialId === condition.materialId
-                              ? { ...entry, note: event.target.value }
-                              : entry,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                );
-              })}
-            </div>
+            {actionsOnly && recipientReviewTarget ? (
+              <p className="text-sm text-muted-foreground">
+                {intl.formatMessage(
+                  { id: 'project.handover.review.confirmDescription' },
+                  { code: document.code },
+                )}
+              </p>
+            ) : (
+              <div className="max-h-[55vh] overflow-y-auto">
+                <HandoverRecipientReview
+                  items={items}
+                  results={reviewResults}
+                  editable={!isActionPending}
+                  warehouse={isWarehouseHandover}
+                  onChange={updateReviewResult}
+                />
+              </div>
+            )}
             <DialogFooter>
               <Button
                 type="button"
@@ -1226,6 +1174,18 @@ export function HandoverDetailPage({
       </div>
       {actionsOnly && !pendingEditMode && approvalActionsTarget
         ? createPortal(approvalActions, approvalActionsTarget)
+        : null}
+      {recipientReviewTarget
+        ? createPortal(
+            <HandoverRecipientReview
+              items={items}
+              results={reviewResults}
+              editable={canConfirm && !pendingEditMode && !isActionPending}
+              warehouse={isWarehouseHandover}
+              onChange={updateReviewResult}
+            />,
+            recipientReviewTarget,
+          )
         : null}
     </>
   );

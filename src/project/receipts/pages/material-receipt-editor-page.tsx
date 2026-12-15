@@ -637,7 +637,7 @@ export function MaterialReceiptEditorPage() {
     }
 
     const partiesById = new Map(custodians.map((party) => [party.id, party]));
-    const partyPoints = [...listedQuantities.entries()]
+    const points = [...listedQuantities.entries()]
       .map(([id, value]) => ({
         id,
         name:
@@ -652,30 +652,22 @@ export function MaterialReceiptEditorPage() {
         name: point.name,
         value: point.value,
         fill: getAllocationChartColor(point.id, index),
-      }));
-    const chartPartyPoints = partyPoints.filter((point) => point.value > 0);
-    const allocatedCount = partyPoints.reduce(
+      }))
+      .filter((point) => point.value > 0);
+    const allocatedCount = points.reduce(
       (total, point) => total + point.value,
       0,
     );
     const unallocatedCount = Math.max(0, totalMaterialCount - allocatedCount);
-    const points = chartPartyPoints.map((point) => ({ ...point }));
-    const displayPoints =
-      requestRegistrationScope === 'selected'
-        ? partyPoints.map((point) => ({ ...point }))
-        : chartPartyPoints.map((point) => ({ ...point }));
     if (unallocatedCount > 0) {
-      const unallocatedPoint = {
+      points.push({
         name: intl.formatMessage({ id: 'receipts.allocation.unallocated' }),
         value: unallocatedCount,
         fill: 'var(--admin-chart-empty)',
-      };
-      points.push(unallocatedPoint);
-      displayPoints.push(unallocatedPoint);
+      });
     }
     return {
       points,
-      displayPoints,
       allocatedCount,
       objectCount: quantityByReceivingParty.size,
     };
@@ -1493,11 +1485,32 @@ export function MaterialReceiptEditorPage() {
     </Card>
   );
 
-  const receiptAllocationCard = (
+  const handoverTotal = receipt?.totalItems ?? totalMaterialCount;
+  const handedOverCount = receipt?.receivedItems ?? 0;
+  const handoverPercent = handoverTotal
+    ? Math.floor((handedOverCount / handoverTotal) * 100)
+    : 0;
+  const handedOverLabel = intl.formatMessage({
+    id: 'receipts.statistics.handedOver',
+  });
+  const handoverChartPoints = [
+    {
+      name: handedOverLabel,
+      value: handedOverCount,
+      fill: 'var(--admin-success-dot)',
+    },
+    {
+      name: intl.formatMessage({ id: 'receipts.statistics.notHandedOver' }),
+      value: handoverTotal - handedOverCount,
+      fill: 'var(--admin-chart-empty)',
+    },
+  ].filter((point) => point.value > 0);
+
+  const receiptStatisticsCard = (
     <Card className="min-w-0 overflow-hidden">
       <CardHeader className="flex-row items-center justify-between gap-3">
         <CardTitle>
-          {intl.formatMessage({ id: 'receipts.allocation.summaryTitle' })}
+          {intl.formatMessage({ id: 'receipts.statistics.title' })}
         </CardTitle>
         <Badge variant="secondary" appearance="light" size="md">
           {intl.formatMessage(
@@ -1506,7 +1519,7 @@ export function MaterialReceiptEditorPage() {
           )}
         </Badge>
       </CardHeader>
-      <CardContent className="grid min-h-[15rem] items-center gap-4 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(150px,0.9fr)]">
+      <CardContent className="grid min-h-[15rem] grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] items-center gap-4 px-4 py-3">
         <div className="relative mx-auto w-full max-w-56">
           <MaterialReceiptAllocationChart
             data={allocationChartData.points}
@@ -1521,33 +1534,19 @@ export function MaterialReceiptEditorPage() {
             </span>
           </div>
         </div>
-        <div className="divide-y divide-border">
-          {allocationChartData.displayPoints.map((point, index) => (
-            <div
-              key={`${point.name}-${index}`}
-              className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0 text-sm"
-            >
-              <span className="flex min-w-0 items-center gap-2 text-foreground">
-                <span
-                  className="size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: point.fill }}
-                  aria-hidden="true"
-                />
-                <span className="truncate">{point.name}</span>
-              </span>
-              <span className="shrink-0 font-semibold tabular-nums text-foreground">
-                {intl.formatMessage(
-                  { id: 'receipts.handover.steps.materialCount' },
-                  { count: point.value },
-                )}
-              </span>
-            </div>
-          ))}
-          {allocationChartData.displayPoints.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {intl.formatMessage({ id: 'receipts.allocation.empty' })}
-            </p>
-          ) : null}
+        <div className="relative mx-auto w-full max-w-56">
+          <MaterialReceiptAllocationChart
+            data={handoverChartPoints}
+            isEmpty={handoverTotal === 0}
+          />
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span className="text-metric font-semibold tabular-nums text-foreground">
+              {intl.formatNumber(handoverPercent)}%
+            </span>
+            <span className="max-w-24 text-xs text-muted-foreground">
+              {handedOverLabel}
+            </span>
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -1556,7 +1555,7 @@ export function MaterialReceiptEditorPage() {
   const receiptOverview = (
     <div className="grid min-w-0 shrink-0 gap-4 lg:grid-cols-2">
       {receiptDetailsCard}
-      {receiptAllocationCard}
+      {receiptStatisticsCard}
     </div>
   );
 

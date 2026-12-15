@@ -60,6 +60,7 @@ export interface HandoverItem {
   condition: MaterialCondition;
   note: string | null;
   senderCondition: MaterialCondition;
+  senderNote?: string | null;
   receiverOutcome: 'pending' | 'received' | 'not_received';
 }
 

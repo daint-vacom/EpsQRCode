@@ -9,6 +9,8 @@ import type { Custodian } from '@/project/custodians/model/custodian';
 import { uploadFilesToFolder } from '@/project/files/api/file-manager.api';
 import { HandoverAttachmentsField } from '@/project/handover/components/handover-attachments-field';
 import { HandoverPartyCard } from '@/project/handover/components/handover-party-card';
+import { HandoverSenderMaterialDrawer } from '@/project/handover/components/handover-sender-material-drawer';
+import type { HandoverSenderMaterialPreview } from '@/project/handover/components/handover-sender-material-drawer';
 import { HandoverSignatureInfoRow } from '@/project/handover/components/handover-signature-info-row';
 import { HandoverItemsEditorTable } from '@/project/handover/table/handover-items-editor-table.generated';
 import { DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS } from '@/project/material-models/model/material-model';
@@ -17,7 +19,6 @@ import { useMaterialsByIdsQuery } from '@/project/materials/hooks/use-materials'
 import type {
   Material,
   MaterialListFilters,
-  SaveMaterialInput,
 } from '@/project/materials/model/material';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { MaterialReceiptLineMaterialDrawer } from '@/project/receipts/components/material-receipt-line-material-drawer';
@@ -83,7 +84,6 @@ import {
   useHandoverActionMutation,
   useHandoverHistoryQuery,
   useHandoverQuery,
-  useSaveHandoverMaterialMutation,
   useSaveHandoverMutation,
   useSaveOpenHandoverEditMutation,
   useSaveWarehouseHandoverMutation,
@@ -252,9 +252,6 @@ export function HandoverEditorPage() {
   const { id = '' } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
   const [isEditingPending, setIsEditingPending] = useState(false);
-  const [materialDrawerMode, setMaterialDrawerMode] = useState<'view' | 'edit'>(
-    'view',
-  );
   const requestedMode = searchParams.get('mode');
   const warehouseIdFromUrl = searchParams.get('warehouseId') ?? '';
   const recipientPartyIdFromUrl = searchParams.get('recipientPartyId') ?? '';
@@ -263,7 +260,6 @@ export function HandoverEditorPage() {
   const canManage = hasPermission(HANDOVER_PERMISSION_CODES.manage);
   const canView = hasPermission(HANDOVER_PERMISSION_CODES.view);
   const canViewMaterials = hasPermission(MATERIAL_PERMISSION_CODES.view);
-  const canManageMaterials = hasPermission(MATERIAL_PERMISSION_CODES.manage);
   const documentQuery = useHandoverQuery(id, isEdit && (canManage || canView));
   const document = documentQuery.data;
   const historyQuery = useHandoverHistoryQuery(
@@ -301,7 +297,6 @@ export function HandoverEditorPage() {
   const saveMutation = useSaveHandoverMutation();
   const openEditSaveMutation = useSaveOpenHandoverEditMutation();
   const saveWarehouseMutation = useSaveWarehouseHandoverMutation();
-  const saveMaterialMutation = useSaveHandoverMaterialMutation();
   const actionMutation = useHandoverActionMutation();
   const warehouseActionMutation = useWarehouseHandoverActionMutation();
   const { mutateAsync: saveHandover, isPending: isSaving } = saveMutation;
@@ -312,11 +307,7 @@ export function HandoverEditorPage() {
   const { mutateAsync: actOnHandover, isPending: isActing } = actionMutation;
   const { mutateAsync: actOnWarehouseHandover, isPending: isActingWarehouse } =
     warehouseActionMutation;
-  const isSavingAny =
-    isSaving ||
-    isSavingWarehouse ||
-    isSavingOpenEdit ||
-    saveMaterialMutation.isPending;
+  const isSavingAny = isSaving || isSavingWarehouse || isSavingOpenEdit;
   const isActingAny = isActing || isActingWarehouse;
   const initialMaterialSearch =
     new URLSearchParams(location.search).get('materialId') ?? '';
@@ -339,13 +330,19 @@ export function HandoverEditorPage() {
     [],
   );
   const [materialDrawerId, setMaterialDrawerId] = useState<string | null>(null);
+  const [senderGroupForDrawer, setSenderGroupForDrawer] = useState<
+    HandoverSenderMaterialPreview[]
+  >([]);
   const [uploadedAttachments, setUploadedAttachments] = useState<
     HandoverAttachment[]
   >([]);
   const approvalActionsTargetRef = useRef<HTMLDivElement>(null);
+  const [recipientReviewTarget, setRecipientReviewTarget] =
+    useState<HTMLDivElement | null>(null);
   const form = useHandoverForm();
+  const requestedStep = searchParams.get('step');
   const [activeStep, setActiveStep] = useState(
-    searchParams.get('step') === '2' ? 2 : 1,
+    requestedStep === '3' ? 3 : requestedStep === '2' ? 2 : 1,
   );
   const startPendingEdit = useCallback(() => {
     setIsEditingPending(true);
@@ -363,11 +360,11 @@ export function HandoverEditorPage() {
     if (document) form.reset(mapHandoverToFormValues(document));
     setPendingAttachmentFiles([]);
     setIsEditingPending(false);
-    setActiveStep(2);
+    setActiveStep(3);
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
-        next.set('step', '2');
+        next.set('step', '3');
         return next;
       },
       { replace: true },
@@ -378,6 +375,7 @@ export function HandoverEditorPage() {
   useEffect(() => {
     setIsEditingPending(false);
     setMaterialDrawerId(null);
+    setSenderGroupForDrawer([]);
   }, [id]);
   const selectedMaterialIds = (form.watch('items') ?? [])
     .map((item) => item.materialId)
@@ -579,31 +577,29 @@ export function HandoverEditorPage() {
   const materialForDrawer = materialDrawerId
     ? materialById.get(materialDrawerId)
     : undefined;
+  const senderItemForDrawer = document?.items.find(
+    (item) => item.materialId === materialDrawerId,
+  );
+  const senderFormItemForDrawer = form
+    .getValues('items')
+    .find((item) => item.materialId === materialDrawerId);
+  const senderMaterialForDrawer =
+    materialForDrawer && senderFormItemForDrawer
+      ? {
+          ...materialForDrawer,
+          condition: senderFormItemForDrawer.condition,
+          note: senderFormItemForDrawer.note,
+          ...(senderItemForDrawer
+            ? {
+                code: senderItemForDrawer.materialCode,
+                nameOverride: senderItemForDrawer.materialName,
+                serialNumber: senderItemForDrawer.serialNumber,
+              }
+            : {}),
+        }
+      : materialForDrawer;
   const materialDrawerQuery =
     selectedMaterialsQuery[queriedMaterialIds.indexOf(materialDrawerId ?? '')];
-  const openMaterialDrawer = (
-    materialId: string,
-    drawerMode: 'view' | 'edit',
-  ) => {
-    setMaterialDrawerMode(drawerMode);
-    setMaterialDrawerId(materialId);
-  };
-  const saveMaterialFromHandover = async (input: SaveMaterialInput) => {
-    if (!isEdit || !id || isReadOnly || !canManageMaterials) return false;
-    try {
-      await saveMaterialMutation.mutateAsync({
-        handoverId: id,
-        material: input,
-      });
-      toast.success(
-        intl.formatMessage({ id: 'project.materials.toasts.updated' }),
-      );
-      return true;
-    } catch (error) {
-      toast.error(getApiErrorMessage(error));
-      return false;
-    }
-  };
   const representedSenderOptions = custodianList.filter(
     (party) => party.isActive && party.canRepresent && party.canManageHandover,
   );
@@ -1542,7 +1538,7 @@ export function HandoverEditorPage() {
           value={activeStep}
           onValueChange={(step) => {
             if (isPendingHandoverEditing) return;
-            const nextStep = step === 2 ? 2 : 1;
+            const nextStep = step === 3 ? 3 : step === 2 ? 2 : 1;
             setActiveStep(nextStep);
             setSearchParams(
               (current) => {
@@ -1562,17 +1558,34 @@ export function HandoverEditorPage() {
                   1
                 </StepperIndicator>
                 <StepperTitle>
-                  {intl.formatMessage({ id: 'project.handover.steps.items' })}
+                  {intl.formatMessage({
+                    id: 'project.handover.steps.senderItems',
+                  })}
                 </StepperTitle>
               </StepperTrigger>
               <StepperSeparator
-                className={`mx-4 my-0 h-0 w-12 flex-none border-t border-dashed ${activeStep === 2 ? 'border-primary' : 'border-border'} bg-transparent`}
+                className={`mx-4 my-0 h-0 w-12 flex-none border-t border-dashed ${activeStep > 1 ? 'border-primary' : 'border-border'} bg-transparent`}
               />
             </StepperItem>
             <StepperItem step={2} fill={false}>
               <StepperTrigger>
                 <StepperIndicator className="data-[state=inactive]:bg-border data-[state=active]:ring-2 data-[state=active]:ring-primary data-[state=active]:ring-offset-2 data-[state=active]:ring-offset-background">
                   2
+                </StepperIndicator>
+                <StepperTitle>
+                  {intl.formatMessage({
+                    id: 'project.handover.steps.recipientReview',
+                  })}
+                </StepperTitle>
+              </StepperTrigger>
+              <StepperSeparator
+                className={`mx-4 my-0 h-0 w-12 flex-none border-t border-dashed ${activeStep === 3 ? 'border-primary' : 'border-border'} bg-transparent`}
+              />
+            </StepperItem>
+            <StepperItem step={3} fill={false}>
+              <StepperTrigger>
+                <StepperIndicator className="data-[state=inactive]:bg-border data-[state=active]:ring-2 data-[state=active]:ring-primary data-[state=active]:ring-offset-2 data-[state=active]:ring-offset-background">
+                  3
                 </StepperIndicator>
                 <StepperTitle>
                   {intl.formatMessage({
@@ -1629,16 +1642,12 @@ export function HandoverEditorPage() {
                           allowReservedByHandoverId={id || undefined}
                           readOnly={isReadOnly}
                           readOnlyItems={document?.items}
+                          groupByModel={isEdit}
+                          preferSnapshot
+                          onViewMaterialGroup={setSenderGroupForDrawer}
                           onViewMaterial={
-                            canViewMaterials
-                              ? (materialId) =>
-                                  openMaterialDrawer(materialId, 'view')
-                              : undefined
-                          }
-                          onEditMaterial={
-                            isEdit && !isReadOnly && canManageMaterials
-                              ? (materialId) =>
-                                  openMaterialDrawer(materialId, 'edit')
+                            canViewMaterials || document
+                              ? setMaterialDrawerId
                               : undefined
                           }
                           fillHeight
@@ -1666,6 +1675,33 @@ export function HandoverEditorPage() {
           </StepperContent>
           <StepperContent
             value={2}
+            forceMount
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <Card className="min-h-0 flex-1 overflow-hidden">
+              <CardHeader>
+                <CardTitle>
+                  {intl.formatMessage({
+                    id: 'project.handover.steps.recipientReview',
+                  })}
+                </CardTitle>
+              </CardHeader>
+              <div
+                ref={setRecipientReviewTarget}
+                className="min-h-0 flex-1 overflow-y-auto"
+              >
+                {!document ? (
+                  <p className="p-6 text-center text-sm text-muted-foreground">
+                    {intl.formatMessage({
+                      id: 'project.handover.review.saveFirst',
+                    })}
+                  </p>
+                ) : null}
+              </div>
+            </Card>
+          </StepperContent>
+          <StepperContent
+            value={3}
             forceMount
             className="flex min-h-0 flex-1 flex-col"
           >
@@ -1806,12 +1842,11 @@ export function HandoverEditorPage() {
           </StepperContent>
         </Stepper>
       </Form>
-      {isEdit &&
-      document &&
-      (document.status !== 'draft' || document.mode !== 'standard') ? (
+      {isEdit && document ? (
         <HandoverDetailPage
           actionsOnly
           approvalActionsTargetRef={approvalActionsTargetRef}
+          recipientReviewTarget={recipientReviewTarget}
           pendingEditMode={isPendingHandoverEditing}
           isPendingEditSaving={isSavingAny || isUploading}
           onStartPendingEdit={startPendingEdit}
@@ -1821,28 +1856,46 @@ export function HandoverEditorPage() {
           }
         />
       ) : null}
-      <MaterialReceiptLineMaterialDrawer
-        key={materialDrawerId ?? 'no-material'}
-        open={Boolean(materialDrawerId)}
-        onOpenChange={(open) => !open && setMaterialDrawerId(null)}
-        model={
-          materialForDrawer ? materialDrawerModel(materialForDrawer) : null
-        }
-        modelLoading={Boolean(
-          materialDrawerId &&
-          !materialForDrawer &&
-          materialDrawerQuery?.isPending,
-        )}
-        modelError={materialDrawerQuery?.error}
-        onRetryModel={() => void materialDrawerQuery?.refetch()}
-        quantity={1}
-        warehouseId={materialForDrawer?.ownerPartyId ?? ''}
-        materialId={materialForDrawer?.id ?? materialDrawerId}
-        material={materialForDrawer}
-        mode={materialDrawerMode}
-        onSaveMaterial={saveMaterialFromHandover}
-        isSaving={saveMaterialMutation.isPending}
-      />
+      {senderGroupForDrawer.length ||
+      (senderItemForDrawer && !senderMaterialForDrawer) ? (
+        <HandoverSenderMaterialDrawer
+          items={
+            senderGroupForDrawer.length
+              ? senderGroupForDrawer
+              : senderItemForDrawer
+                ? [senderItemForDrawer]
+                : []
+          }
+          onOpenChange={(open) => {
+            if (open) return;
+            setMaterialDrawerId(null);
+            setSenderGroupForDrawer([]);
+          }}
+        />
+      ) : (
+        <MaterialReceiptLineMaterialDrawer
+          key={materialDrawerId ?? 'no-material'}
+          open={Boolean(materialDrawerId)}
+          onOpenChange={(open) => !open && setMaterialDrawerId(null)}
+          model={
+            senderMaterialForDrawer
+              ? materialDrawerModel(senderMaterialForDrawer)
+              : null
+          }
+          modelLoading={Boolean(
+            materialDrawerId &&
+            !materialForDrawer &&
+            materialDrawerQuery?.isPending,
+          )}
+          modelError={materialDrawerQuery?.error}
+          onRetryModel={() => void materialDrawerQuery?.refetch()}
+          quantity={1}
+          warehouseId={materialForDrawer?.ownerPartyId ?? ''}
+          materialId={materialForDrawer?.id ?? materialDrawerId}
+          material={senderMaterialForDrawer}
+          mode="view"
+        />
+      )}
     </div>
   );
 }

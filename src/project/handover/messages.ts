@@ -22,6 +22,7 @@ export const handoverMessagesVi: Record<string, string> = {
   'project.handover.actions.saveEdit': 'Lưu chỉnh sửa',
   'project.handover.actions.cancelEdit': 'Hủy chỉnh sửa',
   'project.handover.actions.viewMaterial': 'Xem thiết bị',
+  'project.handover.actions.viewMaterialGroup': 'Xem nhóm thiết bị',
   'project.handover.actions.editMaterial': 'Sửa thiết bị',
   'project.handover.actions.addItem': 'Thêm thiết bị',
   'project.handover.actions.removeItem': 'Xóa thiết bị',
@@ -200,8 +201,20 @@ export const handoverMessagesVi: Record<string, string> = {
   'project.handover.signature.rejectionReason': 'Lý do từ chối',
   'project.handover.table.paginationSizeDescription': 'thiết bị',
   'project.handover.table.paginationInfo': '{from} - {to} / {count} thiết bị',
+  'project.handover.table.groupPaginationSizeDescription': 'dòng',
+  'project.handover.table.groupPaginationInfo': '{from} - {to} / {count} dòng',
   'project.handover.steps.items': 'Nhập thiết bị bàn giao',
   'project.handover.steps.confirmation': 'Ký xác nhận bàn giao',
+  'project.handover.steps.senderItems': 'Vật tư bên giao',
+  'project.handover.steps.recipientReview': 'Bên nhận hiệu chỉnh',
+  'project.handover.review.adjusted': 'Có hiệu chỉnh',
+  'project.handover.review.unchanged': 'Không hiệu chỉnh',
+  'project.handover.review.confirmDescription':
+    'Ký xác nhận bàn giao phiếu {code} với kết quả đã ghi ở bước Bên nhận hiệu chỉnh.',
+  'project.handover.review.damageNoteRequired':
+    'Nhập ghi chú cho vật tư hỏng ở bước Bên nhận hiệu chỉnh.',
+  'project.handover.review.saveFirst':
+    'Lưu phiếu ở bước Vật tư bên giao để xem danh sách bên nhận.',
   'project.handover.steps.signaturePlaceholder':
     'Khu vực ký xác nhận sẽ được ghi nhận trong quy trình xác nhận phiếu.',
   'project.handover.errors.loadHistoryTitle':
@@ -267,6 +280,7 @@ export const handoverMessagesEn: Record<string, string> = {
   'project.handover.actions.saveEdit': 'Save changes',
   'project.handover.actions.cancelEdit': 'Cancel editing',
   'project.handover.actions.viewMaterial': 'View material',
+  'project.handover.actions.viewMaterialGroup': 'View material group',
   'project.handover.actions.editMaterial': 'Edit material',
   'project.handover.actions.addItem': 'Add material',
   'project.handover.actions.removeItem': 'Remove material',
@@ -447,8 +461,20 @@ export const handoverMessagesEn: Record<string, string> = {
   'project.handover.signature.rejectionReason': 'Rejection reason',
   'project.handover.table.paginationSizeDescription': 'materials',
   'project.handover.table.paginationInfo': '{from} - {to} / {count} materials',
+  'project.handover.table.groupPaginationSizeDescription': 'rows',
+  'project.handover.table.groupPaginationInfo': '{from} - {to} / {count} rows',
   'project.handover.steps.items': 'Enter handover materials',
   'project.handover.steps.confirmation': 'Sign handover confirmation',
+  'project.handover.steps.senderItems': 'Sender’s materials',
+  'project.handover.steps.recipientReview': 'Recipient review',
+  'project.handover.review.adjusted': 'Adjusted',
+  'project.handover.review.unchanged': 'Unchanged',
+  'project.handover.review.confirmDescription':
+    'Sign handover {code} using the results recorded in Recipient review.',
+  'project.handover.review.damageNoteRequired':
+    'Add a note for damaged materials in Recipient review.',
+  'project.handover.review.saveFirst':
+    'Save the handover in Sender’s materials to review the recipient’s list.',
   'project.handover.steps.signaturePlaceholder':
     'Signatures are recorded through the handover confirmation workflow.',
   'project.handover.errors.loadHistoryTitle':

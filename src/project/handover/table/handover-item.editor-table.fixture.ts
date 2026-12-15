@@ -33,6 +33,12 @@ const spec: EditorTableSpec = {
     },
     {
       kind: 'custom',
+      id: 'quantity',
+      header: 'Số lượng',
+      widthClass: 'w-24',
+    },
+    {
+      kind: 'custom',
       id: 'condition',
       header: 'Tình trạng',
       widthClass: 'w-32',
