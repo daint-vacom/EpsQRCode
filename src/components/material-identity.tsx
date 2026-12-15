@@ -3,10 +3,12 @@ import { Package } from 'lucide-react';
 export function MaterialIdentity({
   name,
   code,
+  secondaryCode,
   imageUrl,
 }: {
   name: string;
-  code: string;
+  code?: string;
+  secondaryCode?: string | null;
   imageUrl?: string | null;
 }) {
   return (
@@ -29,7 +31,15 @@ export function MaterialIdentity({
         <span className="line-clamp-3 whitespace-normal break-words font-medium text-foreground">
           {name}
         </span>
-        <span className="text-xs text-muted-foreground">{code}</span>
+        {secondaryCode ? (
+          <span className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
+            {code ? <span className="min-w-0 break-all">{code}</span> : null}
+            {code ? <span aria-hidden="true">·</span> : null}
+            <span className="min-w-0 break-all">{secondaryCode}</span>
+          </span>
+        ) : code ? (
+          <span className="text-xs text-muted-foreground">{code}</span>
+        ) : null}
       </span>
     </div>
   );

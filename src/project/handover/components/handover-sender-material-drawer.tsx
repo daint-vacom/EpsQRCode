@@ -69,7 +69,7 @@ export function HandoverSenderMaterialDrawer({
                 [
                   'project.handover.fields.condition',
                   intl.formatMessage({
-                    id: `project.handover.condition.${item.senderCondition}`,
+                    id: `project.materials.condition.${item.senderCondition}`,
                   }),
                 ],
                 ['project.handover.fields.note', item.senderNote],

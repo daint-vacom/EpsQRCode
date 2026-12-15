@@ -10,7 +10,6 @@ import { uploadFilesToFolder } from '@/project/files/api/file-manager.api';
 import { HandoverAttachmentsField } from '@/project/handover/components/handover-attachments-field';
 import { HandoverPartyCard } from '@/project/handover/components/handover-party-card';
 import { HandoverSenderMaterialDrawer } from '@/project/handover/components/handover-sender-material-drawer';
-import type { HandoverSenderMaterialPreview } from '@/project/handover/components/handover-sender-material-drawer';
 import { HandoverSignatureInfoRow } from '@/project/handover/components/handover-signature-info-row';
 import { HandoverItemsEditorTable } from '@/project/handover/table/handover-items-editor-table.generated';
 import { DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS } from '@/project/material-models/model/material-model';
@@ -51,6 +50,7 @@ import { useWorkspace } from '@/providers/workspace-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorState } from '@/components/ui/error-state';
 import {
   Form,
@@ -330,9 +330,6 @@ export function HandoverEditorPage() {
     [],
   );
   const [materialDrawerId, setMaterialDrawerId] = useState<string | null>(null);
-  const [senderGroupForDrawer, setSenderGroupForDrawer] = useState<
-    HandoverSenderMaterialPreview[]
-  >([]);
   const [uploadedAttachments, setUploadedAttachments] = useState<
     HandoverAttachment[]
   >([]);
@@ -340,6 +337,88 @@ export function HandoverEditorPage() {
   const [recipientReviewTarget, setRecipientReviewTarget] =
     useState<HTMLDivElement | null>(null);
   const form = useHandoverForm();
+  const hasUnsavedChanges =
+    !isReadOnly &&
+    (form.formState.isDirty || pendingAttachmentFiles.length > 0);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<string | null>(
+    null,
+  );
+  const requestNavigation = useCallback(
+    (href: string) => {
+      if (hasUnsavedChanges) {
+        setPendingNavigation(href);
+        setLeaveConfirmOpen(true);
+        return;
+      }
+      navigate(href);
+    },
+    [hasUnsavedChanges, navigate],
+  );
+  const confirmLeave = useCallback(() => {
+    if (!pendingNavigation) {
+      setLeaveConfirmOpen(false);
+      return;
+    }
+    const destination = new URL(pendingNavigation, window.location.href);
+    setPendingNavigation(null);
+    setLeaveConfirmOpen(false);
+    if (destination.origin === window.location.origin) {
+      navigate(
+        `${destination.pathname}${destination.search}${destination.hash}`,
+      );
+      return;
+    }
+    window.location.assign(destination.href);
+  }, [navigate, pendingNavigation]);
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges]);
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handleLinkNavigation = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const link = target.closest('a[href]');
+      if (
+        !(link instanceof HTMLAnchorElement) ||
+        (link.target && link.target !== '_self') ||
+        link.hasAttribute('download')
+      ) {
+        return;
+      }
+      const destination = new URL(link.href, window.location.href);
+      if (
+        destination.href === window.location.href ||
+        (destination.origin === window.location.origin &&
+          destination.pathname === location.pathname)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      setPendingNavigation(destination.href);
+      setLeaveConfirmOpen(true);
+    };
+    window.document.addEventListener('click', handleLinkNavigation, true);
+    return () =>
+      window.document.removeEventListener('click', handleLinkNavigation, true);
+  }, [hasUnsavedChanges, location.pathname]);
   const requestedStep = searchParams.get('step');
   const [activeStep, setActiveStep] = useState(
     requestedStep === '3' ? 3 : requestedStep === '2' ? 2 : 1,
@@ -375,7 +454,6 @@ export function HandoverEditorPage() {
   useEffect(() => {
     setIsEditingPending(false);
     setMaterialDrawerId(null);
-    setSenderGroupForDrawer([]);
   }, [id]);
   const selectedMaterialIds = (form.watch('items') ?? [])
     .map((item) => item.materialId)
@@ -730,6 +808,7 @@ export function HandoverEditorPage() {
       note: '',
       items: reverseSource.items.map((item) => ({
         materialId: item.materialId,
+        groupId: item.senderGroupId || crypto.randomUUID(),
         condition: item.senderCondition ?? item.condition,
         note: item.note ?? '',
       })),
@@ -856,6 +935,12 @@ export function HandoverEditorPage() {
           ...currentItems,
           {
             materialId: material.id,
+            groupId:
+              currentItems.find(
+                (item) =>
+                  materialById.get(item.materialId)?.modelSnapshot.id ===
+                  material.modelSnapshot.id,
+              )?.groupId ?? crypto.randomUUID(),
             condition: material.condition,
             note: material.note ?? '',
           },
@@ -863,7 +948,7 @@ export function HandoverEditorPage() {
         { shouldDirty: true, shouldValidate: true },
       );
     }
-  }, [bulkMaterialIds, bulkMaterialsQuery, form, intl, isEdit]);
+  }, [bulkMaterialIds, bulkMaterialsQuery, form, intl, isEdit, materialById]);
 
   const onSave = useCallback(
     async (
@@ -1017,7 +1102,7 @@ export function HandoverEditorPage() {
       showBackButton: true,
       backLabel: intl.formatMessage({ id: 'project.handover.actions.back' }),
       onBack: () =>
-        navigate(
+        requestNavigation(
           receiptId
             ? ROUTES.PROJECT.RECEIPT_DETAIL.replace(':id', receiptId)
             : ROUTES.PROJECT.HANDOVERS,
@@ -1048,7 +1133,7 @@ export function HandoverEditorPage() {
     [
       intl,
       isEdit,
-      navigate,
+      requestNavigation,
       canManage,
       activeStep,
       document,
@@ -1642,9 +1727,8 @@ export function HandoverEditorPage() {
                           allowReservedByHandoverId={id || undefined}
                           readOnly={isReadOnly}
                           readOnlyItems={document?.items}
-                          groupByModel={isEdit}
+                          groupByModel
                           preferSnapshot
-                          onViewMaterialGroup={setSenderGroupForDrawer}
                           onViewMaterial={
                             canViewMaterials || document
                               ? setMaterialDrawerId
@@ -1856,21 +1940,10 @@ export function HandoverEditorPage() {
           }
         />
       ) : null}
-      {senderGroupForDrawer.length ||
-      (senderItemForDrawer && !senderMaterialForDrawer) ? (
+      {senderItemForDrawer && !senderMaterialForDrawer ? (
         <HandoverSenderMaterialDrawer
-          items={
-            senderGroupForDrawer.length
-              ? senderGroupForDrawer
-              : senderItemForDrawer
-                ? [senderItemForDrawer]
-                : []
-          }
-          onOpenChange={(open) => {
-            if (open) return;
-            setMaterialDrawerId(null);
-            setSenderGroupForDrawer([]);
-          }}
+          items={[senderItemForDrawer]}
+          onOpenChange={(open) => !open && setMaterialDrawerId(null)}
         />
       ) : (
         <MaterialReceiptLineMaterialDrawer
@@ -1896,6 +1969,28 @@ export function HandoverEditorPage() {
           mode="view"
         />
       )}
+      <ConfirmDialog
+        open={leaveConfirmOpen}
+        onOpenChange={(open) => {
+          setLeaveConfirmOpen(open);
+          if (!open) setPendingNavigation(null);
+        }}
+        title={intl.formatMessage({
+          id: 'project.handover.dialogs.unsavedLeaveTitle',
+        })}
+        description={intl.formatMessage({
+          id: 'project.handover.dialogs.unsavedLeaveDescription',
+        })}
+        confirmLabel={intl.formatMessage({
+          id: 'project.handover.dialogs.unsavedLeaveConfirm',
+        })}
+        cancelLabel={intl.formatMessage({
+          id: 'project.handover.dialogs.unsavedLeaveCancel',
+        })}
+        confirmVariant="destructive"
+        isConfirming={isSavingAny || isUploading}
+        onConfirm={confirmLeave}
+      />
     </div>
   );
 }

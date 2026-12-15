@@ -304,6 +304,7 @@ export interface MaterialImageDraft extends MaterialModelImageDraft {
 }
 
 export interface MaterialListFilters {
+  excludedMaterialIds?: readonly string[];
   id?: string;
   excludeReserved?: boolean;
   allowReservedByHandoverId?: string;

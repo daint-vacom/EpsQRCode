@@ -128,6 +128,7 @@ export function MaterialForm({
   const selectedModel = models.find(
     (model) => model.id === form.watch('modelId'),
   );
+  const materialCodePrefix = selectedModel?.code.replace(/^MVT-/i, 'VT-');
   const fields = (
     <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-12">
       {!hideCode ? (
@@ -158,7 +159,7 @@ export function MaterialForm({
                     mode={mode}
                     codeMode={codeMode}
                     pattern={
-                      selectedModel ? `${selectedModel.code}-001` : 'MÃ-MẪU-001'
+                      selectedModel ? `${materialCodePrefix}-001` : 'VT-MAU-001'
                     }
                     resetKey={selectedModel?.id}
                     showCodeModeSelector={mode === 'create'}

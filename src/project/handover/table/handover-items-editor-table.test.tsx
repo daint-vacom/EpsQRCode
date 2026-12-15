@@ -2,7 +2,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 import { IntlProvider } from 'react-intl';
 import { describe, expect, it, vi } from 'vitest';
-import type { HandoverSenderMaterialPreview } from '../components/handover-sender-material-drawer';
 import { handoverMessagesVi } from '../messages';
 import type { HandoverItem } from '../model/handover';
 import type { HandoverFormValues } from '../model/handover-form-schema';
@@ -15,6 +14,10 @@ vi.mock('@/project/materials/components/material-selection-dialog', () => ({
 const items: HandoverItem[] = ['MAT-001', 'MAT-002'].map((code, index) => ({
   id: `line-${index}`,
   materialId: `material-${index}`,
+  senderGroupId: 'group-1',
+  receiverGroupId: null,
+  modelId: 'model-1',
+  onwardRecipientPartyId: null,
   materialCode: code,
   materialName: 'Máy khoan',
   modelCode: 'MODEL-001',
@@ -27,12 +30,13 @@ const items: HandoverItem[] = ['MAT-001', 'MAT-002'].map((code, index) => ({
 }));
 
 function ReadOnlyHandoverTable({
-  onViewGroup,
-}: { onViewGroup?: (items: HandoverSenderMaterialPreview[]) => void } = {}) {
+  onViewMaterial,
+}: { onViewMaterial?: (id: string) => void } = {}) {
   const form = useForm<HandoverFormValues>({
     defaultValues: {
       items: items.map(({ materialId, condition }) => ({
         materialId,
+        groupId: 'group-1',
         condition,
         note: '',
       })),
@@ -49,7 +53,7 @@ function ReadOnlyHandoverTable({
         readOnly
         readOnlyItems={items}
         groupByModel
-        onViewMaterialGroup={onViewGroup}
+        onViewMaterial={onViewMaterial}
       />
     </IntlProvider>
   );
@@ -72,24 +76,11 @@ describe('HandoverItemsEditorTable', () => {
     expect(screen.getByText('MAT-002')).toBeInTheDocument();
   });
 
-  it('opens the group action with every material while the row is still collapsed', () => {
-    const onViewGroup = vi.fn();
-    render(<ReadOnlyHandoverTable onViewGroup={onViewGroup} />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Xem nhóm thiết bị' }));
-
-    expect(onViewGroup).toHaveBeenCalledWith([
-      expect.objectContaining({
-        materialCode: 'MAT-001',
-        senderCondition: 'good',
-      }),
-      expect.objectContaining({
-        materialCode: 'MAT-002',
-        senderCondition: 'damaged',
-      }),
-    ]);
-    expect(
-      screen.getByRole('button', { name: /Mẫu máy khoan/ }),
-    ).toHaveAttribute('aria-expanded', 'false');
+  it('opens each material from the expanded child rows', () => {
+    const onViewMaterial = vi.fn();
+    render(<ReadOnlyHandoverTable onViewMaterial={onViewMaterial} />);
+    fireEvent.click(screen.getByRole('button', { name: /Mẫu máy khoan/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Xem thiết bị' })[0]);
+    expect(onViewMaterial).toHaveBeenCalledWith('material-0');
   });
 });

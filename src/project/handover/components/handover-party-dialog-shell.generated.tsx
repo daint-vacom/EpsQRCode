@@ -21,6 +21,8 @@ export interface HandoverPartyDialogShellProps {
   children: ReactNode;
   onSave: () => void;
   isInvalid?: boolean;
+  title?: string;
+  saveLabel?: string;
 }
 export function HandoverPartyDialogShell({
   open,
@@ -28,6 +30,8 @@ export function HandoverPartyDialogShell({
   children,
   onSave,
   isInvalid = false,
+  title,
+  saveLabel,
 }: HandoverPartyDialogShellProps) {
   const intl = useIntl();
   return (
@@ -35,7 +39,8 @@ export function HandoverPartyDialogShell({
       <DialogContent className="flex max-w-2xl flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="shrink-0 space-y-1.5 px-6 py-5 pe-14 text-start">
           <DialogTitle>
-            {intl.formatMessage({ id: 'project.handover.partyDialog.title' })}
+            {title ??
+              intl.formatMessage({ id: 'project.handover.partyDialog.title' })}
           </DialogTitle>
         </DialogHeader>
         <DialogBody className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
@@ -48,7 +53,8 @@ export function HandoverPartyDialogShell({
             onClick={onSave}
             disabled={isInvalid}
           >
-            {intl.formatMessage({ id: 'project.handover.partyDialog.save' })}
+            {saveLabel ??
+              intl.formatMessage({ id: 'project.handover.partyDialog.save' })}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -83,6 +83,17 @@ export async function actOnHandover(
   input: HandoverActionInput,
 ): Promise<string> {
   assertSupabaseConfigured();
+  if (input.action === 'confirm' && input.itemResults) {
+    const result = await request<{ handoverId: string }>(
+      supabaseApi.post('/rpc/confirm_handover_with_distribution', {
+        p_id: input.id,
+        p_expected_version: input.expectedVersion,
+        p_note: input.note ?? null,
+        p_item_results: input.itemResults,
+      }),
+    );
+    return result.handoverId;
+  }
   return request(
     supabaseApi.post('/rpc/act_on_handover', {
       p_id: input.id,
@@ -114,9 +125,11 @@ export interface WarehouseHandoverActionInput {
   note?: string;
   itemResults?: Array<{
     materialId: string;
+    groupId: string;
     outcome: 'received' | 'not_received';
     condition: 'good' | 'damaged';
     note: string;
+    onwardRecipientPartyId: string | null;
   }>;
 }
 

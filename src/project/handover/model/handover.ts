@@ -52,6 +52,11 @@ export interface HandoverRepresentativeSnapshot {
 export interface HandoverItem {
   id: string;
   materialId: string;
+  senderGroupId: string;
+  receiverGroupId: string | null;
+  modelId: string | null;
+  onwardRecipientPartyId: string | null;
+  onwardRecipientPartyName?: string | null;
   materialCode: string;
   materialName: string;
   modelCode: string;
@@ -91,6 +96,13 @@ export interface HandoverDocument {
   dueDate: string | null;
   note: string | null;
   items: HandoverItem[];
+  onwardHandovers?: Array<{
+    id: string;
+    code: string;
+    status: HandoverStatus;
+    recipientPartyId: string;
+  }>;
+  originHandoverId?: string | null;
   attachments: HandoverAttachment[];
   version: number;
   createdBy: string;
@@ -101,6 +113,7 @@ export interface HandoverDocument {
 
 export interface HandoverItemInput {
   materialId: string;
+  groupId: string;
   condition: MaterialCondition;
   note: string;
 }
@@ -155,6 +168,14 @@ export interface HandoverActionInput {
   expectedVersion: number;
   note?: string;
   itemConditions?: HandoverItemInput[];
+  itemResults?: Array<{
+    materialId: string;
+    groupId: string;
+    outcome: 'received' | 'not_received';
+    condition: MaterialCondition;
+    note: string;
+    onwardRecipientPartyId: string | null;
+  }>;
 }
 
 export interface HandoverHistoryEntry {

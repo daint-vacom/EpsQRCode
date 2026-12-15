@@ -132,6 +132,7 @@ export function mapHandoverToFormValues(
     note: entity.note ?? '',
     items: entity.items.map((item) => ({
       materialId: item.materialId,
+      groupId: item.senderGroupId || crypto.randomUUID(),
       condition: item.senderCondition,
       note: item.senderNote ?? '',
     })),

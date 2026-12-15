@@ -1,14 +1,48 @@
 import { useIntl } from 'react-intl';
 import { Badge } from '@/components/ui/badge';
+import type { MaterialCondition } from '../model/material';
 
-export function MaterialConditionBadge({ value }: { value: string | null }) {
+export function MaterialConditionBadge({
+  value,
+  count,
+}: {
+  value: string | null;
+  count?: number;
+}) {
   const intl = useIntl();
   if (value !== 'good' && value !== 'damaged') return value ?? '—';
 
   return (
     <Badge variant={value === 'damaged' ? 'destructive' : 'success'}>
+      {count !== undefined ? `${intl.formatNumber(count)} ` : null}
       {intl.formatMessage({ id: `project.materials.condition.${value}` })}
     </Badge>
+  );
+}
+
+export function MaterialConditionCountBadges({
+  counts,
+}: {
+  counts: Partial<Record<MaterialCondition, number>>;
+}) {
+  const total = (counts.good ?? 0) + (counts.damaged ?? 0);
+  if (total === 0) return '—';
+
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+      {(['good', 'damaged'] as const).map((condition) => {
+        const count = counts[condition] ?? 0;
+        if (count === 0) return null;
+
+        return (
+          <MaterialConditionBadge
+            key={condition}
+            value={condition}
+            count={total > 1 ? count : undefined}
+          />
+        );
+      })}
+    </span>
   );
 }
 

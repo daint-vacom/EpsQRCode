@@ -46,6 +46,7 @@ describe('handovers API RPC contract', () => {
       items: [
         {
           materialId: 'material-1',
+          groupId: 'group-1',
           condition: 'good' as const,
           note: '',
         },
@@ -72,6 +73,7 @@ describe('handovers API RPC contract', () => {
       itemConditions: [
         {
           materialId: 'material-1',
+          groupId: 'group-1',
           condition: 'damaged',
           note: 'Vỏ bị nứt',
         },
@@ -86,10 +88,48 @@ describe('handovers API RPC contract', () => {
       p_item_conditions: [
         {
           materialId: 'material-1',
+          groupId: 'group-1',
           condition: 'damaged',
           note: 'Vỏ bị nứt',
         },
       ],
     });
+  });
+
+  it('confirms grouped results with onward targets through the distribution RPC', async () => {
+    post.mockResolvedValue({ handoverId: 'handover-1', onwardHandovers: [] });
+    await actOnHandover({
+      id: 'handover-1',
+      action: 'confirm',
+      expectedVersion: 4,
+      itemResults: [
+        {
+          materialId: 'material-1',
+          groupId: 'group-1',
+          outcome: 'received',
+          condition: 'good',
+          note: 'OK',
+          onwardRecipientPartyId: 'party-2',
+        },
+      ],
+    });
+    expect(post).toHaveBeenCalledWith(
+      '/rpc/confirm_handover_with_distribution',
+      {
+        p_id: 'handover-1',
+        p_expected_version: 4,
+        p_note: null,
+        p_item_results: [
+          {
+            materialId: 'material-1',
+            groupId: 'group-1',
+            outcome: 'received',
+            condition: 'good',
+            note: 'OK',
+            onwardRecipientPartyId: 'party-2',
+          },
+        ],
+      },
+    );
   });
 });

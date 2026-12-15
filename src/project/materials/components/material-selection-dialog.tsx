@@ -20,6 +20,7 @@ import {
 import { MaterialSelectionDialogShell } from './material-selection-dialog-shell.generated';
 
 const PAGE_SIZE = 10;
+const EMPTY_EXCLUDED_IDS: readonly string[] = [];
 
 export interface MaterialSelectionDialogProps {
   open: boolean;
@@ -36,6 +37,7 @@ export interface MaterialSelectionDialogProps {
   selectionMode?: 'multiple' | 'single';
   excludeReserved?: boolean;
   allowReservedSelection?: boolean;
+  excludedMaterialIds?: readonly string[];
 }
 
 export function MaterialSelectionDialog({
@@ -50,6 +52,7 @@ export function MaterialSelectionDialog({
   selectionMode = 'multiple',
   excludeReserved = true,
   allowReservedSelection = false,
+  excludedMaterialIds = EMPTY_EXCLUDED_IDS,
 }: MaterialSelectionDialogProps) {
   const intl = useIntl();
   const [search, setSearch] = useState(initialSearch);
@@ -74,16 +77,28 @@ export function MaterialSelectionDialog({
     () => new Set(draftSelectedMaterialIds),
     [draftSelectedMaterialIds],
   );
+  const excludedIdSet = useMemo(
+    () => new Set(excludedMaterialIds),
+    [excludedMaterialIds],
+  );
   const listFilters = useMemo<MaterialListFilters>(
     () => ({
       ...filters,
+      ...(excludedMaterialIds.length ? { excludedMaterialIds } : {}),
       excludeReserved,
       allowReservedByHandoverId,
       search: search.trim() || undefined,
       page: pagination.pageIndex + 1,
       pageSize: pagination.pageSize,
     }),
-    [allowReservedByHandoverId, excludeReserved, filters, pagination, search],
+    [
+      allowReservedByHandoverId,
+      excludeReserved,
+      excludedMaterialIds,
+      filters,
+      pagination,
+      search,
+    ],
   );
   const query = useMaterialsQuery(listFilters, open);
   const items = query.data?.items ?? [];
@@ -101,9 +116,10 @@ export function MaterialSelectionDialog({
     manualPagination: true,
     rowCount: total,
     enableRowSelection: (row) =>
-      allowReservedSelection ||
-      !row.original.reservedHandoverId ||
-      row.original.reservedHandoverId === allowReservedByHandoverId,
+      !excludedIdSet.has(row.original.id) &&
+      (allowReservedSelection ||
+        !row.original.reservedHandoverId ||
+        row.original.reservedHandoverId === allowReservedByHandoverId),
     state: {
       pagination,
       columnPinning: MATERIAL_COLUMN_PINNING,

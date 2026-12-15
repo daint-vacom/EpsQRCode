@@ -5,7 +5,12 @@
  */
 import type { ReactNode } from 'react';
 import { Fragment, useEffect, useState } from 'react';
+import { MaterialConditionSelect } from '@/project/materials/components/material-condition-select';
 import { MaterialSelectionDialog } from '@/project/materials/components/material-selection-dialog';
+import {
+  MaterialConditionBadge,
+  MaterialConditionCountBadges,
+} from '@/project/materials/components/material-value-badges';
 import type {
   Material,
   MaterialListFilters,
@@ -16,32 +21,20 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 import type { PaginationState } from '@tanstack/react-table';
-import {
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  ListPlus,
-  Pencil,
-  Trash2,
-} from 'lucide-react';
+import { Eye, ListPlus, Pencil, Scissors, Trash2 } from 'lucide-react';
 import { Controller, useFieldArray } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
 import { useIntl } from 'react-intl';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DataGridProvider } from '@/components/ui/data-grid';
 import { DataGridActionButton } from '@/components/ui/data-grid-columns';
 import { DataGridPagination } from '@/components/ui/data-grid-pagination';
-import { OptionSelect } from '@/components/ui/option-select';
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { TableCell, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { MaterialIdentity } from '@/components/material-identity';
-import type { HandoverSenderMaterialPreview } from '../components/handover-sender-material-drawer';
+import { HandoverGroupRow } from '../components/handover-group-row';
+import { HandoverGroupedTable } from '../components/handover-grouped-table';
 import type { HandoverItem, HandoverItemInput } from '../model/handover';
 import type { HandoverFormValues } from '../model/handover-form-schema';
 
@@ -58,7 +51,6 @@ interface HandoverItemsEditorTableProps {
   groupByModel?: boolean;
   preferSnapshot?: boolean;
   onViewMaterial?: (materialId: string) => void;
-  onViewMaterialGroup?: (items: HandoverSenderMaterialPreview[]) => void;
   onEditMaterial?: (materialId: string) => void;
 }
 
@@ -75,7 +67,6 @@ export function HandoverItemsEditorTable({
   groupByModel = false,
   preferSnapshot = false,
   onViewMaterial,
-  onViewMaterialGroup,
   onEditMaterial,
 }: HandoverItemsEditorTableProps) {
   const intl = useIntl();
@@ -87,6 +78,10 @@ export function HandoverItemsEditorTable({
   const watchedRows = form.watch('items') ?? [];
   const [dialogMaterials, setDialogMaterials] = useState<Material[]>([]);
   const [isMaterialDialogOpen, setIsMaterialDialogOpen] = useState(false);
+  const [targetGroupId, setTargetGroupId] = useState<string | null>(null);
+  const [selectedForSplit, setSelectedForSplit] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [expandedModels, setExpandedModels] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -105,23 +100,30 @@ export function HandoverItemsEditorTable({
   );
   const groups = new Map<
     string,
-    { key: string; modelCode: string; indices: number[] }
+    {
+      key: string;
+      groupId: string;
+      modelId: string | null;
+      modelCode: string;
+      indices: number[];
+    }
   >();
   fields.forEach((field, index) => {
     const materialId = watchedRows[index]?.materialId ?? field.materialId;
     const materialModelCode = materialById.get(materialId)?.modelSnapshot.code;
+    const modelId = materialById.get(materialId)?.modelSnapshot.id ?? null;
     const snapshotModelCode = snapshotById.get(materialId)?.modelCode;
     const modelCode =
       (preferSnapshot
         ? snapshotModelCode || materialModelCode
         : materialModelCode || snapshotModelCode) || '';
+    const groupId = watchedRows[index]?.groupId ?? field.groupId;
     const key =
-      groupByModel && modelCode
-        ? `model:${modelCode}`
-        : `item:${field.fieldId}`;
+      groupByModel && groupId ? `group:${groupId}` : `item:${field.fieldId}`;
     const group = groups.get(key);
     if (group) group.indices.push(index);
-    else groups.set(key, { key, modelCode, indices: [index] });
+    else
+      groups.set(key, { key, groupId, modelId, modelCode, indices: [index] });
   });
   const tableRows = [...groups.values()];
   const paginationTable = useReactTable({
@@ -151,8 +153,7 @@ export function HandoverItemsEditorTable({
     });
   }, [tableRows.length]);
   const showActionColumn =
-    Boolean(onViewMaterial || onViewMaterialGroup || onEditMaterial) ||
-    !readOnly;
+    Boolean(onViewMaterial || onEditMaterial) || !readOnly;
 
   const selectedMaterialIds = watchedRows
     .map((row) => row.materialId)
@@ -161,6 +162,30 @@ export function HandoverItemsEditorTable({
     selectedIds: string[],
     addedMaterials: Material[],
   ) => {
+    if (targetGroupId) {
+      const currentIds = new Set(watchedRows.map((row) => row.materialId));
+      const newMaterials = addedMaterials.filter(
+        (material) =>
+          selectedIds.includes(material.id) && !currentIds.has(material.id),
+      );
+      setDialogMaterials((current) => {
+        const knownIds = new Set(current.map((material) => material.id));
+        return [
+          ...current,
+          ...newMaterials.filter((material) => !knownIds.has(material.id)),
+        ];
+      });
+      newMaterials.forEach((material) =>
+        append({
+          materialId: material.id,
+          groupId: targetGroupId,
+          condition: material.condition,
+          note: material.note ?? '',
+        }),
+      );
+      setTargetGroupId(null);
+      return;
+    }
     const selectedIdSet = new Set(selectedIds);
     const removeIndices = fields
       .map((_field, index) => index)
@@ -186,9 +211,14 @@ export function HandoverItemsEditorTable({
         ...newMaterials.filter((material) => !knownIds.has(material.id)),
       ];
     });
+    const groupIdsByModel = new Map<string, string>();
     newMaterials.forEach((material) => {
+      const modelId = material.modelSnapshot.id;
+      const groupId = groupIdsByModel.get(modelId) ?? crypto.randomUUID();
+      groupIdsByModel.set(modelId, groupId);
       append({
         materialId: material.id,
+        groupId,
         condition: material.condition,
         note: material.note ?? '',
       });
@@ -216,14 +246,49 @@ export function HandoverItemsEditorTable({
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
             {toolbarContent}
             {!readOnly ? (
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => setIsMaterialDialogOpen(true)}
-              >
-                <ListPlus />
-                {intl.formatMessage({ id: 'project.handover.actions.addItem' })}
-              </Button>
+              <>
+                {selectedForSplit.size > 0 ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      const nextGroupBySource = new Map<string, string>();
+                      fields.forEach((field, index) => {
+                        if (!selectedForSplit.has(field.materialId)) return;
+                        const currentGroupId =
+                          watchedRows[index]?.groupId ?? field.groupId;
+                        let newGroupId = nextGroupBySource.get(currentGroupId);
+                        if (!newGroupId) {
+                          newGroupId = crypto.randomUUID();
+                          nextGroupBySource.set(currentGroupId, newGroupId);
+                        }
+                        form.setValue(`items.${index}.groupId`, newGroupId, {
+                          shouldDirty: true,
+                        });
+                      });
+                      setSelectedForSplit(new Set());
+                    }}
+                  >
+                    <Scissors />
+                    {intl.formatMessage({
+                      id: 'project.handover.actions.splitGroup',
+                    })}
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => {
+                    setTargetGroupId(null);
+                    setIsMaterialDialogOpen(true);
+                  }}
+                >
+                  <ListPlus />
+                  {intl.formatMessage({
+                    id: 'project.handover.actions.addItem',
+                  })}
+                </Button>
+              </>
             ) : null}
           </div>
         </div>
@@ -235,394 +300,328 @@ export function HandoverItemsEditorTable({
           }
         >
           <div className="min-w-[920px]">
-            <table className="w-full caption-bottom text-foreground text-sm">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="sticky top-0 z-20 bg-muted w-14">
-                    STT
-                  </TableHead>
-                  <TableHead className="sticky top-0 z-20 bg-muted min-w-64">
-                    Thiết bị
-                  </TableHead>
-                  <TableHead className="sticky top-0 z-20 w-24 bg-muted">
-                    {intl.formatMessage({
-                      id: 'project.materials.grouping.quantity',
-                    })}
-                  </TableHead>
-                  <TableHead className="sticky top-0 z-20 bg-muted w-32 max-w-32">
-                    Tình trạng
-                  </TableHead>
-                  <TableHead className="sticky top-0 z-20 bg-muted min-w-72">
-                    {intl.formatMessage({ id: 'project.handover.fields.note' })}
-                  </TableHead>
-                  {showActionColumn ? (
-                    <TableHead className="sticky top-0 right-0 z-30 min-w-24 bg-muted w-24 text-right shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)]"></TableHead>
-                  ) : null}
+            <HandoverGroupedTable hasActions={showActionColumn}>
+              {fields.length === 0 ? (
+                <TableRow hoverable={false}>
+                  <TableCell
+                    colSpan={showActionColumn ? 6 : 5}
+                    className="h-28 text-center"
+                  >
+                    <div className="flex flex-col items-center gap-3">
+                      <span className="text-muted-foreground">
+                        {intl.formatMessage({
+                          id: 'project.handover.empty.editorItems',
+                        })}
+                      </span>
+                    </div>
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {fields.length === 0 ? (
-                  <TableRow hoverable={false}>
-                    <TableCell
-                      colSpan={showActionColumn ? 6 : 5}
-                      className="h-28 text-center"
-                    >
-                      <div className="flex flex-col items-center gap-3">
-                        <span className="text-muted-foreground">
-                          {intl.formatMessage({
-                            id: 'project.handover.empty.editorItems',
-                          })}
-                        </span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  visibleGroups.map((group, pageOffset) => {
-                    const groupNumber = pageStartIndex + pageOffset + 1;
-                    const isGroup = group.indices.length > 1;
-                    const isExpanded = expandedModels.has(group.key);
-                    const firstItem = watchedRows[group.indices[0]];
-                    const firstMaterial = materialById.get(
-                      firstItem?.materialId ?? '',
-                    );
-                    const firstSnapshot = snapshotById.get(
-                      firstItem?.materialId ?? '',
-                    );
+              ) : (
+                visibleGroups.map((group, pageOffset) => {
+                  const groupNumber = pageStartIndex + pageOffset + 1;
+                  const isGroup = groupByModel;
+                  const isExpanded = expandedModels.has(group.key);
+                  const firstItem = watchedRows[group.indices[0]];
+                  const firstMaterial = materialById.get(
+                    firstItem?.materialId ?? '',
+                  );
+                  const firstSnapshot = snapshotById.get(
+                    firstItem?.materialId ?? '',
+                  );
+                  const conditionCounts = group.indices.reduce(
+                    (counts, index) => {
+                      const condition = watchedRows[index]?.condition;
+                      if (condition === 'good' || condition === 'damaged')
+                        counts[condition] += 1;
+                      return counts;
+                    },
+                    { good: 0, damaged: 0 },
+                  );
 
-                    return (
-                      <Fragment key={group.key}>
-                        {isGroup ? (
-                          <TableRow hoverable={false}>
-                            <TableCell className="px-4 py-2 text-muted-foreground">
-                              {groupNumber}
-                            </TableCell>
-                            <TableCell className="px-4 py-2">
-                              <button
-                                type="button"
-                                aria-expanded={isExpanded}
-                                className="flex min-w-0 items-center gap-2 text-start"
-                                onClick={() =>
-                                  setExpandedModels((current) => {
-                                    const next = new Set(current);
-                                    if (next.has(group.key))
-                                      next.delete(group.key);
-                                    else next.add(group.key);
-                                    return next;
-                                  })
-                                }
-                              >
-                                {isExpanded ? (
-                                  <ChevronDown className="size-4 shrink-0" />
-                                ) : (
-                                  <ChevronRight className="size-4 shrink-0" />
-                                )}
-                                <MaterialIdentity
-                                  name={
-                                    (preferSnapshot &&
-                                      firstSnapshot?.modelName) ||
-                                    firstMaterial?.modelSnapshot.name ||
-                                    firstSnapshot?.modelName ||
-                                    group.modelCode
+                  return (
+                    <Fragment key={group.key}>
+                      {isGroup ? (
+                        <HandoverGroupRow
+                          number={groupNumber}
+                          expanded={isExpanded}
+                          onToggle={() =>
+                            setExpandedModels((current) => {
+                              const next = new Set(current);
+                              if (next.has(group.key)) next.delete(group.key);
+                              else next.add(group.key);
+                              return next;
+                            })
+                          }
+                          identity={
+                            <MaterialIdentity
+                              name={
+                                (preferSnapshot && firstSnapshot?.modelName) ||
+                                firstMaterial?.modelSnapshot.name ||
+                                firstSnapshot?.modelName ||
+                                group.modelCode
+                              }
+                              code={group.modelCode}
+                              imageUrl={
+                                firstMaterial?.modelImages.find(
+                                  (image) => image.isCover,
+                                )?.url ?? firstMaterial?.modelImageUrl
+                              }
+                            />
+                          }
+                          quantity={intl.formatNumber(group.indices.length)}
+                          condition={
+                            <MaterialConditionCountBadges
+                              counts={conditionCounts}
+                            />
+                          }
+                          note={
+                            group.indices.every(
+                              (index) =>
+                                watchedRows[index]?.note === firstItem?.note,
+                            )
+                              ? firstItem?.note || '—'
+                              : '…'
+                          }
+                          hasActions={showActionColumn}
+                          actions={
+                            <div className="flex justify-end gap-1">
+                              {!readOnly ? (
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => {
+                                    setTargetGroupId(group.groupId);
+                                    setIsMaterialDialogOpen(true);
+                                  }}
+                                >
+                                  <ListPlus />
+                                  {intl.formatMessage({
+                                    id: 'project.handover.actions.selectItem',
+                                  })}
+                                </Button>
+                              ) : null}
+                            </div>
+                          }
+                        />
+                      ) : null}
+                      {(!isGroup || isExpanded) &&
+                        group.indices.map((index, childOffset) => {
+                          const field = fields[index];
+                          const row = watchedRows[index] as
+                            | HandoverItemInput
+                            | undefined;
+                          const material = materialById.get(
+                            row?.materialId ?? '',
+                          );
+                          const canEditMaterial = Boolean(
+                            onEditMaterial &&
+                            material &&
+                            !material.borrowerPartyId &&
+                            !material.activeLoanHandoverId,
+                          );
+                          const materialSnapshot = snapshotById.get(
+                            row?.materialId ?? '',
+                          );
+                          const rowErrors =
+                            form.formState.errors.items?.[index];
+
+                          return (
+                            <TableRow key={field.fieldId} hoverable={false}>
+                              <TableCell className="px-4 py-2 align-middle text-muted-foreground">
+                                {isGroup
+                                  ? `${groupNumber}.${childOffset + 1}`
+                                  : groupNumber}
+                              </TableCell>
+                              <TableCell className="px-4 py-2 align-middle">
+                                <div
+                                  className={
+                                    isGroup
+                                      ? 'flex min-w-0 items-center gap-2 ps-6'
+                                      : 'flex min-w-0 items-center'
                                   }
-                                  code={group.modelCode}
-                                  imageUrl={
-                                    firstMaterial?.modelImages.find(
-                                      (image) => image.isCover,
-                                    )?.url
-                                  }
-                                />
-                              </button>
-                            </TableCell>
-                            <TableCell className="px-4 py-2 tabular-nums">
-                              {intl.formatNumber(group.indices.length)}
-                            </TableCell>
-                            <TableCell className="px-4 py-2">
-                              {firstItem &&
-                              group.indices.every(
-                                (index) =>
-                                  watchedRows[index]?.condition ===
-                                  firstItem.condition,
-                              )
-                                ? intl.formatMessage({
-                                    id: `project.handover.condition.${firstItem.condition}`,
-                                  })
-                                : '…'}
-                            </TableCell>
-                            <TableCell className="px-4 py-2">
-                              {group.indices.every(
-                                (index) =>
-                                  watchedRows[index]?.note === firstItem?.note,
-                              )
-                                ? firstItem?.note || '—'
-                                : '…'}
-                            </TableCell>
-                            {showActionColumn ? (
-                              <TableCell className="sticky right-0 z-10 bg-card px-3 py-2 text-right">
-                                {onViewMaterialGroup ? (
-                                  <DataGridActionButton
-                                    action="primary"
-                                    aria-label={intl.formatMessage({
-                                      id: 'project.handover.actions.viewMaterialGroup',
-                                    })}
-                                    type="button"
-                                    mode="link"
-                                    size="sm"
-                                    onClick={() => {
-                                      const items = group.indices.map(
-                                        (index) => {
-                                          const row =
-                                            watchedRows[index] ?? fields[index];
-                                          const snapshot = snapshotById.get(
-                                            row.materialId,
-                                          );
-                                          const material = materialById.get(
-                                            row.materialId,
-                                          );
-                                          return {
-                                            materialId: row.materialId,
-                                            materialCode:
-                                              snapshot?.materialCode ??
-                                              material?.code ??
-                                              '',
-                                            materialName:
-                                              snapshot?.materialName ??
-                                              (material?.nameOverride ||
-                                                material?.modelSnapshot.name) ??
-                                              '',
-                                            modelCode: group.modelCode,
-                                            modelName:
-                                              snapshot?.modelName ??
-                                              material?.modelSnapshot.name ??
-                                              '',
-                                            serialNumber: snapshot
-                                              ? snapshot.serialNumber
-                                              : (material?.serialNumber ??
-                                                null),
-                                            senderCondition: row.condition,
-                                            senderNote: row.note,
-                                          };
-                                        },
-                                      );
-                                      onViewMaterialGroup(items);
-                                    }}
-                                  >
-                                    <Eye className="size-3.5" />
-                                    {intl.formatMessage({
-                                      id: 'project.materials.actions.viewShort',
-                                    })}
-                                  </DataGridActionButton>
+                                >
+                                  {!readOnly && isGroup ? (
+                                    <Checkbox
+                                      className="shrink-0"
+                                      checked={selectedForSplit.has(
+                                        row?.materialId ?? '',
+                                      )}
+                                      aria-label={intl.formatMessage({
+                                        id: 'project.handover.actions.selectItemForSplit',
+                                      })}
+                                      onCheckedChange={(checked) =>
+                                        setSelectedForSplit((current) => {
+                                          const next = new Set(current);
+                                          if (
+                                            checked === true &&
+                                            row?.materialId
+                                          )
+                                            next.add(row.materialId);
+                                          else if (row?.materialId)
+                                            next.delete(row.materialId);
+                                          return next;
+                                        })
+                                      }
+                                    />
+                                  ) : null}
+                                  {material &&
+                                  !(preferSnapshot && materialSnapshot) ? (
+                                    <MaterialIdentity
+                                      name={
+                                        material.nameOverride?.trim() ||
+                                        material.modelSnapshot.name
+                                      }
+                                      code={material.code}
+                                      imageUrl={
+                                        material.images.find(
+                                          (image) => image.isCover,
+                                        )?.url ??
+                                        (material.useModelImages
+                                          ? material.modelImageUrl
+                                          : undefined)
+                                      }
+                                    />
+                                  ) : materialSnapshot ? (
+                                    <MaterialIdentity
+                                      name={materialSnapshot.materialName}
+                                      code={materialSnapshot.materialCode}
+                                      imageUrl={
+                                        material?.images.find(
+                                          (image) => image.isCover,
+                                        )?.url ??
+                                        (material?.useModelImages
+                                          ? material.modelImageUrl
+                                          : undefined)
+                                      }
+                                    />
+                                  ) : null}
+                                </div>
+                                {rowErrors?.materialId?.message ? (
+                                  <p className="mt-1 text-xs text-destructive">
+                                    {rowErrors.materialId.message}
+                                  </p>
                                 ) : null}
                               </TableCell>
-                            ) : null}
-                          </TableRow>
-                        ) : null}
-                        {(!isGroup || isExpanded) &&
-                          group.indices.map((index, childOffset) => {
-                            const field = fields[index];
-                            const row = watchedRows[index] as
-                              | HandoverItemInput
-                              | undefined;
-                            const material = materialById.get(
-                              row?.materialId ?? '',
-                            );
-                            const canEditMaterial = Boolean(
-                              onEditMaterial &&
-                              material &&
-                              !material.borrowerPartyId &&
-                              !material.activeLoanHandoverId,
-                            );
-                            const materialSnapshot = snapshotById.get(
-                              row?.materialId ?? '',
-                            );
-                            const rowErrors =
-                              form.formState.errors.items?.[index];
-
-                            return (
-                              <TableRow key={field.fieldId} hoverable={false}>
-                                <TableCell className="px-4 py-2 align-middle text-muted-foreground">
-                                  {isGroup
-                                    ? `${groupNumber}.${childOffset + 1}`
-                                    : groupNumber}
-                                </TableCell>
-                                <TableCell className="px-4 py-2 align-middle">
-                                  <div
-                                    className={
-                                      isGroup
-                                        ? 'flex min-w-0 ps-6'
-                                        : 'flex min-w-0'
-                                    }
-                                  >
-                                    {material &&
-                                    !(preferSnapshot && materialSnapshot) ? (
-                                      <MaterialIdentity
-                                        name={
-                                          material.nameOverride?.trim() ||
-                                          material.modelSnapshot.name
-                                        }
-                                        code={material.code}
-                                        imageUrl={
-                                          material.images.find(
-                                            (image) => image.isCover,
-                                          )?.url
-                                        }
+                              <TableCell className="px-4 py-2 tabular-nums">
+                                1
+                              </TableCell>
+                              <TableCell className="w-48 max-w-48 px-4 py-2 align-middle">
+                                <Controller
+                                  control={form.control}
+                                  name={`items.${index}.condition`}
+                                  render={({ field: inputField }) =>
+                                    readOnly ? (
+                                      <MaterialConditionBadge
+                                        value={inputField.value}
                                       />
-                                    ) : materialSnapshot ? (
-                                      <MaterialIdentity
-                                        name={materialSnapshot.materialName}
-                                        code={materialSnapshot.materialCode}
-                                        imageUrl={
-                                          material?.images.find(
-                                            (image) => image.isCover,
-                                          )?.url
-                                        }
+                                    ) : (
+                                      <MaterialConditionSelect
+                                        value={inputField.value}
+                                        onChange={inputField.onChange}
                                       />
+                                    )
+                                  }
+                                />
+                              </TableCell>
+                              <TableCell className="px-4 py-2 align-middle">
+                                <Controller
+                                  control={form.control}
+                                  name={`items.${index}.note`}
+                                  render={({ field: inputField }) => (
+                                    <div className="space-y-1">
+                                      <Textarea
+                                        {...inputField}
+                                        rows={1}
+                                        variant="md"
+                                        autoResize
+                                        className="block min-h-8.5 resize-none py-[6px]"
+                                        aria-label={`${intl.formatMessage({
+                                          id: 'project.handover.fields.note',
+                                        })} ${index + 1}`}
+                                        aria-invalid={Boolean(rowErrors?.note)}
+                                        readOnly={readOnly}
+                                      />
+                                      {rowErrors?.note?.message ? (
+                                        <p className="text-xs text-destructive">
+                                          {rowErrors.note.message}
+                                        </p>
+                                      ) : null}
+                                    </div>
+                                  )}
+                                />
+                              </TableCell>
+                              {showActionColumn ? (
+                                <TableCell className="sticky right-0 z-10 min-w-24 align-middle bg-card px-3 py-2 shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)]">
+                                  <div className="flex justify-end gap-1">
+                                    {canEditMaterial ? (
+                                      <DataGridActionButton
+                                        action="primary"
+                                        aria-label={intl.formatMessage({
+                                          id: 'project.handover.actions.editMaterial',
+                                        })}
+                                        type="button"
+                                        mode="link"
+                                        size="sm"
+                                        disabled={!row?.materialId}
+                                        onClick={() =>
+                                          row?.materialId &&
+                                          onEditMaterial?.(row.materialId)
+                                        }
+                                      >
+                                        <Pencil className="size-3.5" />
+                                        {intl.formatMessage({
+                                          id: 'project.handover.actions.editMaterial',
+                                        })}
+                                      </DataGridActionButton>
                                     ) : null}
-                                    {rowErrors?.materialId?.message ? (
-                                      <p className="mt-1 text-xs text-destructive">
-                                        {rowErrors.materialId.message}
-                                      </p>
+                                    {!canEditMaterial && onViewMaterial ? (
+                                      <DataGridActionButton
+                                        action="primary"
+                                        aria-label={intl.formatMessage({
+                                          id: 'project.handover.actions.viewMaterial',
+                                        })}
+                                        type="button"
+                                        mode="link"
+                                        size="sm"
+                                        disabled={!row?.materialId}
+                                        onClick={() =>
+                                          row?.materialId &&
+                                          onViewMaterial(row.materialId)
+                                        }
+                                      >
+                                        <Eye className="size-3.5" />
+                                        {intl.formatMessage({
+                                          id: 'project.materials.actions.viewShort',
+                                        })}
+                                      </DataGridActionButton>
+                                    ) : null}
+                                    {!readOnly ? (
+                                      <Button
+                                        aria-label={intl.formatMessage({
+                                          id: 'project.handover.labels.removeMaterial',
+                                        })}
+                                        type="button"
+                                        variant="destructive"
+                                        appearance="ghost"
+                                        mode="icon"
+                                        size="sm"
+                                        onClick={() => remove(index)}
+                                      >
+                                        <Trash2 />
+                                      </Button>
                                     ) : null}
                                   </div>
                                 </TableCell>
-                                <TableCell className="px-4 py-2 tabular-nums">
-                                  1
-                                </TableCell>
-                                <TableCell className="w-32 max-w-32 px-4 py-2 align-middle">
-                                  <Controller
-                                    control={form.control}
-                                    name={`items.${index}.condition`}
-                                    render={({ field: inputField }) =>
-                                      readOnly ? (
-                                        <span>
-                                          {intl.formatMessage({
-                                            id: `project.handover.condition.${inputField.value}`,
-                                          })}
-                                        </span>
-                                      ) : (
-                                        <OptionSelect
-                                          value={inputField.value}
-                                          onChange={inputField.onChange}
-                                          options={[
-                                            {
-                                              value: 'good',
-                                              label: intl.formatMessage({
-                                                id: 'project.handover.condition.good',
-                                              }),
-                                            },
-                                            {
-                                              value: 'damaged',
-                                              label: intl.formatMessage({
-                                                id: 'project.handover.condition.damaged',
-                                              }),
-                                            },
-                                          ]}
-                                          searchable={false}
-                                        />
-                                      )
-                                    }
-                                  />
-                                </TableCell>
-                                <TableCell className="px-4 py-2 align-middle">
-                                  <Controller
-                                    control={form.control}
-                                    name={`items.${index}.note`}
-                                    render={({ field: inputField }) => (
-                                      <div className="space-y-1">
-                                        <Textarea
-                                          {...inputField}
-                                          rows={1}
-                                          variant="md"
-                                          autoResize
-                                          className="block min-h-8.5 resize-none py-[6px]"
-                                          aria-label={`${intl.formatMessage({
-                                            id: 'project.handover.fields.note',
-                                          })} ${index + 1}`}
-                                          aria-invalid={Boolean(
-                                            rowErrors?.note,
-                                          )}
-                                          readOnly={readOnly}
-                                        />
-                                        {rowErrors?.note?.message ? (
-                                          <p className="text-xs text-destructive">
-                                            {rowErrors.note.message}
-                                          </p>
-                                        ) : null}
-                                      </div>
-                                    )}
-                                  />
-                                </TableCell>
-                                {showActionColumn ? (
-                                  <TableCell className="sticky right-0 z-10 min-w-24 align-middle bg-card px-3 py-2 shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)]">
-                                    <div className="flex justify-end gap-1">
-                                      {canEditMaterial ? (
-                                        <DataGridActionButton
-                                          action="primary"
-                                          aria-label={intl.formatMessage({
-                                            id: 'project.handover.actions.editMaterial',
-                                          })}
-                                          type="button"
-                                          mode="link"
-                                          size="sm"
-                                          disabled={!row?.materialId}
-                                          onClick={() =>
-                                            row?.materialId &&
-                                            onEditMaterial?.(row.materialId)
-                                          }
-                                        >
-                                          <Pencil className="size-3.5" />
-                                          {intl.formatMessage({
-                                            id: 'project.handover.actions.editMaterial',
-                                          })}
-                                        </DataGridActionButton>
-                                      ) : null}
-                                      {!canEditMaterial && onViewMaterial ? (
-                                        <DataGridActionButton
-                                          action="primary"
-                                          aria-label={intl.formatMessage({
-                                            id: 'project.handover.actions.viewMaterial',
-                                          })}
-                                          type="button"
-                                          mode="link"
-                                          size="sm"
-                                          disabled={!row?.materialId}
-                                          onClick={() =>
-                                            row?.materialId &&
-                                            onViewMaterial(row.materialId)
-                                          }
-                                        >
-                                          <Eye className="size-3.5" />
-                                          {intl.formatMessage({
-                                            id: 'project.materials.actions.viewShort',
-                                          })}
-                                        </DataGridActionButton>
-                                      ) : null}
-                                      {!readOnly ? (
-                                        <Button
-                                          aria-label={intl.formatMessage({
-                                            id: 'project.handover.labels.removeMaterial',
-                                          })}
-                                          type="button"
-                                          variant="destructive"
-                                          appearance="ghost"
-                                          mode="icon"
-                                          size="sm"
-                                          onClick={() => remove(index)}
-                                        >
-                                          <Trash2 />
-                                        </Button>
-                                      ) : null}
-                                    </div>
-                                  </TableCell>
-                                ) : null}
-                              </TableRow>
-                            );
-                          })}
-                      </Fragment>
-                    );
-                  })
-                )}
-              </TableBody>
-            </table>
+                              ) : null}
+                            </TableRow>
+                          );
+                        })}
+                    </Fragment>
+                  );
+                })
+              )}
+            </HandoverGroupedTable>
           </div>
         </div>
         {fields.length > 0 ? (
@@ -649,14 +648,27 @@ export function HandoverItemsEditorTable({
       {!readOnly ? (
         <MaterialSelectionDialog
           open={isMaterialDialogOpen}
-          onOpenChange={setIsMaterialDialogOpen}
+          onOpenChange={(open) => {
+            setIsMaterialDialogOpen(open);
+            if (!open) setTargetGroupId(null);
+          }}
           title={intl.formatMessage({
             id: 'project.handover.materialSelection.title',
           })}
-          filters={materialFilters}
+          filters={{
+            ...materialFilters,
+            ...(targetGroupId
+              ? {
+                  modelId:
+                    tableRows.find((group) => group.groupId === targetGroupId)
+                      ?.modelId ?? undefined,
+                }
+              : {}),
+          }}
           initialSearch={initialMaterialSearch}
           allowReservedByHandoverId={allowReservedByHandoverId}
-          selectedMaterialIds={selectedMaterialIds}
+          selectedMaterialIds={targetGroupId ? [] : selectedMaterialIds}
+          excludedMaterialIds={targetGroupId ? selectedMaterialIds : []}
           onConfirm={handleMaterialConfirm}
         />
       ) : null}

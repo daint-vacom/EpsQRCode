@@ -37,6 +37,10 @@ const pendingDocument: HandoverDocument = {
     {
       id: 'item-1',
       materialId: 'material-1',
+      senderGroupId: 'group-1',
+      receiverGroupId: null,
+      modelId: 'model-1',
+      onwardRecipientPartyId: null,
       materialCode: 'MAT-001',
       materialName: 'Thiết bị kiểm tra',
       modelCode: 'MODEL-1',
@@ -68,6 +72,7 @@ vi.mock('@/providers/workspace-provider', () => ({
   useWorkspace: () => ({ isPermissionsPending: false }),
 }));
 vi.mock('@/project/custodians/hooks/use-custodians', () => ({
+  useHandoverCounterpartyOptionsQuery: () => ({ data: [] }),
   useCustodiansQuery: () => ({
     data: [
       {
@@ -191,6 +196,7 @@ describe('handover detail inside the real detail-entry layout', () => {
     );
 
     const review = screen.getByRole('region', { name: 'Bên nhận hiệu chỉnh' });
+    fireEvent.click(within(review).getByRole('button', { name: /Thiết bị/ }));
     fireEvent.change(
       within(review).getByRole('textbox', { name: 'Ghi chú MAT-001' }),
       {
@@ -210,11 +216,14 @@ describe('handover detail inside the real detail-entry layout', () => {
     expect(mocks.act).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'confirm',
-        itemConditions: [
+        itemResults: [
           {
             materialId: 'material-1',
+            groupId: 'group-1',
+            outcome: 'received',
             condition: 'good',
             note: 'Ghi chú từ bước hiệu chỉnh',
+            onwardRecipientPartyId: null,
           },
         ],
       }),

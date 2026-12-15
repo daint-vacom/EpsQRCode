@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 const itemSchema = z.object({
   materialId: z.string().uuid('Chọn thiết bị hợp lệ.'),
+  groupId: z.string().uuid('Nhóm vật tư không hợp lệ.'),
   condition: z.enum(['good', 'damaged']),
   note: z.string().trim(),
 });

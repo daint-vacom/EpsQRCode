@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { RefObject } from 'react';
 import { ROUTES } from '@/constants/routes';
-import { useCustodiansQuery } from '@/project/custodians/hooks/use-custodians';
+import {
+  useCustodiansQuery,
+  useHandoverCounterpartyOptionsQuery,
+} from '@/project/custodians/hooks/use-custodians';
 import { loadFileStorageReference } from '@/project/files/api/file-manager.api';
 import { HandoverRecipientReview } from '@/project/handover/components/handover-recipient-review';
 import type { HandoverRecipientResult } from '@/project/handover/components/handover-recipient-review';
 import { HandoverSignatureInfoRow } from '@/project/handover/components/handover-signature-info-row';
+import { useMaterialsByIdsQuery } from '@/project/materials/hooks/use-materials';
+import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { MATERIAL_RECEIPT_PERMISSION_CODES } from '@/project/receipts/model/material-receipt';
 import { Boxes, CircleCheck, Pencil, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
@@ -86,6 +91,7 @@ export function HandoverDetailPage({
   const canViewReceipt =
     hasPermission(MATERIAL_RECEIPT_PERMISSION_CODES.view) ||
     hasPermission(MATERIAL_RECEIPT_PERMISSION_CODES.manage);
+  const canViewMaterials = hasPermission(MATERIAL_PERMISSION_CODES.view);
   const canViewDocument = canView || canManage || canViewReceipt;
   const query = useHandoverQuery(id, isPermissionsPending || canViewDocument);
   const historyQuery = useHandoverHistoryQuery(
@@ -116,6 +122,15 @@ export function HandoverDetailPage({
     results: Map<string, HandoverRecipientResult>;
   } | null>(null);
   const document = query.data;
+  const onwardOptionsQuery = useHandoverCounterpartyOptionsQuery(
+    document?.recipientParty.id ?? '',
+    Boolean(
+      document &&
+      document.type !== 'loan' &&
+      canManage &&
+      document.status === 'pending',
+    ),
+  );
   const custodianList = custodiansQuery.data ?? [];
   const senderParty = custodianList.find(
     (party) => party.id === document?.senderParty.id,
@@ -133,11 +148,62 @@ export function HandoverDetailPage({
     (recipientParty?.canRepresent || document?.recipientCanRepresent),
   );
   const items = document?.items ?? EMPTY_ITEMS;
+  const itemMaterialIds = useMemo(
+    () => [...new Set(items.map((item) => item.materialId))],
+    [items],
+  );
+  const itemMaterialsQuery = useMaterialsByIdsQuery(
+    itemMaterialIds,
+    Boolean(document && canViewMaterials),
+  );
+  const modelImageUrlsByMaterialId = new Map<string, string | null>();
+  const materialImageUrlsById = new Map<string, string | null>();
+  for (const materialQuery of itemMaterialsQuery) {
+    const material = materialQuery.data;
+    if (!material) continue;
+    const modelImageUrl =
+      material.modelImages.find((image) => image.isCover)?.url ??
+      material.modelImageUrl ??
+      null;
+    modelImageUrlsByMaterialId.set(material.id, modelImageUrl);
+    materialImageUrlsById.set(
+      material.id,
+      material.images.find((image) => image.isCover)?.url ??
+        (material.useModelImages ? modelImageUrl : null),
+    );
+  }
   const reviewRevision = `${document?.id ?? ''}:${document?.version ?? ''}`;
   const reviewResults =
     reviewDraft?.revision === reviewRevision
       ? reviewDraft.results
       : EMPTY_REVIEW;
+  const effectiveReviewResults = items.map(
+    (item) =>
+      reviewResults.get(item.materialId) ?? {
+        materialId: item.materialId,
+        groupId: item.receiverGroupId || item.senderGroupId,
+        condition: item.condition,
+        note: item.note ?? '',
+        received: item.receiverOutcome !== 'not_received',
+        onwardRecipientPartyId: item.onwardRecipientPartyId ?? null,
+      },
+  );
+  const onwardSummary = new Map<string, { recipient: string; count: number }>();
+  for (const result of effectiveReviewResults) {
+    if (!result.received) continue;
+    const recipientId =
+      result.onwardRecipientPartyId ?? document?.recipientParty.id ?? '';
+    if (!recipientId || recipientId === document?.recipientParty.id) continue;
+    const party = onwardOptionsQuery.data?.find(
+      (option) => option.id === recipientId,
+    );
+    const current = onwardSummary.get(recipientId) ?? {
+      recipient: party?.name ?? recipientId,
+      count: 0,
+    };
+    current.count += 1;
+    onwardSummary.set(recipientId, current);
+  }
   const updateReviewResult = (result: HandoverRecipientResult) => {
     setReviewDraft((current) => {
       const results = new Map(
@@ -256,9 +322,11 @@ export function HandoverDetailPage({
               (item) =>
                 reviewResults.get(item.materialId) ?? {
                   materialId: item.materialId,
+                  groupId: item.receiverGroupId || item.senderGroupId,
                   condition: item.condition,
                   note: item.note ?? '',
                   received: item.receiverOutcome !== 'not_received',
+                  onwardRecipientPartyId: item.onwardRecipientPartyId ?? null,
                 },
             )
           : [];
@@ -276,24 +344,30 @@ export function HandoverDetailPage({
         return;
       }
       try {
-        if (document.mode === 'standard') {
+        if (action === 'confirm') {
+          await mutateHandoverAction({
+            id: document.id,
+            action,
+            expectedVersion: document.version,
+            note,
+            itemResults: receiverResults.map(({ received, ...result }) => ({
+              ...result,
+              outcome: received
+                ? ('received' as const)
+                : ('not_received' as const),
+              onwardRecipientPartyId:
+                !received || document.type === 'loan'
+                  ? null
+                  : result.onwardRecipientPartyId,
+            })),
+          });
+        } else if (document.mode === 'standard') {
           if (action === 'approve') return;
           await mutateHandoverAction({
             id: document.id,
             action,
             expectedVersion: document.version,
             note,
-            ...(action === 'confirm'
-              ? {
-                  itemConditions: receiverResults.map(
-                    ({ materialId, condition, note }) => ({
-                      materialId,
-                      condition,
-                      note,
-                    }),
-                  ),
-                }
-              : {}),
           });
         } else {
           await warehouseMutation.mutateAsync({
@@ -301,18 +375,6 @@ export function HandoverDetailPage({
             action,
             expectedVersion: document.version,
             note,
-            ...(action === 'confirm'
-              ? {
-                  itemResults: receiverResults.map(
-                    ({ received, ...entry }) => ({
-                      ...entry,
-                      outcome: received
-                        ? ('received' as const)
-                        : ('not_received' as const),
-                    }),
-                  ),
-                }
-              : {}),
           });
         }
         const key = `project.handover.toasts.${action === 'send' ? 'sent' : action === 'confirm' ? 'confirmed' : action === 'approve' ? 'warehouseApproved' : action === 'reject' ? 'rejected' : 'cancelled'}`;
@@ -747,6 +809,17 @@ export function HandoverDetailPage({
           value={document.createdAt.toLocaleString('vi-VN')}
         />
         <Info label="Ghi chú" value={document.note ?? ''} />
+        {document.originHandoverId ? (
+          <Link
+            className="text-primary hover:underline"
+            to={ROUTES.PROJECT.HANDOVER_DETAIL.replace(
+              ':id',
+              document.originHandoverId,
+            )}
+          >
+            {intl.formatMessage({ id: 'project.handover.review.openOrigin' })}
+          </Link>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -794,12 +867,12 @@ export function HandoverDetailPage({
                 <td className="py-3">{item.serialNumber ?? ''}</td>
                 <td className="py-3">
                   {intl.formatMessage({
-                    id: `project.handover.condition.${item.senderCondition}`,
+                    id: `project.materials.condition.${item.senderCondition}`,
                   })}
                 </td>
                 <td className="py-3">
                   {intl.formatMessage({
-                    id: `project.handover.condition.${item.condition}`,
+                    id: `project.materials.condition.${item.condition}`,
                   })}
                 </td>
                 <td className="py-3">{item.note ?? ''}</td>
@@ -818,6 +891,43 @@ export function HandoverDetailPage({
           <p className="py-8 text-center text-sm text-muted-foreground">
             {intl.formatMessage({ id: 'project.handover.empty.items' })}
           </p>
+        ) : null}
+        {document.onwardHandovers?.length ? (
+          <div className="mt-5 border-t border-border pt-4">
+            <p className="mb-2 text-sm font-medium">
+              {intl.formatMessage({
+                id: 'project.handover.review.onwardDrafts',
+              })}
+            </p>
+            <ul className="space-y-2">
+              {document.onwardHandovers.map((handover) => (
+                <li
+                  key={handover.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm"
+                >
+                  <span>
+                    <span className="font-medium">{handover.code}</span>
+                    <span className="ms-2 text-muted-foreground">
+                      {intl.formatMessage({
+                        id: `project.handover.status.${handover.status}`,
+                      })}
+                    </span>
+                  </span>
+                  <Link
+                    className="text-primary hover:underline"
+                    to={ROUTES.PROJECT.HANDOVER_DETAIL.replace(
+                      ':id',
+                      handover.id,
+                    )}
+                  >
+                    {intl.formatMessage({
+                      id: 'project.handover.review.openOnward',
+                    })}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
         {document.attachments.length ? (
           <div className="mt-5 border-t border-border pt-4">
@@ -1129,10 +1239,55 @@ export function HandoverDetailPage({
                   results={reviewResults}
                   editable={!isActionPending}
                   warehouse={isWarehouseHandover}
+                  type={document.type}
+                  originalRecipientPartyId={document.recipientParty.id}
+                  originalRecipientLabel={document.recipientParty.name}
+                  modelImageUrlsByMaterialId={modelImageUrlsByMaterialId}
+                  materialImageUrlsById={materialImageUrlsById}
+                  recipientOptions={(onwardOptionsQuery.data ?? []).map(
+                    (party) => ({
+                      id: party.id,
+                      label: party.name,
+                    }),
+                  )}
                   onChange={updateReviewResult}
                 />
               </div>
             )}
+            <div className="space-y-1 rounded-md border border-border px-3 py-2 text-sm">
+              <p>
+                {intl.formatMessage(
+                  { id: 'project.handover.review.confirmSummary' },
+                  {
+                    keptCount: intl.formatNumber(
+                      effectiveReviewResults.filter(
+                        (result) =>
+                          result.received &&
+                          (!result.onwardRecipientPartyId ||
+                            result.onwardRecipientPartyId ===
+                              document.recipientParty.id),
+                      ).length,
+                    ),
+                    notReceivedCount: intl.formatNumber(
+                      effectiveReviewResults.filter(
+                        (result) => !result.received,
+                      ).length,
+                    ),
+                  },
+                )}
+              </p>
+              {[...onwardSummary.entries()].map(([recipientId, group]) => (
+                <p key={recipientId}>
+                  {intl.formatMessage(
+                    { id: 'project.handover.review.onwardSummary' },
+                    {
+                      count: intl.formatNumber(group.count),
+                      recipient: group.recipient,
+                    },
+                  )}
+                </p>
+              ))}
+            </div>
             <DialogFooter>
               <Button
                 type="button"
@@ -1182,6 +1337,17 @@ export function HandoverDetailPage({
               results={reviewResults}
               editable={canConfirm && !pendingEditMode && !isActionPending}
               warehouse={isWarehouseHandover}
+              type={document?.type ?? 'transfer'}
+              originalRecipientPartyId={document?.recipientParty.id ?? null}
+              originalRecipientLabel={document?.recipientParty.name ?? ''}
+              modelImageUrlsByMaterialId={modelImageUrlsByMaterialId}
+              materialImageUrlsById={materialImageUrlsById}
+              recipientOptions={(onwardOptionsQuery.data ?? []).map(
+                (party) => ({
+                  id: party.id,
+                  label: party.name,
+                }),
+              )}
               onChange={updateReviewResult}
             />,
             recipientReviewTarget,

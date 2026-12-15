@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { describe, expect, it } from 'vitest';
 import { handoverMessagesVi } from '../messages';
@@ -14,6 +14,10 @@ function handoverItem(
   return {
     id: code,
     materialId: code,
+    senderGroupId: 'group-1',
+    receiverGroupId: 'group-1',
+    modelId: 'model-1',
+    onwardRecipientPartyId: null,
     materialCode: code,
     materialName: 'Máy khoan',
     modelCode: 'MD-01',
@@ -45,6 +49,9 @@ function Review({
         results={results}
         editable={editable ?? false}
         warehouse
+        type="transfer"
+        originalRecipientPartyId="recipient-1"
+        originalRecipientLabel="Bên nhận gốc"
         onChange={(result) =>
           setResults((current) =>
             new Map(current).set(result.materialId, result),
@@ -56,7 +63,7 @@ function Review({
 }
 
 describe('HandoverRecipientReview', () => {
-  it('shows adjusted and unchanged items with adjustments first', () => {
+  it('shows grouped materials, sender notes, and current recipient results', () => {
     render(
       <Review
         items={[
@@ -71,15 +78,15 @@ describe('HandoverRecipientReview', () => {
       />,
     );
 
-    const [adjusted, notReceived, unchanged] = screen.getAllByRole('listitem');
-    expect(within(adjusted).getByText('MAT-02')).toBeInTheDocument();
-    expect(within(adjusted).getByText('Ghi chú bên giao')).toBeInTheDocument();
-    expect(within(adjusted).getByText('Tay cầm nứt')).toBeInTheDocument();
-    expect(within(notReceived).getByText('MAT-03')).toBeInTheDocument();
-    expect(within(unchanged).getByText('Không hiệu chỉnh')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Mẫu máy khoan/ }));
+    expect(screen.getByText('MAT-02')).toBeInTheDocument();
+    expect(screen.getAllByText('Ghi chú bên giao').length).toBeGreaterThan(0);
+    expect(screen.getByText('Tay cầm nứt')).toBeInTheDocument();
+    expect(screen.getAllByText('Có hiệu chỉnh').length).toBeGreaterThan(0);
+    expect(screen.getByText('Không nhận')).toBeInTheDocument();
   });
 
-  it('keeps the sender note and reorders the recipient’s edited row after typing', () => {
+  it('keeps the sender note visible while editing recipient notes', () => {
     render(
       <Review
         items={[handoverItem('MAT-01'), handoverItem('MAT-02')]}
@@ -87,19 +94,14 @@ describe('HandoverRecipientReview', () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole('button', { name: /Mẫu máy khoan/ }));
+
     const note = screen.getByRole('textbox', { name: 'Ghi chú MAT-02' });
     fireEvent.focus(note);
     fireEvent.change(note, { target: { value: 'Bổ sung của bên nhận' } });
-    expect(
-      within(screen.getAllByRole('listitem')[0]).getByText('MAT-01'),
-    ).toBeInTheDocument();
     fireEvent.blur(note);
 
-    const [first] = screen.getAllByRole('listitem');
-    expect(within(first).getByText('MAT-02')).toBeInTheDocument();
-    expect(within(first).getByText('Ghi chú bên giao')).toBeInTheDocument();
-    expect(within(first).getByRole('textbox')).toHaveValue(
-      'Bổ sung của bên nhận',
-    );
+    expect(note).toHaveValue('Bổ sung của bên nhận');
+    expect(screen.getAllByText('Ghi chú bên giao').length).toBeGreaterThan(0);
   });
 });
