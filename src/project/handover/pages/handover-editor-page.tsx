@@ -1725,6 +1725,8 @@ export function HandoverEditorPage() {
                           materialFilters={materialFilters}
                           initialMaterialSearch={initialMaterialSearch}
                           allowReservedByHandoverId={id || undefined}
+                          handoverId={id || null}
+                          handoverCode={document?.code ?? null}
                           readOnly={isReadOnly}
                           readOnlyItems={document?.items}
                           groupByModel

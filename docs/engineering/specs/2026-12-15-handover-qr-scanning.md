@@ -90,7 +90,7 @@ Tuân thủ kiến trúc single-workspace (không `tenant_id`, không phụ thu�
    - `id uuid primary key default gen_random_uuid()`
    - `token text unique not null` (token ngẫu nhiên đủ dài dùng cho URL ghép cặp `/phieu-ban-giao/quet/:token`)
    - `created_by uuid not null references auth.users(id) on delete cascade`
-   - `handover_id uuid null references public.handovers(id) on delete cascade` (`null` khi tạo phiếu mới chưa lưu)
+   - `handover_id uuid null references public.material_handovers(id) on delete cascade` (`null` khi tạo phiếu mới chưa lưu)
    - `mode text not null check (mode in ('sender_add', 'receiver_verify'))`
    - `context jsonb not null default '{}'::jsonb` (lưu `materialFilters`, `allowReservedByHandoverId`, mã phiếu/nhãn hiển thị hoặc danh sách `allowedMaterialIds` khi ở chế độ `receiver_verify`)
    - `status text not null default 'active' check (status in ('active', 'closed'))`

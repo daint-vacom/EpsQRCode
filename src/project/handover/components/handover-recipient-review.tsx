@@ -4,6 +4,7 @@ import {
   MaterialConditionBadge,
   MaterialConditionCountBadges,
 } from '@/project/materials/components/material-value-badges';
+import { Power, QrCode, Smartphone } from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,12 @@ export function HandoverRecipientReview({
   originalRecipientLabel = '',
   modelImageUrlsByMaterialId,
   materialImageUrlsById,
+  verifiedMaterialIds,
+  onScanQr,
+  onScanWithPhone,
+  remoteScanActive = false,
+  remoteScanCount = 0,
+  onEndRemoteScan,
   onChange,
 }: {
   items: HandoverItem[];
@@ -51,6 +58,12 @@ export function HandoverRecipientReview({
   originalRecipientLabel?: string;
   modelImageUrlsByMaterialId?: ReadonlyMap<string, string | null>;
   materialImageUrlsById?: ReadonlyMap<string, string | null>;
+  verifiedMaterialIds?: ReadonlySet<string>;
+  onScanQr?: () => void;
+  onScanWithPhone?: () => void;
+  remoteScanActive?: boolean;
+  remoteScanCount?: number;
+  onEndRemoteScan?: () => void;
   onChange: (result: HandoverRecipientResult) => void;
 }) {
   const intl = useIntl();
@@ -126,6 +139,13 @@ export function HandoverRecipientReview({
     }
   };
   const expanded = (groupId: string) => expandedGroups.has(groupId);
+  const verifiedCount = verifiedMaterialIds
+    ? items.filter((item) => verifiedMaterialIds.has(item.materialId)).length
+    : 0;
+  const showScanToolbar =
+    editable && (Boolean(onScanQr) || Boolean(onScanWithPhone));
+  const showProgressBar =
+    showScanToolbar || (verifiedMaterialIds && verifiedCount > 0);
 
   if (!rows.length) {
     return (
@@ -137,11 +157,89 @@ export function HandoverRecipientReview({
 
   return (
     <div className="min-w-0">
-      {editable && selectedForSplit.size ? (
-        <div className="flex justify-end border-b border-border px-4 py-2">
-          <Button type="button" variant="secondary" onClick={splitSelected}>
-            {intl.formatMessage({ id: 'project.handover.actions.splitGroup' })}
-          </Button>
+      {showProgressBar || (editable && selectedForSplit.size > 0) ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+          <div className="flex items-center gap-2">
+            {showProgressBar ? (
+              <Badge
+                variant={
+                  verifiedCount === items.length && items.length > 0
+                    ? 'success'
+                    : 'secondary'
+                }
+                appearance="light"
+              >
+                {intl.formatMessage(
+                  { id: 'project.handover.qr.review.progress' },
+                  { verified: verifiedCount, total: items.length },
+                )}
+              </Badge>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {editable && selectedForSplit.size > 0 ? (
+              <Button type="button" variant="secondary" onClick={splitSelected}>
+                {intl.formatMessage({
+                  id: 'project.handover.actions.splitGroup',
+                })}
+              </Button>
+            ) : null}
+            {showScanToolbar && onScanQr ? (
+              <Button type="button" variant="outline" onClick={onScanQr}>
+                <QrCode />
+                {intl.formatMessage({
+                  id: 'project.handover.qr.actions.verifyByQr',
+                })}
+              </Button>
+            ) : null}
+            {showScanToolbar && onScanWithPhone ? (
+              remoteScanActive ? (
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="info" appearance="light">
+                    {intl.formatMessage(
+                      { id: 'project.handover.qr.remote.connectedBadge' },
+                      { count: remoteScanCount },
+                    )}
+                  </Badge>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onScanWithPhone}
+                  >
+                    <Smartphone />
+                    {intl.formatMessage({
+                      id: 'project.handover.qr.actions.showPairingQr',
+                    })}
+                  </Button>
+                  {onEndRemoteScan ? (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      appearance="ghost"
+                      mode="icon"
+                      aria-label={intl.formatMessage({
+                        id: 'project.handover.qr.actions.endRemoteSession',
+                      })}
+                      onClick={onEndRemoteScan}
+                    >
+                      <Power />
+                    </Button>
+                  ) : null}
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onScanWithPhone}
+                >
+                  <Smartphone />
+                  {intl.formatMessage({
+                    id: 'project.handover.qr.actions.scanWithPhone',
+                  })}
+                </Button>
+              )
+            ) : null}
+          </div>
         </div>
       ) : null}
       <HandoverGroupedTable
@@ -266,17 +364,25 @@ export function HandoverRecipientReview({
                                 item.materialId,
                               )}
                             />
-                            <Badge
-                              className="mt-1"
-                              variant={changed ? 'warning' : 'secondary'}
-                              appearance="light"
-                            >
-                              {intl.formatMessage({
-                                id: changed
-                                  ? 'project.handover.review.adjusted'
-                                  : 'project.handover.review.unchanged',
-                              })}
-                            </Badge>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              <Badge
+                                variant={changed ? 'warning' : 'secondary'}
+                                appearance="light"
+                              >
+                                {intl.formatMessage({
+                                  id: changed
+                                    ? 'project.handover.review.adjusted'
+                                    : 'project.handover.review.unchanged',
+                                })}
+                              </Badge>
+                              {verifiedMaterialIds?.has(item.materialId) ? (
+                                <Badge variant="success" appearance="light">
+                                  {intl.formatMessage({
+                                    id: 'project.handover.qr.review.verifiedBadge',
+                                  })}
+                                </Badge>
+                              ) : null}
+                            </div>
                             {item.senderNote ? (
                               <p className="mt-1 break-words whitespace-pre-wrap text-xs text-muted-foreground">
                                 {item.senderNote}

@@ -47,6 +47,7 @@ import { EpsOrganizationsPage } from '@/project/custodians/pages/eps-organizatio
 import { ProjectDashboardPage } from '@/project/dashboard/pages/project-dashboard-page';
 import { FileManagerPage } from '@/project/files/pages/file-manager-page';
 import { HandoverEditorPage } from '@/project/handover/pages/handover-editor-page';
+import { HandoverQrScanPage } from '@/project/handover/pages/handover-qr-scan-page';
 import { HandoversPage } from '@/project/handover/pages/handovers-page';
 import { ProjectMainLayout } from '@/project/layout/project-main-layout';
 import { MaterialGroupsPage } from '@/project/material-groups/pages/material-groups-page';
@@ -349,6 +350,10 @@ export function AppRoutingSetup() {
           <Route
             path={ROUTES.PROJECT.HANDOVER_EDIT}
             element={<HandoverEditorPage />}
+          />
+          <Route
+            path={ROUTES.PROJECT.HANDOVER_QR_SCAN}
+            element={<HandoverQrScanPage />}
           />
           <Route
             path={ROUTES.PROJECT.HANDOVER_DETAIL}

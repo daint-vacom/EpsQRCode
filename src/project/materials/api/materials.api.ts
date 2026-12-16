@@ -48,6 +48,50 @@ async function request<T>(promise: Promise<unknown>): Promise<T> {
   return (await promise) as T;
 }
 
+export async function resolveListMaterialImages(
+  materials: readonly Material[],
+): Promise<Material[]> {
+  const modelImageUrls = new Map<string, Promise<string | null>>();
+  const materialsWithOwnImagesOnly = materials.map((material) => ({
+    ...material,
+    images: (material.images ?? []).filter(
+      (image) => image.storageBucket !== MATERIAL_MODEL_IMAGES_BUCKET,
+    ),
+    modelImages: [],
+  }));
+  return Promise.all(
+    materialsWithOwnImagesOnly.map(async (material) => {
+      let modelImageUrl = material.useModelImages
+        ? modelImageUrls.get(material.modelId)
+        : undefined;
+      if (!modelImageUrl) {
+        modelImageUrl = material.useModelImages
+          ? material.modelImage?.externalUrl
+            ? Promise.resolve(material.modelImage.externalUrl)
+            : material.modelImage?.storagePath
+              ? createSignedStorageUrl(
+                  MATERIAL_MODEL_IMAGES_BUCKET,
+                  material.modelImage.storagePath,
+                  3600,
+                ).catch(() => null)
+              : Promise.resolve(null)
+          : Promise.resolve(null);
+        if (material.useModelImages) {
+          modelImageUrls.set(material.modelId, modelImageUrl);
+        }
+      }
+      const [resolvedMaterial, resolvedModelImageUrl] = await Promise.all([
+        resolveMaterialImages(material, true, false),
+        modelImageUrl,
+      ]);
+      return {
+        ...resolvedMaterial,
+        modelImageUrl: resolvedModelImageUrl,
+      };
+    }),
+  );
+}
+
 export async function loadMaterials(
   filters: MaterialListFilters = {},
   signal?: AbortSignal,
@@ -57,47 +101,16 @@ export async function loadMaterials(
   const result = await request<MaterialListResult>(
     supabaseApi.post('/rpc/list_materials', { p_filters: filters }, { signal }),
   );
-  const modelImageUrls = new Map<string, Promise<string | null>>();
-  const materialsWithOwnImagesOnly = result.items.map((material) => ({
-    ...material,
-    images: material.images.filter(
-      (image) => image.storageBucket !== MATERIAL_MODEL_IMAGES_BUCKET,
-    ),
-    modelImages: [],
-  }));
   const items =
     options.resolveImages === false
-      ? materialsWithOwnImagesOnly
-      : await Promise.all(
-          materialsWithOwnImagesOnly.map(async (material) => {
-            let modelImageUrl = material.useModelImages
-              ? modelImageUrls.get(material.modelId)
-              : undefined;
-            if (!modelImageUrl) {
-              modelImageUrl = material.useModelImages
-                ? material.modelImage?.externalUrl
-                  ? Promise.resolve(material.modelImage.externalUrl)
-                  : material.modelImage?.storagePath
-                    ? createSignedStorageUrl(
-                        MATERIAL_MODEL_IMAGES_BUCKET,
-                        material.modelImage.storagePath,
-                        3600,
-                      )
-                    : Promise.resolve(null)
-                : Promise.resolve(null);
-              if (material.useModelImages) {
-                modelImageUrls.set(material.modelId, modelImageUrl);
-              }
-            }
-            const [resolvedMaterial, resolvedModelImageUrl] = await Promise.all(
-              [resolveMaterialImages(material, true, false), modelImageUrl],
-            );
-            return {
-              ...resolvedMaterial,
-              modelImageUrl: resolvedModelImageUrl,
-            };
-          }),
-        );
+      ? result.items.map((material) => ({
+          ...material,
+          images: material.images.filter(
+            (image) => image.storageBucket !== MATERIAL_MODEL_IMAGES_BUCKET,
+          ),
+          modelImages: [],
+        }))
+      : await resolveListMaterialImages(result.items);
   return {
     ...result,
     items,

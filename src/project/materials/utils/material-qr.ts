@@ -1,9 +1,68 @@
 import { buildPath, ROUTES } from '@/constants/routes';
 import QRCode from 'qrcode';
 
+const UUID_REGEX = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
+const MATERIAL_DETAIL_PATH_REGEX =
+  /^\/vat-tu\/([\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})\/?$/i;
+
 export interface MaterialQrPngSource {
   id: string;
   code: string;
+}
+
+export type ParsedMaterialQrPayload = {
+  kind: 'id';
+  materialId: string;
+};
+
+export type ParsedMaterialScanInput =
+  | ParsedMaterialQrPayload
+  | { kind: 'code'; code: string };
+
+export function parseMaterialQrPayload(
+  rawValue: string,
+): ParsedMaterialQrPayload | null {
+  const trimmed = rawValue.trim();
+  if (!trimmed) return null;
+
+  if (UUID_REGEX.test(trimmed)) {
+    return { kind: 'id', materialId: trimmed.toLowerCase() };
+  }
+
+  try {
+    const url = new URL(trimmed, 'https://eps-qrcode.local');
+    const match = MATERIAL_DETAIL_PATH_REGEX.exec(url.pathname);
+    if (match?.[1]) {
+      return { kind: 'id', materialId: match[1].toLowerCase() };
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+export function parseMaterialScanInput(
+  rawValue: string,
+): ParsedMaterialScanInput | null {
+  const parsedQr = parseMaterialQrPayload(rawValue);
+  if (parsedQr) return parsedQr;
+
+  const trimmed = rawValue.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed) || trimmed.includes('/')) {
+    return null;
+  }
+
+  return { kind: 'code', code: trimmed };
+}
+
+export function getHandoverQrScanUrl(
+  token: string,
+  origin = typeof window === 'undefined' ? '' : window.location.origin,
+): string {
+  const path = buildPath(ROUTES.PROJECT.HANDOVER_QR_SCAN, { token });
+  return `${origin.replace(/\/$/, '')}${path}`;
 }
 
 export function getMaterialQrUrl(

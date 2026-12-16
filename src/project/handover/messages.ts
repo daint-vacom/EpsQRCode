@@ -273,6 +273,75 @@ export const handoverMessagesVi: Record<string, string> = {
   'project.handover.custodians.type.person': 'Cá nhân',
   'project.handover.custodians.type.external': 'Đơn vị ngoài',
   'project.handover.custodians.toasts.saved': 'Đã lưu chủ thể.',
+  'project.handover.qr.actions.scanDirect': 'Quét mã QR',
+  'project.handover.qr.actions.scanWithPhone': 'Quét bằng điện thoại',
+  'project.handover.qr.actions.verifyByQr': 'Quét QR đối chiếu',
+  'project.handover.qr.actions.copyPairingLink': 'Sao chép liên kết',
+  'project.handover.qr.actions.manualSubmit': 'Kiểm tra',
+  'project.handover.qr.actions.retryCamera': 'Bật lại camera',
+  'project.handover.qr.actions.backToHandovers': 'Về danh sách phiếu',
+  'project.handover.qr.actions.showPairingQr': 'Mã QR ghép cặp',
+  'project.handover.qr.actions.endRemoteSession': 'Ngắt kết nối điện thoại',
+  'project.handover.qr.remote.connectedBadge':
+    'Đang kết nối điện thoại ({count})',
+  'project.handover.qr.dialogs.senderDirectTitle': 'Quét mã QR thêm thiết bị',
+  'project.handover.qr.dialogs.receiverDirectTitle':
+    'Quét mã QR đối chiếu nhận',
+  'project.handover.qr.dialogs.senderRemoteTitle':
+    'Quét bằng điện thoại — Thêm thiết bị',
+  'project.handover.qr.dialogs.receiverRemoteTitle':
+    'Quét bằng điện thoại — Đối chiếu nhận',
+  'project.handover.qr.scanner.hint':
+    'Đưa mã QR của thiết bị vào khung ngắm để quét liên tục.',
+  'project.handover.qr.scanner.starting': 'Đang khởi động camera',
+  'project.handover.qr.scanner.cameraErrorTitle': 'Không mở được camera',
+  'project.handover.qr.scanner.cameraPermissionDenied':
+    'Trình duyệt chưa được cấp quyền camera hoặc thiết bị không có camera khả dụng.',
+  'project.handover.qr.scanner.insecureContext':
+    'Camera trên trình duyệt chỉ hoạt động qua kết nối HTTPS hoặc localhost.',
+  'project.handover.qr.scanner.manualLabel':
+    'Hoặc nhập mã vật tư / dán liên kết QR',
+  'project.handover.qr.scanner.invalidQr':
+    'Mã QR này không phải mã thiết bị hợp lệ.',
+  'project.handover.qr.scanner.added': 'Đã thêm {code} — {name}',
+  'project.handover.qr.scanner.alreadyInHandover':
+    'Vật tư {code} đã có trong phiếu.',
+  'project.handover.qr.scanner.verified': 'Đã đối chiếu {code} — {name}',
+  'project.handover.qr.scanner.alreadyVerified':
+    'Vật tư {code} đã được đối chiếu trước đó.',
+  'project.handover.qr.scanner.notInHandover':
+    'Vật tư này không thuộc phiếu bàn giao.',
+  'project.handover.qr.scanner.notInHandoverWithCode':
+    'Vật tư {code} không thuộc phiếu bàn giao.',
+  'project.handover.qr.scanner.recentTitle': 'Lịch sử quét gần đây',
+  'project.handover.qr.scanner.emptyRecent':
+    'Chưa quét thiết bị nào trong phiên này.',
+  'project.handover.qr.remote.instructions':
+    'Dùng điện thoại đã đăng nhập tài khoản của bạn để quét mã QR bên dưới. Thiết bị quét được sẽ tự động cập nhật lên màn hình này.',
+  'project.handover.qr.remote.creating': 'Đang tạo phiên quét',
+  'project.handover.qr.remote.errorTitle': 'Không tạo được phiên quét từ xa',
+  'project.handover.qr.remote.statusActive': 'Đang chờ quét từ điện thoại',
+  'project.handover.qr.remote.statusClosed': 'Phiên quét đã đóng',
+  'project.handover.qr.remote.statusExpired': 'Phiên quét đã hết hạn',
+  'project.handover.qr.remote.syncedCount':
+    'Đã đồng bộ {count} thiết bị từ điện thoại',
+  'project.handover.qr.remote.linkCopied': 'Đã sao chép liên kết phiên quét.',
+  'project.handover.qr.remote.copyError':
+    'Không thể sao chép liên kết phiên quét.',
+  'project.handover.qr.companion.pageTitle': 'Quét QR bàn giao',
+  'project.handover.qr.companion.senderMode':
+    'Chế độ: Thêm thiết bị vào phiếu bàn giao',
+  'project.handover.qr.companion.receiverMode':
+    'Chế độ: Đối chiếu nhận phiếu bàn giao',
+  'project.handover.qr.companion.newHandover':
+    'Phiếu đang soạn mới trên máy tính',
+  'project.handover.qr.companion.loadErrorTitle': 'Không mở được phiên quét',
+  'project.handover.qr.companion.sessionEnded':
+    'Phiên quét trên máy tính đã đóng hoặc hết hạn. Hãy mở lại mã ghép cặp mới trên máy tính.',
+  'project.handover.qr.review.progress': 'Đã đối chiếu QR: {verified}/{total}',
+  'project.handover.qr.review.verifiedBadge': 'Đã quét QR',
+  'project.handover.qr.review.unverifiedNotice':
+    'Lưu ý: còn {count} thiết bị chưa đối chiếu bằng mã QR (bạn vẫn có thể xác nhận nếu đã kiểm tra thực tế).',
 };
 
 export const handoverMessagesEn: Record<string, string> = {
@@ -551,4 +620,70 @@ export const handoverMessagesEn: Record<string, string> = {
   'project.handover.custodians.type.person': 'Person',
   'project.handover.custodians.type.external': 'External organization',
   'project.handover.custodians.toasts.saved': 'Custodian saved.',
+  'project.handover.qr.actions.scanDirect': 'Scan QR',
+  'project.handover.qr.actions.scanWithPhone': 'Scan with phone',
+  'project.handover.qr.actions.verifyByQr': 'Verify with QR',
+  'project.handover.qr.actions.copyPairingLink': 'Copy link',
+  'project.handover.qr.actions.manualSubmit': 'Check',
+  'project.handover.qr.actions.retryCamera': 'Retry camera',
+  'project.handover.qr.actions.backToHandovers': 'Back to handovers',
+  'project.handover.qr.actions.showPairingQr': 'Show pairing QR',
+  'project.handover.qr.actions.endRemoteSession': 'Disconnect phone',
+  'project.handover.qr.remote.connectedBadge': 'Phone connected ({count})',
+  'project.handover.qr.dialogs.senderDirectTitle': 'Scan QR to add materials',
+  'project.handover.qr.dialogs.receiverDirectTitle':
+    'Scan QR to verify receipt',
+  'project.handover.qr.dialogs.senderRemoteTitle':
+    'Scan with phone — Add materials',
+  'project.handover.qr.dialogs.receiverRemoteTitle':
+    'Scan with phone — Verify receipt',
+  'project.handover.qr.scanner.hint':
+    'Point the camera at a material QR code to scan continuously.',
+  'project.handover.qr.scanner.starting': 'Starting camera',
+  'project.handover.qr.scanner.cameraErrorTitle': 'Could not start camera',
+  'project.handover.qr.scanner.cameraPermissionDenied':
+    'Camera access was denied or no camera is available on this device.',
+  'project.handover.qr.scanner.insecureContext':
+    'Browser camera access requires HTTPS or localhost.',
+  'project.handover.qr.scanner.manualLabel':
+    'Or enter material code / paste QR link',
+  'project.handover.qr.scanner.invalidQr':
+    'This QR code is not a valid material code.',
+  'project.handover.qr.scanner.added': 'Added {code} — {name}',
+  'project.handover.qr.scanner.alreadyInHandover':
+    'Material {code} is already in this handover.',
+  'project.handover.qr.scanner.verified': 'Verified {code} — {name}',
+  'project.handover.qr.scanner.alreadyVerified':
+    'Material {code} was already verified.',
+  'project.handover.qr.scanner.notInHandover':
+    'This material does not belong to this handover.',
+  'project.handover.qr.scanner.notInHandoverWithCode':
+    'Material {code} does not belong to this handover.',
+  'project.handover.qr.scanner.recentTitle': 'Recent scans',
+  'project.handover.qr.scanner.emptyRecent':
+    'No materials scanned in this session yet.',
+  'project.handover.qr.remote.instructions':
+    'Use your phone (signed in with your account) to scan this QR code. Scanned materials will sync directly to this screen.',
+  'project.handover.qr.remote.creating': 'Creating scan session',
+  'project.handover.qr.remote.errorTitle':
+    'Could not create remote scan session',
+  'project.handover.qr.remote.statusActive': 'Waiting for scans from phone',
+  'project.handover.qr.remote.statusClosed': 'Scan session closed',
+  'project.handover.qr.remote.statusExpired': 'Scan session expired',
+  'project.handover.qr.remote.syncedCount':
+    'Synced {count} materials from phone',
+  'project.handover.qr.remote.linkCopied': 'Scan session link copied.',
+  'project.handover.qr.remote.copyError': 'Could not copy scan session link.',
+  'project.handover.qr.companion.pageTitle': 'Handover QR Scanner',
+  'project.handover.qr.companion.senderMode': 'Mode: Add materials to handover',
+  'project.handover.qr.companion.receiverMode':
+    'Mode: Verify received materials',
+  'project.handover.qr.companion.newHandover': 'New draft handover on desktop',
+  'project.handover.qr.companion.loadErrorTitle': 'Could not open scan session',
+  'project.handover.qr.companion.sessionEnded':
+    'The desktop scan session has closed or expired. Open a new pairing QR code on your desktop.',
+  'project.handover.qr.review.progress': 'QR verified: {verified}/{total}',
+  'project.handover.qr.review.verifiedBadge': 'QR verified',
+  'project.handover.qr.review.unverifiedNotice':
+    'Note: {count} materials have not been verified by QR yet (you can still confirm after physical inspection).',
 };

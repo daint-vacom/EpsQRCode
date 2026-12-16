@@ -1,5 +1,11 @@
 import { useRef, useState } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -63,6 +69,25 @@ const pendingDocument: HandoverDocument = {
 const mocks = vi.hoisted(() => ({
   document: null as HandoverDocument | null,
   act: vi.fn().mockResolvedValue('handover-1'),
+}));
+
+vi.mock('@zxing/browser', () => ({
+  BrowserQRCodeReader: vi.fn().mockImplementation(() => ({
+    decodeFromConstraints: vi.fn().mockResolvedValue({ stop: vi.fn() }),
+  })),
+}));
+
+vi.mock('../api/handover-qr-scan.api', () => ({
+  lookupHandoverScanMaterial: vi.fn(),
+  lookupHandoverScanMaterialByCode: vi.fn(),
+  createHandoverQrScanSession: vi.fn(),
+  syncHandoverQrScanMaterials: vi.fn().mockResolvedValue(true),
+  pollHandoverQrScanEvents: vi.fn(),
+  closeHandoverQrScanSession: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock('@/project/materials/hooks/use-materials', () => ({
+  useMaterialsByIdsQuery: () => [],
 }));
 
 vi.mock('@/providers/user-provider', () => ({
@@ -228,5 +253,61 @@ describe('handover detail inside the real detail-entry layout', () => {
         ],
       }),
     );
+  });
+
+  it('allows auxiliary QR verification for the receiver and still confirms manually', async () => {
+    render(
+      <IntlProvider locale="vi" messages={handoverMessagesVi}>
+        <MemoryRouter initialEntries={['/handovers/handover-1']}>
+          <Routes>
+            <Route path="/" element={<DetailEntryLayout />}>
+              <Route path="handovers/:id" element={<HandoverActionHosts />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </IntlProvider>,
+    );
+
+    const review = screen.getByRole('region', { name: 'Bên nhận hiệu chỉnh' });
+    expect(
+      within(review).getByText('Đã đối chiếu QR: 0/1'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      within(review).getByRole('button', { name: 'Quét QR đối chiếu' }),
+    );
+    const scannerDialog = await screen.findByRole('dialog');
+    const input = within(scannerDialog).getByLabelText(
+      'Hoặc nhập mã vật tư / dán liên kết QR',
+    );
+
+    // Wrong material outside this handover is rejected.
+    fireEvent.change(input, { target: { value: 'WRONG-999' } });
+    fireEvent.click(
+      within(scannerDialog).getByRole('button', { name: 'Kiểm tra' }),
+    );
+    await waitFor(() => {
+      expect(
+        within(within(scannerDialog).getByRole('status')).getByText(
+          'Vật tư WRONG-999 không thuộc phiếu bàn giao.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    // Matching material verifies.
+    fireEvent.change(input, { target: { value: 'MAT-001' } });
+    fireEvent.click(
+      within(scannerDialog).getByRole('button', { name: 'Kiểm tra' }),
+    );
+    await waitFor(() => {
+      expect(
+        within(within(scannerDialog).getByRole('status')).getByText(
+          'Đã đối chiếu MAT-001 — Thiết bị kiểm tra',
+        ),
+      ).toBeInTheDocument();
+    });
+    expect(
+      within(review).getByText('Đã đối chiếu QR: 1/1'),
+    ).toBeInTheDocument();
   });
 });

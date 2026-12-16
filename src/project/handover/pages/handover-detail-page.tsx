@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { ROUTES } from '@/constants/routes';
 import {
@@ -11,6 +11,7 @@ import type { HandoverRecipientResult } from '@/project/handover/components/hand
 import { HandoverSignatureInfoRow } from '@/project/handover/components/handover-signature-info-row';
 import { useMaterialsByIdsQuery } from '@/project/materials/hooks/use-materials';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
+import type { ParsedMaterialScanInput } from '@/project/materials/utils/material-qr';
 import { MATERIAL_RECEIPT_PERMISSION_CODES } from '@/project/receipts/model/material-receipt';
 import { Boxes, CircleCheck, Pencil, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -46,7 +47,12 @@ import {
 } from '@/components/ui/stepper';
 import { Textarea } from '@/components/ui/textarea';
 import { useDetailEntryLayoutHeader } from '@/components/layouts/detail-entry-layout';
+import type { HandoverQrScanEvent } from '../api/handover-qr-scan.api';
+import type { HandoverQrScanFeedback } from '../components/handover-qr-camera-scanner';
+import { HandoverQrScannerDialog } from '../components/handover-qr-scanner-dialog';
+import { HandoverRemoteScanDialog } from '../components/handover-remote-scan-dialog';
 import { HandoverDetailLayout } from '../detail/handover-detail-layout.generated';
+import { useHandoverRemoteScanSession } from '../hooks/use-handover-remote-scan-session';
 import {
   useCompleteHandoverOfflineMutation,
   useHandoverActionMutation,
@@ -61,6 +67,7 @@ type ReasonAction = 'reject' | 'cancel';
 type PageAction = HandoverAction | 'approve';
 const EMPTY_ITEMS: HandoverDocument['items'] = [];
 const EMPTY_REVIEW = new Map<string, HandoverRecipientResult>();
+const EMPTY_VERIFIED_IDS: ReadonlySet<string> = new Set();
 
 export function HandoverDetailPage({
   actionsOnly = false,
@@ -121,6 +128,11 @@ export function HandoverDetailPage({
     revision: string;
     results: Map<string, HandoverRecipientResult>;
   } | null>(null);
+  const [verifiedDraft, setVerifiedDraft] = useState<{
+    revision: string;
+    ids: Set<string>;
+  } | null>(null);
+  const [receiverQrOpen, setReceiverQrOpen] = useState(false);
   const document = query.data;
   const onwardOptionsQuery = useHandoverCounterpartyOptionsQuery(
     document?.recipientParty.id ?? '',
@@ -204,6 +216,12 @@ export function HandoverDetailPage({
     current.count += 1;
     onwardSummary.set(recipientId, current);
   }
+  const verifiedMaterialIds =
+    verifiedDraft?.revision === reviewRevision
+      ? verifiedDraft.ids
+      : EMPTY_VERIFIED_IDS;
+  const verifiedMaterialIdsRef = useRef(verifiedMaterialIds);
+  verifiedMaterialIdsRef.current = verifiedMaterialIds;
   const updateReviewResult = (result: HandoverRecipientResult) => {
     setReviewDraft((current) => {
       const results = new Map(
@@ -213,6 +231,150 @@ export function HandoverDetailPage({
       return { revision: reviewRevision, results };
     });
   };
+  const markMaterialsVerified = useCallback(
+    (materialIds: readonly string[]) => {
+      if (!materialIds.length) return;
+      setVerifiedDraft((current) => {
+        const ids = new Set(
+          current?.revision === reviewRevision
+            ? current.ids
+            : EMPTY_VERIFIED_IDS,
+        );
+        materialIds.forEach((materialId) => ids.add(materialId));
+        return { revision: reviewRevision, ids };
+      });
+      setReviewDraft((current) => {
+        const results = new Map(
+          current?.revision === reviewRevision ? current.results : EMPTY_REVIEW,
+        );
+        let changed = false;
+        for (const materialId of materialIds) {
+          const item = items.find((entry) => entry.materialId === materialId);
+          if (!item) continue;
+          const existing = results.get(materialId) ?? {
+            materialId: item.materialId,
+            groupId: item.receiverGroupId || item.senderGroupId,
+            condition: item.condition,
+            note: item.note ?? '',
+            received: item.receiverOutcome !== 'not_received',
+            onwardRecipientPartyId: item.onwardRecipientPartyId ?? null,
+          };
+          if (!existing.received) {
+            results.set(materialId, { ...existing, received: true });
+            changed = true;
+          }
+        }
+        return changed ? { revision: reviewRevision, results } : current;
+      });
+    },
+    [items, reviewRevision],
+  );
+  const handleReceiverScanInput = useCallback(
+    async (input: ParsedMaterialScanInput): Promise<HandoverQrScanFeedback> => {
+      const matched =
+        input.kind === 'id'
+          ? items.find((item) => item.materialId === input.materialId)
+          : items.find(
+              (item) =>
+                item.materialCode.toLowerCase() === input.code.toLowerCase(),
+            );
+
+      if (!matched) {
+        return {
+          status: 'error',
+          message:
+            input.kind === 'code'
+              ? intl.formatMessage(
+                  { id: 'project.handover.qr.scanner.notInHandoverWithCode' },
+                  { code: input.code },
+                )
+              : intl.formatMessage({
+                  id: 'project.handover.qr.scanner.notInHandover',
+                }),
+          materialCode: input.kind === 'code' ? input.code : undefined,
+        };
+      }
+
+      if (verifiedMaterialIdsRef.current.has(matched.materialId)) {
+        return {
+          status: 'duplicate',
+          message: intl.formatMessage(
+            { id: 'project.handover.qr.scanner.alreadyVerified' },
+            { code: matched.materialCode },
+          ),
+          materialCode: matched.materialCode,
+          materialName: matched.materialName,
+        };
+      }
+
+      markMaterialsVerified([matched.materialId]);
+      return {
+        status: 'success',
+        message: intl.formatMessage(
+          { id: 'project.handover.qr.scanner.verified' },
+          { code: matched.materialCode, name: matched.materialName },
+        ),
+        materialCode: matched.materialCode,
+        materialName: matched.materialName,
+      };
+    },
+    [intl, items, markMaterialsVerified],
+  );
+  const handleReceiverRemoteEvents = useCallback(
+    (events: HandoverQrScanEvent[]) => {
+      const newlyVerified: string[] = [];
+      let lastVerifiedCode = '';
+      for (const event of events) {
+        if (!event.accepted) {
+          continue;
+        }
+        if (!items.some((item) => item.materialId === event.materialId))
+          continue;
+        if (verifiedMaterialIdsRef.current.has(event.materialId)) {
+          continue;
+        }
+        newlyVerified.push(event.materialId);
+        lastVerifiedCode = event.materialCode ?? '';
+      }
+      if (!newlyVerified.length) return;
+      markMaterialsVerified(newlyVerified);
+      if (newlyVerified.length === 1 && lastVerifiedCode) {
+        const matched = items.find(
+          (item) => item.materialId === newlyVerified[0],
+        );
+        toast.success(
+          intl.formatMessage(
+            { id: 'project.handover.qr.scanner.verified' },
+            {
+              code: lastVerifiedCode,
+              name: matched?.materialName ?? '',
+            },
+          ),
+        );
+      } else {
+        toast.success(
+          intl.formatMessage(
+            { id: 'project.handover.qr.remote.syncedCount' },
+            { count: newlyVerified.length },
+          ),
+        );
+      }
+    },
+    [intl, items, markMaterialsVerified],
+  );
+  const verifiedMaterialIdsArray = useMemo(
+    () => [...verifiedMaterialIds],
+    [verifiedMaterialIds],
+  );
+  const receiverRemoteSession = useHandoverRemoteScanSession({
+    mode: 'receiver_verify',
+    handoverId: document?.id ?? null,
+    context: {
+      handoverCode: document?.code ?? null,
+    },
+    existingMaterialIds: verifiedMaterialIdsArray,
+    onRemoteEvents: handleReceiverRemoteEvents,
+  });
   const isWarehouseHandover = Boolean(document && document.mode !== 'standard');
   const hasOtherParty = Boolean(
     document &&
@@ -1244,6 +1406,12 @@ export function HandoverDetailPage({
                   originalRecipientLabel={document.recipientParty.name}
                   modelImageUrlsByMaterialId={modelImageUrlsByMaterialId}
                   materialImageUrlsById={materialImageUrlsById}
+                  verifiedMaterialIds={verifiedMaterialIds}
+                  onScanQr={() => setReceiverQrOpen(true)}
+                  onScanWithPhone={receiverRemoteSession.openRemoteScan}
+                  remoteScanActive={receiverRemoteSession.isSessionActive}
+                  remoteScanCount={receiverRemoteSession.acceptedCount}
+                  onEndRemoteScan={receiverRemoteSession.endRemoteScan}
                   recipientOptions={(onwardOptionsQuery.data ?? []).map(
                     (party) => ({
                       id: party.id,
@@ -1287,6 +1455,21 @@ export function HandoverDetailPage({
                   )}
                 </p>
               ))}
+              {verifiedMaterialIds.size > 0 &&
+              items.some(
+                (item) => !verifiedMaterialIds.has(item.materialId),
+              ) ? (
+                <p className="text-amber-700 dark:text-amber-300">
+                  {intl.formatMessage(
+                    { id: 'project.handover.qr.review.unverifiedNotice' },
+                    {
+                      count: items.filter(
+                        (item) => !verifiedMaterialIds.has(item.materialId),
+                      ).length,
+                    },
+                  )}
+                </p>
+              ) : null}
             </div>
             <DialogFooter>
               <Button
@@ -1342,6 +1525,20 @@ export function HandoverDetailPage({
               originalRecipientLabel={document?.recipientParty.name ?? ''}
               modelImageUrlsByMaterialId={modelImageUrlsByMaterialId}
               materialImageUrlsById={materialImageUrlsById}
+              verifiedMaterialIds={verifiedMaterialIds}
+              onScanQr={
+                canConfirm && !pendingEditMode && !isActionPending
+                  ? () => setReceiverQrOpen(true)
+                  : undefined
+              }
+              onScanWithPhone={
+                canConfirm && !pendingEditMode && !isActionPending
+                  ? receiverRemoteSession.openRemoteScan
+                  : undefined
+              }
+              remoteScanActive={receiverRemoteSession.isSessionActive}
+              remoteScanCount={receiverRemoteSession.acceptedCount}
+              onEndRemoteScan={receiverRemoteSession.endRemoteScan}
               recipientOptions={(onwardOptionsQuery.data ?? []).map(
                 (party) => ({
                   id: party.id,
@@ -1353,6 +1550,44 @@ export function HandoverDetailPage({
             recipientReviewTarget,
           )
         : null}
+      {document && canConfirm ? (
+        <>
+          <HandoverQrScannerDialog
+            open={receiverQrOpen}
+            onOpenChange={setReceiverQrOpen}
+            title={intl.formatMessage({
+              id: 'project.handover.qr.dialogs.receiverDirectTitle',
+            })}
+            headerNotice={
+              <p className="text-xs font-medium text-muted-foreground">
+                {intl.formatMessage(
+                  { id: 'project.handover.qr.review.progress' },
+                  {
+                    verified: items.filter((item) =>
+                      verifiedMaterialIds.has(item.materialId),
+                    ).length,
+                    total: items.length,
+                  },
+                )}
+              </p>
+            }
+            onScanInput={handleReceiverScanInput}
+          />
+          <HandoverRemoteScanDialog
+            open={receiverRemoteSession.dialogOpen}
+            onOpenChange={receiverRemoteSession.setDialogOpen}
+            title={intl.formatMessage({
+              id: 'project.handover.qr.dialogs.receiverRemoteTitle',
+            })}
+            session={receiverRemoteSession.session}
+            creating={receiverRemoteSession.creating}
+            createError={receiverRemoteSession.createError}
+            syncedEvents={receiverRemoteSession.syncedEvents}
+            onRetryCreate={receiverRemoteSession.retryCreateSession}
+            onEndSession={receiverRemoteSession.endRemoteScan}
+          />
+        </>
+      ) : null}
     </>
   );
 }

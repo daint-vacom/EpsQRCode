@@ -4,7 +4,7 @@
  * columns or viewport behavior, edit the spec and re-gen to a scratch path, then reconcile your edits.
  */
 import type { ReactNode } from 'react';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { MaterialConditionSelect } from '@/project/materials/components/material-condition-select';
 import { MaterialSelectionDialog } from '@/project/materials/components/material-selection-dialog';
 import {
@@ -15,16 +15,29 @@ import type {
   Material,
   MaterialListFilters,
 } from '@/project/materials/model/material';
+import type { ParsedMaterialScanInput } from '@/project/materials/utils/material-qr';
 import {
   getCoreRowModel,
   getPaginationRowModel,
   useReactTable,
 } from '@tanstack/react-table';
 import type { PaginationState } from '@tanstack/react-table';
-import { Eye, ListPlus, Pencil, Scissors, Trash2 } from 'lucide-react';
+import {
+  Eye,
+  ListPlus,
+  Pencil,
+  Power,
+  QrCode,
+  Scissors,
+  Smartphone,
+  Trash2,
+} from 'lucide-react';
 import { Controller, useFieldArray } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
 import { useIntl } from 'react-intl';
+import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/lib/errors';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DataGridProvider } from '@/components/ui/data-grid';
@@ -33,8 +46,17 @@ import { DataGridPagination } from '@/components/ui/data-grid-pagination';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { MaterialIdentity } from '@/components/material-identity';
+import {
+  lookupHandoverScanMaterial,
+  lookupHandoverScanMaterialByCode,
+} from '../api/handover-qr-scan.api';
+import type { HandoverQrScanEvent } from '../api/handover-qr-scan.api';
 import { HandoverGroupRow } from '../components/handover-group-row';
 import { HandoverGroupedTable } from '../components/handover-grouped-table';
+import type { HandoverQrScanFeedback } from '../components/handover-qr-camera-scanner';
+import { HandoverQrScannerDialog } from '../components/handover-qr-scanner-dialog';
+import { HandoverRemoteScanDialog } from '../components/handover-remote-scan-dialog';
+import { useHandoverRemoteScanSession } from '../hooks/use-handover-remote-scan-session';
 import type { HandoverItem, HandoverItemInput } from '../model/handover';
 import type { HandoverFormValues } from '../model/handover-form-schema';
 
@@ -44,6 +66,8 @@ interface HandoverItemsEditorTableProps {
   materialFilters: Omit<MaterialListFilters, 'search' | 'page' | 'pageSize'>;
   initialMaterialSearch: string;
   allowReservedByHandoverId?: string;
+  handoverId?: string | null;
+  handoverCode?: string | null;
   fillHeight?: boolean;
   toolbarContent?: ReactNode;
   readOnly?: boolean;
@@ -60,6 +84,8 @@ export function HandoverItemsEditorTable({
   materialFilters,
   initialMaterialSearch,
   allowReservedByHandoverId,
+  handoverId = null,
+  handoverCode = null,
   fillHeight = false,
   toolbarContent,
   readOnly = false,
@@ -78,6 +104,7 @@ export function HandoverItemsEditorTable({
   const watchedRows = form.watch('items') ?? [];
   const [dialogMaterials, setDialogMaterials] = useState<Material[]>([]);
   const [isMaterialDialogOpen, setIsMaterialDialogOpen] = useState(false);
+  const [isQrScannerOpen, setIsQrScannerOpen] = useState(false);
   const [targetGroupId, setTargetGroupId] = useState<string | null>(null);
   const [selectedForSplit, setSelectedForSplit] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -225,6 +252,182 @@ export function HandoverItemsEditorTable({
     });
   };
 
+  const materialByIdRef = useRef(materialById);
+  materialByIdRef.current = materialById;
+  const knownGroupByModelRef = useRef<Map<string, string>>(new Map());
+  knownGroupByModelRef.current = new Map(
+    tableRows
+      .filter((group): group is typeof group & { modelId: string } =>
+        Boolean(group.modelId),
+      )
+      .map((group) => [group.modelId, group.groupId]),
+  );
+
+  const appendScannedMaterial = useCallback(
+    (material: Material): HandoverQrScanFeedback => {
+      const currentRows = form.getValues('items') ?? [];
+      const materialName =
+        material.nameOverride?.trim() || material.modelSnapshot.name;
+
+      if (currentRows.some((row) => row.materialId === material.id)) {
+        return {
+          status: 'duplicate',
+          message: intl.formatMessage(
+            { id: 'project.handover.qr.scanner.alreadyInHandover' },
+            { code: material.code },
+          ),
+          materialCode: material.code,
+          materialName,
+        };
+      }
+
+      setDialogMaterials((current) => {
+        if (current.some((entry) => entry.id === material.id)) return current;
+        return [...current, material];
+      });
+
+      const modelId = material.modelSnapshot.id;
+      let groupId = groupByModel
+        ? knownGroupByModelRef.current.get(modelId)
+        : undefined;
+      if (!groupId && groupByModel) {
+        const matchedRow = currentRows.find((row) => {
+          const rowMaterial = materialByIdRef.current.get(row.materialId);
+          return rowMaterial?.modelSnapshot.id === modelId;
+        });
+        groupId = matchedRow?.groupId;
+      }
+      if (!groupId) {
+        groupId = crypto.randomUUID();
+      }
+      if (groupByModel) {
+        knownGroupByModelRef.current.set(modelId, groupId);
+      }
+
+      append({
+        materialId: material.id,
+        groupId,
+        condition: material.condition,
+        note: material.note ?? '',
+      });
+
+      return {
+        status: 'success',
+        message: intl.formatMessage(
+          { id: 'project.handover.qr.scanner.added' },
+          { code: material.code, name: materialName },
+        ),
+        materialCode: material.code,
+        materialName,
+      };
+    },
+    [append, form, groupByModel, intl],
+  );
+
+  const handleDirectScanInput = useCallback(
+    async (input: ParsedMaterialScanInput): Promise<HandoverQrScanFeedback> => {
+      const currentRows = form.getValues('items') ?? [];
+      if (
+        input.kind === 'id' &&
+        currentRows.some((row) => row.materialId === input.materialId)
+      ) {
+        const existing = materialByIdRef.current.get(input.materialId);
+        const code = existing?.code ?? input.materialId;
+        return {
+          status: 'duplicate',
+          message: intl.formatMessage(
+            { id: 'project.handover.qr.scanner.alreadyInHandover' },
+            { code },
+          ),
+          materialCode: existing?.code,
+          materialName:
+            existing?.nameOverride?.trim() || existing?.modelSnapshot.name,
+        };
+      }
+
+      try {
+        const result =
+          input.kind === 'id'
+            ? await lookupHandoverScanMaterial(
+                input.materialId,
+                materialFilters,
+                allowReservedByHandoverId,
+              )
+            : await lookupHandoverScanMaterialByCode(
+                input.code,
+                materialFilters,
+                allowReservedByHandoverId,
+              );
+
+        if (!result.accepted || !result.material) {
+          return {
+            status: 'error',
+            message:
+              result.message ??
+              intl.formatMessage({
+                id: 'project.handover.qr.scanner.invalidQr',
+              }),
+            materialCode: input.kind === 'code' ? input.code : undefined,
+          };
+        }
+
+        return appendScannedMaterial(result.material);
+      } catch (error) {
+        return {
+          status: 'error',
+          message: getApiErrorMessage(error),
+        };
+      }
+    },
+    [
+      allowReservedByHandoverId,
+      appendScannedMaterial,
+      form,
+      intl,
+      materialFilters,
+    ],
+  );
+
+  const handleRemoteEvents = useCallback(
+    (events: HandoverQrScanEvent[]) => {
+      let addedCount = 0;
+      let lastAddedLabel = '';
+      for (const event of events) {
+        if (!event.accepted || !event.material) {
+          continue;
+        }
+        const feedback = appendScannedMaterial(event.material);
+        if (feedback.status === 'success') {
+          addedCount += 1;
+          lastAddedLabel = feedback.message;
+        }
+      }
+      if (addedCount === 1 && lastAddedLabel) {
+        toast.success(lastAddedLabel);
+      } else if (addedCount > 1) {
+        toast.success(
+          intl.formatMessage(
+            { id: 'project.handover.qr.remote.syncedCount' },
+            { count: addedCount },
+          ),
+        );
+      }
+    },
+    [appendScannedMaterial, intl],
+  );
+
+  const remoteSession = useHandoverRemoteScanSession({
+    mode: 'sender_add',
+    handoverId,
+    context: {
+      handoverCode,
+      materialFilters,
+      allowReservedByHandoverId: allowReservedByHandoverId ?? null,
+    },
+    existingMaterialIds: selectedMaterialIds,
+    onRemoteEvents: handleRemoteEvents,
+  });
+
   return (
     <DataGridProvider table={paginationTable} recordCount={tableRows.length}>
       <div
@@ -275,6 +478,59 @@ export function HandoverItemsEditorTable({
                     })}
                   </Button>
                 ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsQrScannerOpen(true)}
+                >
+                  <QrCode />
+                  {intl.formatMessage({
+                    id: 'project.handover.qr.actions.scanDirect',
+                  })}
+                </Button>
+                {remoteSession.isSessionActive ? (
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant="info" appearance="light">
+                      {intl.formatMessage(
+                        { id: 'project.handover.qr.remote.connectedBadge' },
+                        { count: remoteSession.acceptedCount },
+                      )}
+                    </Badge>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={remoteSession.openRemoteScan}
+                    >
+                      <Smartphone />
+                      {intl.formatMessage({
+                        id: 'project.handover.qr.actions.showPairingQr',
+                      })}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      appearance="ghost"
+                      mode="icon"
+                      aria-label={intl.formatMessage({
+                        id: 'project.handover.qr.actions.endRemoteSession',
+                      })}
+                      onClick={remoteSession.endRemoteScan}
+                    >
+                      <Power />
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={remoteSession.openRemoteScan}
+                  >
+                    <Smartphone />
+                    {intl.formatMessage({
+                      id: 'project.handover.qr.actions.scanWithPhone',
+                    })}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="primary"
@@ -646,31 +902,54 @@ export function HandoverItemsEditorTable({
         ) : null}
       </div>
       {!readOnly ? (
-        <MaterialSelectionDialog
-          open={isMaterialDialogOpen}
-          onOpenChange={(open) => {
-            setIsMaterialDialogOpen(open);
-            if (!open) setTargetGroupId(null);
-          }}
-          title={intl.formatMessage({
-            id: 'project.handover.materialSelection.title',
-          })}
-          filters={{
-            ...materialFilters,
-            ...(targetGroupId
-              ? {
-                  modelId:
-                    tableRows.find((group) => group.groupId === targetGroupId)
-                      ?.modelId ?? undefined,
-                }
-              : {}),
-          }}
-          initialSearch={initialMaterialSearch}
-          allowReservedByHandoverId={allowReservedByHandoverId}
-          selectedMaterialIds={targetGroupId ? [] : selectedMaterialIds}
-          excludedMaterialIds={targetGroupId ? selectedMaterialIds : []}
-          onConfirm={handleMaterialConfirm}
-        />
+        <>
+          <MaterialSelectionDialog
+            open={isMaterialDialogOpen}
+            onOpenChange={(open) => {
+              setIsMaterialDialogOpen(open);
+              if (!open) setTargetGroupId(null);
+            }}
+            title={intl.formatMessage({
+              id: 'project.handover.materialSelection.title',
+            })}
+            filters={{
+              ...materialFilters,
+              ...(targetGroupId
+                ? {
+                    modelId:
+                      tableRows.find((group) => group.groupId === targetGroupId)
+                        ?.modelId ?? undefined,
+                  }
+                : {}),
+            }}
+            initialSearch={initialMaterialSearch}
+            allowReservedByHandoverId={allowReservedByHandoverId}
+            selectedMaterialIds={targetGroupId ? [] : selectedMaterialIds}
+            excludedMaterialIds={targetGroupId ? selectedMaterialIds : []}
+            onConfirm={handleMaterialConfirm}
+          />
+          <HandoverQrScannerDialog
+            open={isQrScannerOpen}
+            onOpenChange={setIsQrScannerOpen}
+            title={intl.formatMessage({
+              id: 'project.handover.qr.dialogs.senderDirectTitle',
+            })}
+            onScanInput={handleDirectScanInput}
+          />
+          <HandoverRemoteScanDialog
+            open={remoteSession.dialogOpen}
+            onOpenChange={remoteSession.setDialogOpen}
+            title={intl.formatMessage({
+              id: 'project.handover.qr.dialogs.senderRemoteTitle',
+            })}
+            session={remoteSession.session}
+            creating={remoteSession.creating}
+            createError={remoteSession.createError}
+            syncedEvents={remoteSession.syncedEvents}
+            onRetryCreate={remoteSession.retryCreateSession}
+            onEndSession={remoteSession.endRemoteScan}
+          />
+        </>
       ) : null}
     </DataGridProvider>
   );
