@@ -1,3 +1,4 @@
+import { materialLabelTemplateKeys } from '@/project/material-labels/hooks/use-material-label-templates';
 import { materialModelKeys } from '@/project/material-models/hooks/use-material-models';
 import { safetyInspectionTypeConfigKeys } from '@/project/material-safety-inspections/hooks/use-safety-inspection-type-configs';
 import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
@@ -85,6 +86,9 @@ export function useCreateMaterialGroupMutation() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: materialGroupKeys.all }),
         queryClient.invalidateQueries({
+          queryKey: materialLabelTemplateKeys.all,
+        }),
+        queryClient.invalidateQueries({
           queryKey: safetyInspectionTypeConfigKeys.all,
         }),
       ]),
@@ -106,6 +110,9 @@ export function useUpdateMaterialGroupMutation() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: materialGroupKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: materialLabelTemplateKeys.all,
+        }),
         queryClient.invalidateQueries({ queryKey: materialModelKeys.all }),
         queryClient.invalidateQueries({ queryKey: materialKeys.all }),
         queryClient.invalidateQueries({
@@ -207,6 +214,11 @@ export function useDeleteMaterialGroupMutation() {
   return useMutation({
     mutationFn: (id: string) => deleteMaterialGroup(id),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: materialGroupKeys.all }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: materialGroupKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: materialLabelTemplateKeys.all,
+        }),
+      ]),
   });
 }

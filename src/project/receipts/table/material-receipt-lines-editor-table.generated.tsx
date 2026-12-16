@@ -8,6 +8,13 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Custodian } from '@/project/custodians/model/custodian';
 import type { MaterialModel } from '@/project/material-models/model/material-model';
 import { MaterialConditionSelect } from '@/project/materials/components/material-condition-select';
+import { MaterialAssetTypeBadge } from '@/project/materials/components/material-value-badges';
+import {
+  getMaterialAssetTypeMessageId,
+  MATERIAL_ASSET_TYPES,
+  normalizeMaterialAssetType,
+  type MaterialAssetType,
+} from '@/project/materials/model/material-asset-type';
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -23,6 +30,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DataGridProvider } from '@/components/ui/data-grid';
 import { DataGridPagination } from '@/components/ui/data-grid-pagination';
 import { Input } from '@/components/ui/input';
+import { OptionSelect } from '@/components/ui/option-select';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import {
   Select,
@@ -62,12 +70,18 @@ interface MaterialReceiptLinesEditorTableProps {
   createLine: () => MaterialReceiptFormLine;
   modelById: ReadonlyMap<string, MaterialReceiptModelIdentity>;
   materialNameByClientId: ReadonlyMap<string, string>;
+  assetTypeByClientId?: ReadonlyMap<string, MaterialAssetType | null>;
   filterGroupIds?: ReadonlySet<string> | null;
   receivingParties: readonly Custodian[];
   receivingPartySelectionDisabled: boolean;
   readOnly?: boolean;
   onCopySelected?: (rows: MaterialReceiptFormLine[]) => void;
   onEditMaterial: (index: number) => void;
+  onAssetTypeChange?: (
+    clientId: string,
+    modelId: string,
+    assetType: MaterialAssetType | null,
+  ) => void;
   onEditReceivingParty: (clientId: string) => void;
   toolbarContent?: ReactNode;
 }
@@ -77,12 +91,14 @@ export function MaterialReceiptLinesEditorTable({
   createLine,
   modelById,
   materialNameByClientId,
+  assetTypeByClientId,
   filterGroupIds = null,
   receivingParties,
   receivingPartySelectionDisabled,
   readOnly = false,
   onCopySelected,
   onEditMaterial,
+  onAssetTypeChange,
   onEditReceivingParty,
   toolbarContent,
 }: MaterialReceiptLinesEditorTableProps) {
@@ -93,6 +109,14 @@ export function MaterialReceiptLinesEditorTable({
   });
   const watchedRows = form.watch('lines');
   const intl = useIntl();
+  const assetTypeOptions = useMemo(
+    () =>
+      MATERIAL_ASSET_TYPES.map((type) => ({
+        value: type,
+        label: intl.formatMessage({ id: getMaterialAssetTypeMessageId(type) }),
+      })),
+    [intl],
+  );
   const [isModelSelectionOpen, setIsModelSelectionOpen] = useState(false);
 
   const handleModelsConfirm = (models: MaterialModel[]) => {
@@ -343,6 +367,11 @@ export function MaterialReceiptLinesEditorTable({
                         id: 'receipts.modelSelection.model',
                       })}
                     </TableHead>
+                    <TableHead className="sticky top-0 z-20 bg-muted w-44">
+                      {intl.formatMessage({
+                        id: 'project.materials.fields.assetTypeShort',
+                      })}
+                    </TableHead>
                     <TableHead className="sticky top-0 z-20 bg-muted w-36 text-right">
                       Số lượng
                     </TableHead>
@@ -368,7 +397,7 @@ export function MaterialReceiptLinesEditorTable({
                   {fields.length === 0 ? (
                     <TableRow hoverable={false}>
                       <TableCell
-                        colSpan={readOnly ? 6 : 8}
+                        colSpan={readOnly ? 7 : 9}
                         className="h-28 text-center"
                       >
                         <span className="text-muted-foreground">
@@ -415,6 +444,43 @@ export function MaterialReceiptLinesEditorTable({
                               line={row}
                               model={modelById.get(row?.modelId ?? '')}
                             />
+                          </TableCell>
+                          <TableCell className="px-2 py-2 align-middle">
+                            {(() => {
+                              const currentAssetType =
+                                assetTypeByClientId?.get(row?.clientId ?? '') ??
+                                null;
+                              if (readOnly || !onAssetTypeChange) {
+                                return (
+                                  <MaterialAssetTypeBadge
+                                    value={currentAssetType}
+                                    showEmpty
+                                  />
+                                );
+                              }
+                              return (
+                                <OptionSelect
+                                  ariaLabel={`${intl.formatMessage({ id: 'project.materials.fields.assetTypeShort' })} dòng ${index + 1}`}
+                                  value={currentAssetType ?? ''}
+                                  options={assetTypeOptions}
+                                  placeholder={intl.formatMessage({
+                                    id: 'project.materials.assetType.unassigned',
+                                  })}
+                                  searchable={false}
+                                  canDeselect
+                                  size="md"
+                                  disabled={!row?.modelId}
+                                  onChange={(value) => {
+                                    if (!row?.clientId || !row?.modelId) return;
+                                    onAssetTypeChange(
+                                      row.clientId,
+                                      row.modelId,
+                                      normalizeMaterialAssetType(value),
+                                    );
+                                  }}
+                                />
+                              );
+                            })()}
                           </TableCell>
                           <TableCell className="px-2 py-2">
                             <Controller

@@ -1,3 +1,4 @@
+import { materialGroupKeys } from '@/project/material-groups/hooks/use-material-groups';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/providers/user-provider';
 import {
@@ -91,9 +92,14 @@ export function useSaveMaterialLabelTemplateMutation() {
     mutationFn: (input: MaterialLabelTemplateInput) =>
       saveMaterialLabelTemplate(input),
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: materialLabelTemplateKeys.all,
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: materialLabelTemplateKeys.all,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: materialGroupKeys.all,
+        }),
+      ]),
   });
 }
 
@@ -110,8 +116,13 @@ export function useSaveMaterialLabelTemplatePreferencesMutation() {
       previews: Record<string, string>;
     }) => saveMaterialLabelTemplatePreferences(materialIds, template, previews),
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: materialLabelTemplateKeys.all,
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: materialLabelTemplateKeys.all,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: materialGroupKeys.all,
+        }),
+      ]),
   });
 }

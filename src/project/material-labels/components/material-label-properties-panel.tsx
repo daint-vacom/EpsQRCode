@@ -1,6 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { MaterialGroup } from '@/project/material-groups/model/material-group';
+import { getMaterialGroupPath } from '@/project/material-groups/model/material-group-tree';
 import { MaterialSelectionDialog } from '@/project/materials/components/material-selection-dialog';
 import type { Material } from '@/project/materials/model/material';
+import {
+  getMaterialAssetTypeMessageId,
+  MATERIAL_ASSET_TYPES,
+  type MaterialAssetType,
+} from '@/project/materials/model/material-asset-type';
 import type { FabricObject } from 'fabric';
 import {
   AlignCenter,
@@ -15,9 +22,14 @@ import {
 } from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { NumericInput } from '@/components/ui/inputs/numeric-input';
 import { Label } from '@/components/ui/label';
+import {
+  MultiSelect,
+  type MultiSelectOption,
+} from '@/components/ui/multi-select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Select,
@@ -43,6 +55,10 @@ export interface MaterialLabelTemplateEditorMetadata {
   heightMm: number;
   isDefault: boolean;
   isActive: boolean;
+  recommendedAssetTypes: MaterialAssetType[];
+  defaultAssetTypes: MaterialAssetType[];
+  recommendedGroupIds: string[];
+  defaultGroupIds: string[];
 }
 
 type MaterialLabelPropertiesTab = 'design' | 'data' | 'template';
@@ -167,6 +183,7 @@ export function MaterialLabelPropertiesPanel({
   selectedObject,
   metadata,
   isEditing,
+  materialGroups = [],
   onMetadataChange,
   onUpdateObject,
   onUpdateMeasurement,
@@ -180,6 +197,7 @@ export function MaterialLabelPropertiesPanel({
   selectedObject: FabricObject | null;
   metadata: MaterialLabelTemplateEditorMetadata;
   isEditing: boolean;
+  materialGroups?: readonly MaterialGroup[];
   onMetadataChange: (
     patch: Partial<MaterialLabelTemplateEditorMetadata>,
   ) => void;
@@ -196,6 +214,28 @@ export function MaterialLabelPropertiesPanel({
   onCenter: () => void;
 }) {
   const intl = useIntl();
+  const groupOptions = useMemo<MultiSelectOption<MaterialGroup>[]>(
+    () =>
+      materialGroups
+        .filter((group) => group.isActive)
+        .map((group) => {
+          const path = getMaterialGroupPath(materialGroups, group.id);
+          return {
+            value: group.id,
+            label: path || group.name,
+            searchableText: `${path} ${group.name} ${group.code}`,
+            data: group,
+          };
+        }),
+    [materialGroups],
+  );
+  const defaultGroupOptions = useMemo<MultiSelectOption<MaterialGroup>[]>(
+    () =>
+      groupOptions.filter((option) =>
+        metadata.recommendedGroupIds.includes(option.value),
+      ),
+    [groupOptions, metadata.recommendedGroupIds],
+  );
   const hasSelectedObject = selectedObject !== null;
   const [activeTab, setActiveTab] =
     useState<MaterialLabelPropertiesTab>('data');
@@ -886,6 +926,146 @@ export function MaterialLabelPropertiesPanel({
                     checked={metadata.isActive}
                     onCheckedChange={(isActive) =>
                       onMetadataChange({ isActive })
+                    }
+                  />
+                </div>
+              ) : null}
+            </section>
+
+            <section className="space-y-3 border-t pt-3">
+              <div className="space-y-2">
+                <Label>
+                  {intl.formatMessage({
+                    id: 'project.materialLabels.fields.recommendedAssetTypes',
+                  })}
+                </Label>
+                <div className="space-y-2">
+                  {MATERIAL_ASSET_TYPES.map((assetType) => {
+                    const isRecommended =
+                      metadata.recommendedAssetTypes.includes(assetType);
+                    const isDefaultForType =
+                      metadata.defaultAssetTypes.includes(assetType);
+                    return (
+                      <div
+                        key={assetType}
+                        className="rounded-md border border-border px-3 py-2"
+                      >
+                        <label className="flex cursor-pointer items-center gap-2 text-sm">
+                          <Checkbox
+                            checked={isRecommended}
+                            onCheckedChange={(checked) => {
+                              const nextRecommended =
+                                checked === true
+                                  ? [
+                                      ...metadata.recommendedAssetTypes,
+                                      assetType,
+                                    ]
+                                  : metadata.recommendedAssetTypes.filter(
+                                      (item) => item !== assetType,
+                                    );
+                              const nextDefault =
+                                checked === true
+                                  ? metadata.defaultAssetTypes
+                                  : metadata.defaultAssetTypes.filter(
+                                      (item) => item !== assetType,
+                                    );
+                              onMetadataChange({
+                                recommendedAssetTypes: nextRecommended,
+                                defaultAssetTypes: nextDefault,
+                              });
+                            }}
+                          />
+                          <span>
+                            {intl.formatMessage({
+                              id: getMaterialAssetTypeMessageId(assetType),
+                            })}
+                          </span>
+                        </label>
+                        {isRecommended && metadata.isActive ? (
+                          <label className="mt-1.5 ml-6 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                            <Checkbox
+                              checked={isDefaultForType}
+                              onCheckedChange={(checked) => {
+                                const nextDefault =
+                                  checked === true
+                                    ? [...metadata.defaultAssetTypes, assetType]
+                                    : metadata.defaultAssetTypes.filter(
+                                        (item) => item !== assetType,
+                                      );
+                                onMetadataChange({
+                                  defaultAssetTypes: nextDefault,
+                                });
+                              }}
+                            />
+                            <span>
+                              {intl.formatMessage({
+                                id: 'project.materialLabels.fields.defaultForAssetType',
+                              })}
+                            </span>
+                          </label>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>
+                  {intl.formatMessage({
+                    id: 'project.materialLabels.fields.recommendedGroups',
+                  })}
+                </Label>
+                <MultiSelect
+                  ariaLabel={intl.formatMessage({
+                    id: 'project.materialLabels.fields.recommendedGroups',
+                  })}
+                  value={metadata.recommendedGroupIds}
+                  options={groupOptions}
+                  placeholder={intl.formatMessage({
+                    id: 'project.materialLabels.fields.recommendedGroupsPlaceholder',
+                  })}
+                  emptyMessage={intl.formatMessage({
+                    id: 'project.materialLabels.fields.recommendedGroupsEmpty',
+                  })}
+                  showSelectedOptionWrapper
+                  selectedOptionsLayout="fit"
+                  size="md"
+                  onChange={(recommendedGroupIds) =>
+                    onMetadataChange({
+                      recommendedGroupIds,
+                      defaultGroupIds: metadata.defaultGroupIds.filter((id) =>
+                        recommendedGroupIds.includes(id),
+                      ),
+                    })
+                  }
+                />
+              </div>
+
+              {metadata.recommendedGroupIds.length > 0 ? (
+                <div className="space-y-2">
+                  <Label>
+                    {intl.formatMessage({
+                      id: 'project.materialLabels.fields.defaultGroups',
+                    })}
+                  </Label>
+                  <MultiSelect
+                    ariaLabel={intl.formatMessage({
+                      id: 'project.materialLabels.fields.defaultGroups',
+                    })}
+                    value={metadata.defaultGroupIds}
+                    options={defaultGroupOptions}
+                    placeholder={intl.formatMessage({
+                      id: 'project.materialLabels.fields.defaultGroupsPlaceholder',
+                    })}
+                    emptyMessage={intl.formatMessage({
+                      id: 'project.materialLabels.fields.recommendedGroupsEmpty',
+                    })}
+                    showSelectedOptionWrapper
+                    selectedOptionsLayout="fit"
+                    size="md"
+                    onChange={(defaultGroupIds) =>
+                      onMetadataChange({ defaultGroupIds })
                     }
                   />
                 </div>

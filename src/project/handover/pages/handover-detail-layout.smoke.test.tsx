@@ -278,7 +278,7 @@ describe('handover detail inside the real detail-entry layout', () => {
     );
     const scannerDialog = await screen.findByRole('dialog');
     const input = within(scannerDialog).getByLabelText(
-      'Hoặc nhập mã vật tư / dán liên kết QR',
+      'Hoặc nhập mã thiết bị / dán liên kết QR',
     );
 
     // Wrong material outside this handover is rejected.
@@ -289,7 +289,7 @@ describe('handover detail inside the real detail-entry layout', () => {
     await waitFor(() => {
       expect(
         within(within(scannerDialog).getByRole('status')).getByText(
-          'Vật tư WRONG-999 không thuộc phiếu bàn giao.',
+          'Thiết bị WRONG-999 không thuộc phiếu bàn giao.',
         ),
       ).toBeInTheDocument();
     });

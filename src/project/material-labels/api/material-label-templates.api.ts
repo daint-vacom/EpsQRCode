@@ -52,6 +52,18 @@ export async function saveMaterialLabelTemplate(
         design: input.design,
         isDefault: input.isDefault,
         isActive: input.isActive,
+        ...(input.recommendedAssetTypes !== undefined
+          ? { recommendedAssetTypes: input.recommendedAssetTypes }
+          : {}),
+        ...(input.defaultAssetTypes !== undefined
+          ? { defaultAssetTypes: input.defaultAssetTypes }
+          : {}),
+        ...(input.recommendedGroupIds !== undefined
+          ? { recommendedGroupIds: input.recommendedGroupIds }
+          : {}),
+        ...(input.defaultGroupIds !== undefined
+          ? { defaultGroupIds: input.defaultGroupIds }
+          : {}),
       },
     }),
   );

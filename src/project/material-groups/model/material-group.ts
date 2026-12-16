@@ -18,9 +18,17 @@ export const materialGroupFormSchema = z.object({
   description: z.string().trim(),
   specifications: z.array(materialModelSpecificationSchema),
   safetyInspectionChecklist: safetyInspectionChecklistSchema,
+  recommendedLabelTemplateIds: z.array(z.string().uuid()).optional(),
+  defaultLabelTemplateId: z.string().uuid().nullable().optional(),
 });
 
 export type MaterialGroupFormValues = z.infer<typeof materialGroupFormSchema>;
+
+export interface MaterialGroupLabelTemplateLink {
+  groupId: string;
+  templateId: string;
+  isDefault: boolean;
+}
 
 export interface MaterialGroup {
   id: string;
@@ -30,6 +38,8 @@ export interface MaterialGroup {
   description: string;
   specifications: MaterialModelSpecification[];
   safetyInspectionChecklist?: SafetyInspectionChecklistGroup[];
+  recommendedLabelTemplateIds?: string[];
+  defaultLabelTemplateId?: string | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;

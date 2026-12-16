@@ -1,5 +1,11 @@
+import type { MaterialGroup } from '@/project/material-groups/model/material-group';
 import { MATERIAL_MODEL_IMAGES_BUCKET } from '@/project/material-models/api/material-models.api';
 import type { Material } from '@/project/materials/model/material';
+import {
+  getMaterialCodeLabelFallback,
+  normalizeMaterialAssetType,
+  type MaterialAssetType,
+} from '@/project/materials/model/material-asset-type';
 import { getMaterialQrUrl } from '@/project/materials/utils/material-qr';
 import {
   Canvas,
@@ -48,6 +54,12 @@ export const MATERIAL_LABEL_FIELDS = [
   {
     key: 'code',
     messageId: 'project.materialLabels.materialFields.code',
+    sample: 'Mã thiết bị',
+    kind: 'text',
+  },
+  {
+    key: 'codeLabel',
+    messageId: 'project.materialLabels.materialFields.codeLabel',
     sample: 'Mã thiết bị',
     kind: 'text',
   },
@@ -109,7 +121,13 @@ export type MaterialLabelMaterialFieldKey =
   (typeof MATERIAL_LABEL_FIELDS)[number]['key'];
 export type MaterialLabelTextFieldKey = Extract<
   MaterialLabelMaterialFieldKey,
-  'code' | 'name' | 'modelName' | 'serialNumber' | 'ownerName' | 'ownerCode'
+  | 'code'
+  | 'codeLabel'
+  | 'name'
+  | 'modelName'
+  | 'serialNumber'
+  | 'ownerName'
+  | 'ownerCode'
 >;
 
 const QR_IMAGE_OPTIONS = {
@@ -286,6 +304,8 @@ export function getMaterialBindingValue(
   switch (binding) {
     case 'code':
       return material.code;
+    case 'codeLabel':
+      return getMaterialCodeLabelFallback(material.assetType);
     case 'name':
       return material.nameOverride?.trim() || material.modelSnapshot.name;
     case 'modelName':
@@ -516,4 +536,193 @@ export async function renderMaterialLabelSvg(
   } finally {
     await canvas.dispose();
   }
+}
+
+function getEffectiveGroupForLabelTemplates(
+  groupsById: ReadonlyMap<string, MaterialGroup>,
+  groupId: string | null | undefined,
+): MaterialGroup | null {
+  let current = groupId ? groupsById.get(groupId) : undefined;
+  const visited = new Set<string>();
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id);
+    if (
+      (current.recommendedLabelTemplateIds?.length ?? 0) > 0 ||
+      Boolean(current.defaultLabelTemplateId)
+    ) {
+      return current;
+    }
+    current = current.parentId ? groupsById.get(current.parentId) : undefined;
+  }
+  return null;
+}
+
+function isTemplateCompatibleWithAssetType(
+  template: MaterialLabelTemplate,
+  assetType: MaterialAssetType | null,
+): boolean {
+  if (!assetType) return true;
+  const scoped = template.recommendedAssetTypes ?? [];
+  return scoped.length === 0 || scoped.includes(assetType);
+}
+
+export function resolveLabelTemplateRecommendation(
+  materials: readonly Material[],
+  groups: readonly MaterialGroup[],
+  activeTemplates: readonly MaterialLabelTemplate[],
+  preferredTemplateByMaterialId?: ReadonlyMap<string, string | null>,
+): {
+  recommendedTemplateIds: Set<string>;
+  defaultTemplateId: string;
+} {
+  const activeIds = new Set(activeTemplates.map((template) => template.id));
+  const groupsById = new Map(groups.map((group) => [group.id, group]));
+  const distinctAssetTypes = new Set(
+    materials.map((material) => normalizeMaterialAssetType(material.assetType)),
+  );
+  const commonAssetType =
+    distinctAssetTypes.size === 1 ? ([...distinctAssetTypes][0] ?? null) : null;
+
+  const effectiveGroups: MaterialGroup[] = [];
+  const seenGroupIds = new Set<string>();
+  for (const material of materials) {
+    const effectiveGroup = getEffectiveGroupForLabelTemplates(
+      groupsById,
+      material.modelSnapshot.groupId,
+    );
+    if (effectiveGroup && !seenGroupIds.has(effectiveGroup.id)) {
+      seenGroupIds.add(effectiveGroup.id);
+      effectiveGroups.push(effectiveGroup);
+    }
+  }
+
+  const recommendedTemplateIds = new Set<string>();
+  for (const group of effectiveGroups) {
+    for (const templateId of group.recommendedLabelTemplateIds ?? []) {
+      if (!activeIds.has(templateId)) continue;
+      const template = activeTemplates.find((item) => item.id === templateId);
+      if (
+        template &&
+        isTemplateCompatibleWithAssetType(template, commonAssetType)
+      ) {
+        recommendedTemplateIds.add(templateId);
+      }
+    }
+  }
+
+  if (commonAssetType) {
+    for (const template of activeTemplates) {
+      if (
+        (template.recommendedAssetTypes ?? []).includes(commonAssetType) &&
+        (effectiveGroups.length === 0 ||
+          recommendedTemplateIds.size === 0 ||
+          recommendedTemplateIds.has(template.id))
+      ) {
+        recommendedTemplateIds.add(template.id);
+      }
+    }
+  }
+
+  // 1. Existing per-material print preference when all materials share it.
+  if (preferredTemplateByMaterialId && materials.length > 0) {
+    const previousIds = materials.map((material) =>
+      preferredTemplateByMaterialId.get(material.id),
+    );
+    const firstId = previousIds[0];
+    if (
+      firstId &&
+      activeIds.has(firstId) &&
+      previousIds.every((id) => id === firstId)
+    ) {
+      return { recommendedTemplateIds, defaultTemplateId: firstId };
+    }
+  }
+
+  // 2. Group default (when compatible with common assetType) or group+type match.
+  const groupDefaults = effectiveGroups
+    .map((group) => group.defaultLabelTemplateId)
+    .filter((id): id is string => Boolean(id && activeIds.has(id)));
+  const uniqueGroupDefaults = [...new Set(groupDefaults)];
+  if (uniqueGroupDefaults.length === 1) {
+    const candidate = activeTemplates.find(
+      (item) => item.id === uniqueGroupDefaults[0],
+    );
+    if (
+      candidate &&
+      isTemplateCompatibleWithAssetType(candidate, commonAssetType)
+    ) {
+      return { recommendedTemplateIds, defaultTemplateId: candidate.id };
+    }
+  }
+
+  if (commonAssetType) {
+    // Prefer a group-recommended template that is default or scoped to this assetType.
+    const groupRecommendedTemplates = activeTemplates.filter((template) =>
+      effectiveGroups.some((group) =>
+        (group.recommendedLabelTemplateIds ?? []).includes(template.id),
+      ),
+    );
+    const groupTypeDefault = groupRecommendedTemplates.find((template) =>
+      (template.defaultAssetTypes ?? []).includes(commonAssetType),
+    );
+    if (groupTypeDefault) {
+      return {
+        recommendedTemplateIds,
+        defaultTemplateId: groupTypeDefault.id,
+      };
+    }
+    const groupTypeScoped = groupRecommendedTemplates.find((template) =>
+      (template.recommendedAssetTypes ?? []).includes(commonAssetType),
+    );
+    if (groupTypeScoped) {
+      return {
+        recommendedTemplateIds,
+        defaultTemplateId: groupTypeScoped.id,
+      };
+    }
+
+    // 3. AssetType default or scoped template globally.
+    const globalTypeDefault = activeTemplates.find((template) =>
+      (template.defaultAssetTypes ?? []).includes(commonAssetType),
+    );
+    if (globalTypeDefault) {
+      return {
+        recommendedTemplateIds,
+        defaultTemplateId: globalTypeDefault.id,
+      };
+    }
+    const globalTypeScoped = activeTemplates.find((template) =>
+      (template.recommendedAssetTypes ?? []).includes(commonAssetType),
+    );
+    if (globalTypeScoped) {
+      return {
+        recommendedTemplateIds,
+        defaultTemplateId: globalTypeScoped.id,
+      };
+    }
+  }
+
+  // Fallback to single group default or first group-recommended active template.
+  if (uniqueGroupDefaults.length === 1) {
+    return {
+      recommendedTemplateIds,
+      defaultTemplateId: uniqueGroupDefaults[0],
+    };
+  }
+  const firstRecommended = activeTemplates.find((template) =>
+    recommendedTemplateIds.has(template.id),
+  );
+  if (firstRecommended) {
+    return {
+      recommendedTemplateIds,
+      defaultTemplateId: firstRecommended.id,
+    };
+  }
+
+  // 4. Global default / first active template.
+  const fallbackId =
+    activeTemplates.find((template) => template.isDefault)?.id ??
+    activeTemplates[0]?.id ??
+    '';
+  return { recommendedTemplateIds, defaultTemplateId: fallbackId };
 }

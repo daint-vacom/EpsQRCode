@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { ROUTES } from '@/constants/routes';
+import { useMaterialGroupsQuery } from '@/project/material-groups/hooks/use-material-groups';
 import { MaterialSelectionDialog } from '@/project/materials/components/material-selection-dialog';
 import { useMaterialsByIdsQuery } from '@/project/materials/hooks/use-materials';
 import type { Material } from '@/project/materials/model/material';
@@ -51,6 +52,7 @@ import {
   MATERIAL_LABEL_BINDING_FIELDS,
   MATERIAL_LABEL_NOTE_BINDING,
   renderMaterialLabelSvg,
+  resolveLabelTemplateRecommendation,
 } from '../utils/material-label-design';
 import {
   getMaterialLabelSelectionKey,
@@ -94,6 +96,7 @@ export function MaterialLabelPrintPage() {
   const templatesQuery = useMaterialLabelTemplatesQuery(
     canView && !isPermissionsPending,
   );
+  const groupsQuery = useMaterialGroupsQuery(canView && !isPermissionsPending);
   const preferencesQuery = useMaterialLabelTemplatePreferencesQuery(
     materialIds,
     canView && !isPermissionsPending,
@@ -274,6 +277,27 @@ export function MaterialLabelPrintPage() {
     setMaterialPageIndex(0);
   }, [materialSearch, materialPageSize]);
 
+  const preferenceByMaterial = useMemo(
+    () =>
+      new Map(
+        (preferencesQuery.data ?? []).map((preference) => [
+          preference.materialId,
+          preference.templateId,
+        ]),
+      ),
+    [preferencesQuery.data],
+  );
+  const labelRecommendation = useMemo(
+    () =>
+      resolveLabelTemplateRecommendation(
+        materials,
+        groupsQuery.data ?? [],
+        activeTemplates,
+        preferenceByMaterial,
+      ),
+    [activeTemplates, groupsQuery.data, materials, preferenceByMaterial],
+  );
+
   useEffect(() => {
     if (
       selectedTemplateId &&
@@ -281,28 +305,18 @@ export function MaterialLabelPrintPage() {
     ) {
       return;
     }
-    if (activeTemplates.length === 0 || preferencesQuery.isPending) return;
-    const preferenceByMaterial = new Map(
-      (preferencesQuery.data ?? []).map((preference) => [
-        preference.materialId,
-        preference.templateId,
-      ]),
-    );
-    const previousIds = materialIds.map((id) => preferenceByMaterial.get(id));
-    const allPreviousMatch =
-      previousIds.length > 0 &&
-      previousIds.every((id) => id && id === previousIds[0]) &&
-      activeTemplates.some((template) => template.id === previousIds[0]);
-    const nextId = allPreviousMatch
-      ? previousIds[0]!
-      : (activeTemplates.find((template) => template.isDefault)?.id ??
-        activeTemplates[0]?.id ??
-        '');
-    setSelectedTemplateId(nextId);
+    if (
+      activeTemplates.length === 0 ||
+      preferencesQuery.isPending ||
+      groupsQuery.isPending
+    ) {
+      return;
+    }
+    setSelectedTemplateId(labelRecommendation.defaultTemplateId);
   }, [
     activeTemplates,
-    materialIds,
-    preferencesQuery.data,
+    groupsQuery.isPending,
+    labelRecommendation.defaultTemplateId,
     preferencesQuery.isPending,
     selectedTemplateId,
   ]);
@@ -513,6 +527,9 @@ export function MaterialLabelPrintPage() {
                     value={selectedTemplateId}
                     sourceMode="options"
                     templates={activeTemplates}
+                    recommendedTemplateIds={
+                      labelRecommendation.recommendedTemplateIds
+                    }
                     onChange={setSelectedTemplateId}
                     disabled={activeTemplates.length === 0}
                   />

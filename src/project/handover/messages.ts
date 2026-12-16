@@ -25,8 +25,8 @@ export const handoverMessagesVi: Record<string, string> = {
   'project.handover.actions.viewMaterialGroup': 'Xem nhóm thiết bị',
   'project.handover.actions.editMaterial': 'Sửa thiết bị',
   'project.handover.actions.addItem': 'Thêm thiết bị',
-  'project.handover.actions.selectItem': 'Chọn vật tư',
-  'project.handover.actions.selectItemForSplit': 'Chọn vật tư để tách nhóm',
+  'project.handover.actions.selectItem': 'Chọn thiết bị',
+  'project.handover.actions.selectItemForSplit': 'Chọn thiết bị để tách nhóm',
   'project.handover.actions.splitGroup': 'Tách nhóm',
   'project.handover.actions.removeItem': 'Xóa thiết bị',
   'project.handover.actions.upload': 'Chọn tệp đính kèm',
@@ -83,8 +83,8 @@ export const handoverMessagesVi: Record<string, string> = {
   'project.handover.fields.keepAtRecipient': 'Nhận',
   'project.handover.review.onwardDrafts': 'Phiếu bàn giao tiếp theo',
   'project.handover.review.confirmSummary':
-    'Giữ lại {keptCount} vật tư · Không nhận {notReceivedCount} vật tư',
-  'project.handover.review.onwardSummary': '{count} vật tư · {recipient}',
+    'Giữ lại {keptCount} thiết bị · Không nhận {notReceivedCount} thiết bị',
+  'project.handover.review.onwardSummary': '{count} thiết bị · {recipient}',
   'project.handover.review.openOnward': 'Mở phiếu',
   'project.handover.review.openOrigin': 'Mở phiếu bàn giao gốc',
   'project.handover.sections.parties': 'Thông tin chung và bên giao nhận',
@@ -224,16 +224,16 @@ export const handoverMessagesVi: Record<string, string> = {
   'project.handover.table.groupPaginationInfo': '{from} - {to} / {count} dòng',
   'project.handover.steps.items': 'Nhập thiết bị bàn giao',
   'project.handover.steps.confirmation': 'Ký xác nhận bàn giao',
-  'project.handover.steps.senderItems': 'Vật tư bên giao',
+  'project.handover.steps.senderItems': 'Thiết bị bên giao',
   'project.handover.steps.recipientReview': 'Bên nhận hiệu chỉnh',
   'project.handover.review.adjusted': 'Có hiệu chỉnh',
   'project.handover.review.unchanged': 'Không hiệu chỉnh',
   'project.handover.review.confirmDescription':
     'Ký xác nhận bàn giao phiếu {code} với kết quả đã ghi ở bước Bên nhận hiệu chỉnh.',
   'project.handover.review.damageNoteRequired':
-    'Nhập ghi chú cho vật tư hỏng ở bước Bên nhận hiệu chỉnh.',
+    'Nhập ghi chú cho thiết bị hỏng ở bước Bên nhận hiệu chỉnh.',
   'project.handover.review.saveFirst':
-    'Lưu phiếu ở bước Vật tư bên giao để xem danh sách bên nhận.',
+    'Lưu phiếu ở bước Thiết bị bên giao để xem danh sách bên nhận.',
   'project.handover.steps.signaturePlaceholder':
     'Khu vực ký xác nhận sẽ được ghi nhận trong quy trình xác nhận phiếu.',
   'project.handover.errors.loadHistoryTitle':
@@ -300,19 +300,19 @@ export const handoverMessagesVi: Record<string, string> = {
   'project.handover.qr.scanner.insecureContext':
     'Camera trên trình duyệt chỉ hoạt động qua kết nối HTTPS hoặc localhost.',
   'project.handover.qr.scanner.manualLabel':
-    'Hoặc nhập mã vật tư / dán liên kết QR',
+    'Hoặc nhập mã thiết bị / dán liên kết QR',
   'project.handover.qr.scanner.invalidQr':
     'Mã QR này không phải mã thiết bị hợp lệ.',
   'project.handover.qr.scanner.added': 'Đã thêm {code} — {name}',
   'project.handover.qr.scanner.alreadyInHandover':
-    'Vật tư {code} đã có trong phiếu.',
+    'Thiết bị {code} đã có trong phiếu.',
   'project.handover.qr.scanner.verified': 'Đã đối chiếu {code} — {name}',
   'project.handover.qr.scanner.alreadyVerified':
-    'Vật tư {code} đã được đối chiếu trước đó.',
+    'Thiết bị {code} đã được đối chiếu trước đó.',
   'project.handover.qr.scanner.notInHandover':
-    'Vật tư này không thuộc phiếu bàn giao.',
+    'Thiết bị này không thuộc phiếu bàn giao.',
   'project.handover.qr.scanner.notInHandoverWithCode':
-    'Vật tư {code} không thuộc phiếu bàn giao.',
+    'Thiết bị {code} không thuộc phiếu bàn giao.',
   'project.handover.qr.scanner.recentTitle': 'Lịch sử quét gần đây',
   'project.handover.qr.scanner.emptyRecent':
     'Chưa quét thiết bị nào trong phiên này.',

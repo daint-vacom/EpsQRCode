@@ -30,8 +30,15 @@ const spec: TableSpec = {
     },
     {
       kind: 'custom',
+      id: 'assetType',
+      header: 'Loại',
+      headerMessageId: 'project.materials.fields.assetTypeShort',
+      size: 100,
+    },
+    {
+      kind: 'custom',
       id: 'group',
-      header: 'Nhóm VT',
+      header: 'Nhóm thiết bị',
       headerMessageId: 'materialGroups.columns.groupShort',
       size: 220,
     },

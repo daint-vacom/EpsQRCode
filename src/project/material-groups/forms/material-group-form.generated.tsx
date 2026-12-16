@@ -9,6 +9,7 @@
  */
 import { useMemo, useState, type KeyboardEvent } from 'react';
 import { CodeInputField } from '@/project/code-generation/components/code-input-field';
+import type { MaterialLabelTemplate } from '@/project/material-labels/model/material-label-template';
 import type { MaterialModelFormValues } from '@/project/material-models/model/material-model';
 import { MaterialSpecificationsTable } from '@/project/material-models/table/material-specifications-table';
 import { SafetyInspectionTypeConfigs } from '@/project/material-safety-inspections/components/safety-inspection-type-configs';
@@ -42,7 +43,11 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import type { SelectOption } from '@/components/ui/option-select';
+import {
+  MultiSelect,
+  type MultiSelectOption,
+} from '@/components/ui/multi-select';
+import { OptionSelect, type SelectOption } from '@/components/ui/option-select';
 import { ShortcutTooltip } from '@/components/ui/shortcut-tooltip';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
@@ -62,6 +67,8 @@ export const materialGroupDefaultValues: MaterialGroupFormValues = {
   description: '',
   specifications: [],
   safetyInspectionChecklist: [],
+  recommendedLabelTemplateIds: [],
+  defaultLabelTemplateId: null,
 };
 
 // TODO(scaffold): replace with the real entity type used for edit-mode mapping.
@@ -97,6 +104,10 @@ export function mapMaterialGroupToFormValues(
         criteria: group.criteria.map((criterion) => ({ ...criterion })),
       }),
     ),
+    recommendedLabelTemplateIds: [
+      ...(entity.recommendedLabelTemplateIds ?? []),
+    ],
+    defaultLabelTemplateId: entity.defaultLabelTemplateId ?? null,
   };
 }
 
@@ -112,6 +123,7 @@ interface MaterialGroupFormProps {
     drafts: SaveSafetyInspectionTypeConfigInput[],
   ) => void;
   parentIdOptions: SelectOption<MaterialGroup>[];
+  labelTemplates?: readonly MaterialLabelTemplate[];
 }
 
 export function MaterialGroupForm({
@@ -124,9 +136,13 @@ export function MaterialGroupForm({
   inspectionScopeId,
   onInspectionDraftsChange,
   parentIdOptions,
+  labelTemplates = [],
 }: MaterialGroupFormProps) {
   const intl = useIntl();
   const codeMode = form.watch('codeMode');
+  const selectedParentId = form.watch('parentId');
+  const recommendedTemplateIds =
+    form.watch('recommendedLabelTemplateIds') ?? [];
   const specificationCount = form.watch('specifications')?.length ?? 0;
   const [inspectionTypeCount, setInspectionTypeCount] = useState(0);
   const [activeTab, setActiveTab] = useState('general');
@@ -135,6 +151,60 @@ export function MaterialGroupForm({
       parentIdOptions.flatMap((option) => (option.data ? [option.data] : [])),
     [parentIdOptions],
   );
+  const activeTemplates = useMemo(
+    () => labelTemplates.filter((template) => template.isActive),
+    [labelTemplates],
+  );
+  const templateOptions = useMemo<MultiSelectOption[]>(
+    () =>
+      activeTemplates.map((template) => ({
+        value: template.id,
+        label: `${template.name} (${template.widthMm}×${template.heightMm} mm)`,
+        searchableText: `${template.name} ${template.description ?? ''} ${template.widthMm}x${template.heightMm}`,
+      })),
+    [activeTemplates],
+  );
+  const defaultTemplateOptions = useMemo<SelectOption[]>(
+    () =>
+      activeTemplates.map((template) => ({
+        value: template.id,
+        label: `${template.name} (${template.widthMm}×${template.heightMm} mm)`,
+        searchableText: `${template.name} ${template.description ?? ''} ${template.widthMm}x${template.heightMm}`,
+      })),
+    [activeTemplates],
+  );
+  const inheritedTemplateNames = useMemo(() => {
+    if (
+      recommendedTemplateIds.length > 0 ||
+      !selectedParentId ||
+      selectedParentId === ROOT_MATERIAL_GROUP_PARENT
+    ) {
+      return '';
+    }
+    const groupsById = new Map(parentGroups.map((group) => [group.id, group]));
+    const visited = new Set<string>();
+    let current = groupsById.get(selectedParentId);
+    while (current && !visited.has(current.id)) {
+      visited.add(current.id);
+      const ids = current.recommendedLabelTemplateIds ?? [];
+      if (ids.length > 0) {
+        const names = ids
+          .map(
+            (templateId) =>
+              activeTemplates.find((item) => item.id === templateId)?.name,
+          )
+          .filter(Boolean);
+        return names.join(', ');
+      }
+      current = current.parentId ? groupsById.get(current.parentId) : undefined;
+    }
+    return '';
+  }, [
+    activeTemplates,
+    parentGroups,
+    recommendedTemplateIds.length,
+    selectedParentId,
+  ]);
   const handleInvalidSubmit: SubmitErrorHandler<MaterialGroupFormValues> = (
     errors,
   ) => {
@@ -293,6 +363,119 @@ export function MaterialGroupForm({
                   </FormItem>
                 )}
               />
+
+              <FormField
+                control={form.control}
+                name="recommendedLabelTemplateIds"
+                render={({ field }) => (
+                  <FormItem
+                    className="md:col-span-12"
+                    layout="horizontal"
+                    labelWidth="md"
+                    alignment="start"
+                  >
+                    <FormLabel>
+                      {intl.formatMessage({
+                        id: 'materialGroups.fields.recommendedLabelTemplates',
+                      })}
+                    </FormLabel>
+                    <FormControl>
+                      <div className="min-w-0 space-y-1.5">
+                        <MultiSelect
+                          ariaLabel={intl.formatMessage({
+                            id: 'materialGroups.fields.recommendedLabelTemplates',
+                          })}
+                          value={field.value ?? []}
+                          options={templateOptions}
+                          placeholder={intl.formatMessage({
+                            id: 'materialGroups.fields.recommendedLabelTemplatesPlaceholder',
+                          })}
+                          emptyMessage={intl.formatMessage({
+                            id: 'materialGroups.fields.recommendedLabelTemplatesEmpty',
+                          })}
+                          showSelectedOptionWrapper
+                          selectedOptionsLayout="fit"
+                          size="md"
+                          onChange={(nextIds) => {
+                            field.onChange(nextIds);
+                            const currentDefault = form.getValues(
+                              'defaultLabelTemplateId',
+                            );
+                            if (
+                              currentDefault &&
+                              !nextIds.includes(currentDefault)
+                            ) {
+                              form.setValue('defaultLabelTemplateId', null, {
+                                shouldDirty: true,
+                              });
+                            }
+                          }}
+                        />
+                        {inheritedTemplateNames ? (
+                          <p className="text-xs text-muted-foreground">
+                            {intl.formatMessage(
+                              {
+                                id: 'materialGroups.fields.inheritedLabelTemplatesHint',
+                              },
+                              { templates: inheritedTemplateNames },
+                            )}
+                          </p>
+                        ) : null}
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="defaultLabelTemplateId"
+                render={({ field }) => (
+                  <FormItem
+                    className="md:col-span-12"
+                    layout="horizontal"
+                    labelWidth="md"
+                  >
+                    <FormLabel>
+                      {intl.formatMessage({
+                        id: 'materialGroups.fields.defaultLabelTemplate',
+                      })}
+                    </FormLabel>
+                    <FormControl>
+                      <OptionSelect
+                        variant="md"
+                        value={field.value ?? ''}
+                        options={defaultTemplateOptions}
+                        placeholder={intl.formatMessage({
+                          id: 'materialGroups.fields.defaultLabelTemplatePlaceholder',
+                        })}
+                        emptyMessage={intl.formatMessage({
+                          id: 'materialGroups.fields.recommendedLabelTemplatesEmpty',
+                        })}
+                        canDeselect
+                        onChange={(nextValue) => {
+                          const nextId = nextValue || null;
+                          field.onChange(nextId);
+                          if (nextId) {
+                            const currentRecommended =
+                              form.getValues('recommendedLabelTemplateIds') ??
+                              [];
+                            if (!currentRecommended.includes(nextId)) {
+                              form.setValue(
+                                'recommendedLabelTemplateIds',
+                                [...currentRecommended, nextId],
+                                { shouldDirty: true },
+                              );
+                            }
+                          }
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
           </TabsContent>
           <TabsContent
@@ -350,6 +533,7 @@ interface MaterialGroupFormDialogProps {
     drafts: SaveSafetyInspectionTypeConfigInput[],
   ) => void;
   parentIdOptions: SelectOption<MaterialGroup>[];
+  labelTemplates?: readonly MaterialLabelTemplate[];
 }
 
 export function MaterialGroupFormDialog({
@@ -365,6 +549,7 @@ export function MaterialGroupFormDialog({
   inspectionScopeId,
   onInspectionDraftsChange,
   parentIdOptions,
+  labelTemplates = [],
 }: MaterialGroupFormDialogProps) {
   const intl = useIntl();
   const [confirmCloseOpen, setConfirmCloseOpen] = useState(false);
@@ -429,6 +614,7 @@ export function MaterialGroupFormDialog({
               inspectionScopeId={inspectionScopeId}
               onInspectionDraftsChange={onInspectionDraftsChange}
               parentIdOptions={parentIdOptions}
+              labelTemplates={labelTemplates}
             />
           </DialogBody>
 

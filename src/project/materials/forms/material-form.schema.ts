@@ -2,6 +2,7 @@ import { safetyInspectionChecklistSchema } from '@/project/material-safety-inspe
 import { z } from 'zod';
 import { formatMessage } from '@/lib/validation';
 import { linkedCodesSchema } from '../model/linked-code';
+import { MATERIAL_ASSET_TYPES } from '../model/material-asset-type';
 
 const ownerSnapshotString = () =>
   z.string({ error: () => formatMessage('validation.required') });
@@ -10,6 +11,7 @@ export const materialFormSchema = z
   .object({
     code: z.string().trim(),
     codeMode: z.enum(['auto', 'manual']),
+    assetType: z.enum(MATERIAL_ASSET_TYPES).nullable().optional(),
     modelId: z.string().uuid('Vui lòng chọn mẫu thiết bị.'),
     useModelImages: z.boolean(),
     nameOverride: z.string().trim(),

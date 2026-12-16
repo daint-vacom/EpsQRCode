@@ -15,6 +15,7 @@ interface MaterialLabelTemplateSelectItem {
   template: MaterialLabelTemplate;
   description: string;
   sizeLabel: string;
+  isRecommended: boolean;
 }
 
 export type MaterialLabelTemplateSelectProps = Omit<
@@ -30,11 +31,13 @@ export type MaterialLabelTemplateSelectProps = Omit<
   sourceMode?: 'fetch' | 'options';
   templates?: readonly MaterialLabelTemplate[];
   activeOnly?: boolean;
+  recommendedTemplateIds?: ReadonlySet<string>;
 };
 
 function toOption(
   template: MaterialLabelTemplate,
   fallbackDescription: string,
+  isRecommended: boolean,
 ): SelectOption<MaterialLabelTemplateSelectItem> {
   const description = template.description?.trim() || fallbackDescription;
   const sizeLabel = `${template.widthMm}x${template.heightMm}`;
@@ -43,7 +46,7 @@ function toOption(
     value: template.id,
     label: template.name,
     searchableText: `${template.name} ${description} ${sizeLabel}`,
-    data: { template, description, sizeLabel },
+    data: { template, description, sizeLabel, isRecommended },
   };
 }
 
@@ -52,6 +55,7 @@ function TemplateOptionContent({
 }: {
   item: MaterialLabelTemplateSelectItem;
 }) {
+  const intl = useIntl();
   return (
     <span className="flex w-full min-w-0 items-center justify-between gap-3 text-start">
       <SelectOptionContent
@@ -59,9 +63,18 @@ function TemplateOptionContent({
         title={item.template.name}
         description={item.description}
       />
-      <Badge variant="secondary" size="md" className="shrink-0">
-        {item.sizeLabel}
-      </Badge>
+      <span className="flex shrink-0 items-center gap-1.5">
+        {item.isRecommended ? (
+          <Badge variant="primary" appearance="light" size="sm">
+            {intl.formatMessage({
+              id: 'project.materialLabels.select.recommendedBadge',
+            })}
+          </Badge>
+        ) : null}
+        <Badge variant="secondary" size="md">
+          {item.sizeLabel}
+        </Badge>
+      </span>
     </span>
   );
 }
@@ -81,6 +94,7 @@ export function MaterialLabelTemplateSelect({
   sourceMode = 'fetch',
   templates,
   activeOnly = true,
+  recommendedTemplateIds,
   ...props
 }: MaterialLabelTemplateSelectProps) {
   const intl = useIntl();
@@ -102,8 +116,26 @@ export function MaterialLabelTemplateSelect({
       sourceMode === 'options' ? (templates ?? []) : (query.data ?? []);
     return source
       .filter((template) => !activeOnly || template.isActive)
-      .map((template) => toOption(template, fallbackDescription));
-  }, [activeOnly, fallbackDescription, query.data, sourceMode, templates]);
+      .sort((left, right) => {
+        const leftRec = recommendedTemplateIds?.has(left.id) ? 0 : 1;
+        const rightRec = recommendedTemplateIds?.has(right.id) ? 0 : 1;
+        return leftRec - rightRec;
+      })
+      .map((template) =>
+        toOption(
+          template,
+          fallbackDescription,
+          Boolean(recommendedTemplateIds?.has(template.id)),
+        ),
+      );
+  }, [
+    activeOnly,
+    fallbackDescription,
+    query.data,
+    recommendedTemplateIds,
+    sourceMode,
+    templates,
+  ]);
   const selectedOption = options.find((option) => option.value === value);
 
   return (

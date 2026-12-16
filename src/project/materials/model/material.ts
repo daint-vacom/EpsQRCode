@@ -8,6 +8,10 @@ import type {
 import type { SafetyInspectionChecklistGroup } from '@/project/material-safety-inspections/model/safety-inspection-checklist';
 import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import type { LinkedCode } from './linked-code';
+import type {
+  MaterialAssetType,
+  MaterialAssetTypeFilterValue,
+} from './material-asset-type';
 
 export type MaterialCondition = 'good' | 'damaged';
 export type MaterialStatus = 'available' | 'loaned';
@@ -132,6 +136,7 @@ export interface MaterialPublicSafetyInspection {
 export interface MaterialPublicDetail {
   basicInfo: {
     code: string;
+    assetType?: MaterialAssetType | null;
     name: string;
     description: string;
     condition: MaterialCondition;
@@ -186,6 +191,7 @@ export type MaterialOwnerSnapshotDraft = Pick<
 export interface Material {
   id: string;
   code: string;
+  assetType?: MaterialAssetType | null;
   receiptCode?: string | null;
   modelId: string;
   modelSnapshot: MaterialModelSnapshot;
@@ -231,6 +237,7 @@ export interface Material {
 
 export interface MaterialFormValues {
   code: string;
+  assetType?: MaterialAssetType | null;
   modelId: string;
   useModelImages: boolean;
   nameOverride: string;
@@ -328,6 +335,8 @@ export interface MaterialListFilters {
   condition?: MaterialCondition;
   scanState?: 'scanned' | 'not_scanned';
   scanStates?: ('scanned' | 'not_scanned')[];
+  assetType?: MaterialAssetTypeFilterValue;
+  assetTypes?: MaterialAssetTypeFilterValue[];
   page?: number;
   pageSize?: number;
   updatedFrom?: string;

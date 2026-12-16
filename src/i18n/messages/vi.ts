@@ -124,13 +124,23 @@ export const vi: Record<string, string> = {
   'materialGroups.page.header': 'Quản lý nhóm thiết bị',
   'materialGroups.actions.create': 'Thêm nhóm',
   'materialGroups.columns.group': 'Nhóm thiết bị',
-  'materialGroups.columns.groupShort': 'Nhóm VT',
+  'materialGroups.columns.groupShort': 'Nhóm thiết bị',
   'materialGroups.fields.code': 'Mã nhóm',
   'materialGroups.errors.codeRequired': 'Vui lòng nhập mã nhóm.',
   'materialGroups.fields.name': 'Tên nhóm',
   'materialGroups.fields.parent': 'Nhóm cha',
   'materialGroups.fields.root': 'Nhóm gốc',
   'materialGroups.fields.description': 'Mô tả',
+  'materialGroups.fields.recommendedLabelTemplates': 'Mẫu tem QR khuyên dùng',
+  'materialGroups.fields.recommendedLabelTemplatesPlaceholder':
+    'Chọn các mẫu tem khuyên dùng cho nhóm',
+  'materialGroups.fields.recommendedLabelTemplatesEmpty':
+    'Chưa có mẫu tem nhãn hoạt động.',
+  'materialGroups.fields.defaultLabelTemplate': 'Mẫu tem mặc định của nhóm',
+  'materialGroups.fields.defaultLabelTemplatePlaceholder':
+    'Không đặt mặc định riêng (dùng theo loại hoặc kế thừa)',
+  'materialGroups.fields.inheritedLabelTemplatesHint':
+    'Nhóm cha đang khuyên dùng: {templates}',
   'materialGroups.fields.availability': 'Sử dụng',
   'materialGroups.empty.search': 'Không tìm thấy nhóm thiết bị phù hợp.',
   'materialGroups.empty.list': 'Chưa có nhóm thiết bị.',
@@ -681,7 +691,7 @@ export const vi: Record<string, string> = {
   'settings.dataConfiguration.loadErrorTitle': 'Không tải được quy tắc sinh mã',
   'settings.dataConfiguration.rules.title': 'Quy ước khai báo pattern',
   'settings.dataConfiguration.rules.literal':
-    'Phần chữ nằm ngoài token được giữ nguyên, ví dụ MVT- hoặc NVT-.',
+    'Phần chữ nằm ngoài token được giữ nguyên, ví dụ MauTB- hoặc NhomTB-.',
   'settings.dataConfiguration.rules.sequence':
     '{SEQ:5} nghĩa là số thứ tự có tối thiểu 5 chữ số: 1 thành 00001, 2 thành 00002. Bộ đếm tăng liên tục; khi vượt 99999, số dài hơn được giữ nguyên. Độ rộng cho phép từ 1 đến 12.',
   'settings.dataConfiguration.rules.date':

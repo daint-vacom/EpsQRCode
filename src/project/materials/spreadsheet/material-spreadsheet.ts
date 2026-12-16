@@ -20,6 +20,10 @@ import type {
   MaterialFormValues,
   MaterialOwnerKind,
 } from '../model/material';
+import {
+  getMaterialAssetTypeMessageId,
+  type MaterialAssetType,
+} from '../model/material-asset-type';
 import type { MaterialCapitalSource } from '../model/material-capital-source';
 
 export const MATERIAL_SPREADSHEET_ENTITY_KEY = 'materials';
@@ -62,6 +66,26 @@ export function getMaterialSpreadsheetFields(
       headerAliases: ['Mã vật tư'],
       required: true,
       read: (row) => row.code,
+    },
+    {
+      key: 'material.assetType',
+      label: translate('project.materials.spreadsheet.fields.assetType'),
+      headerAliases: [
+        'Loại thiết bị',
+        'Loại vật tư',
+        'Loại tài sản',
+        'Phân loại',
+        'TSCĐ / CCDC',
+        'Loại (TSCĐ / CCDC)',
+        'Loại',
+      ],
+      read: (row) =>
+        row.assetType
+          ? formatNumberedEnum(
+              row.assetType === 'fixed_asset' ? 1 : 2,
+              translate(getMaterialAssetTypeMessageId(row.assetType)),
+            )
+          : '',
     },
     {
       key: 'material.quantity',
@@ -480,6 +504,19 @@ export function mapMaterialImportRows(
     }
     if (code) usedCodes.add(normalizedCode);
 
+    const rawAssetType = valueOf(row, 'material.assetType');
+    const assetType = parseAssetType(rawAssetType);
+    if (rawAssetType && !assetType) {
+      return {
+        rowNumber: row.rowNumber,
+        code,
+        values: null,
+        error: translate(
+          'project.materials.spreadsheet.errors.invalidAssetType',
+        ),
+      };
+    }
+
     const modelCode = valueOf(row, 'material.model.code').toLocaleLowerCase();
     const model = models.find(
       (item) => item.code.trim().toLocaleLowerCase() === modelCode,
@@ -805,10 +842,12 @@ export function mapMaterialImportRows(
     const candidate = {
       code,
       codeMode: code ? 'manual' : 'auto',
+      assetType: assetType ?? null,
       // New models use a temporary non-UUID ID in the preview. Validate the
       // rest of the material form against a UUID, then restore the temporary
       // ID so the import flow can resolve it after creating the model.
       modelId: pendingModel ? '00000000-0000-4000-8000-000000000000' : model.id,
+      useModelImages: true,
       nameOverride:
         valueOf(row, 'material.nameOverride') === model.name
           ? ''
@@ -855,6 +894,42 @@ export function mapMaterialImportRows(
   });
 }
 
+function parseAssetType(value: string): MaterialAssetType | null {
+  const code = parseNumberedEnumCode(value);
+  if (code === 1) return 'fixed_asset';
+  if (code === 2) return 'tool_equipment';
+
+  const normalized = normalizeHeader(value).replace(/đ/g, 'd');
+  if (!normalized) return null;
+  if (
+    [
+      'tscd',
+      'tai san co dinh',
+      'tai san co dinh (tscd)',
+      'fixed_asset',
+      'fixed asset',
+      'fixed asset (tscd)',
+    ].includes(normalized)
+  ) {
+    return 'fixed_asset';
+  }
+  if (
+    [
+      'ccdc',
+      'cong cu dung cu',
+      'cong cu dung cu (ccdc)',
+      'tool_equipment',
+      'tool equipment',
+      'tool & equipment',
+      'tool & equipment (ccdc)',
+      'tool and equipment',
+    ].includes(normalized)
+  ) {
+    return 'tool_equipment';
+  }
+  return null;
+}
+
 function parseCondition(value: string): MaterialCondition | null {
   const code = parseNumberedEnumCode(value);
   if (code === 1) return 'good';
@@ -880,7 +955,7 @@ function parseOwnerKind(
   };
   if (code !== null) return kindByCode[code] ?? null;
 
-  const normalized = normalizeHeader(value);
+  const normalized = normalizeHeader(value).replace(/đ/g, 'd');
   if (!normalized) return null;
 
   const kinds: MaterialOwnerKind[] = ['eps', 'external', 'warehouse', 'other'];

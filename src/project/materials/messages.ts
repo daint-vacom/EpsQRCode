@@ -127,7 +127,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.spreadsheet.importGuide.serial':
     'Mỗi thiết bị có số sê-ri riêng nên đặt số lượng bằng 1 cho dòng có số sê-ri. Các trường mẫu, chủ sở hữu và thông tin thiết bị khác vẫn nhập theo từng dòng.',
   'project.materials.spreadsheet.importGuide.example':
-    'Dòng ví dụ có mã VT-MAU-001 và ghi chú “Dữ liệu mẫu”. Nếu giữ nguyên, phần mềm tự bỏ qua dòng này; hãy thay mã và xóa ghi chú nếu muốn dùng làm dữ liệu thật.',
+    'Dòng ví dụ có mã TB-MAU-001 và ghi chú “Dữ liệu mẫu”. Nếu giữ nguyên, phần mềm tự bỏ qua dòng này; hãy thay mã và xóa ghi chú nếu muốn dùng làm dữ liệu thật.',
   'project.materials.spreadsheet.downloadingFile': 'Đang tải tệp',
   'project.materials.spreadsheet.nextStep': 'Tiếp theo',
   'project.materials.spreadsheet.backStep': 'Quay lại',
@@ -271,6 +271,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.spreadsheet.dropFiles':
     'Kéo thả tệp Excel vào đây hoặc bấm để chọn nhiều tệp',
   'project.materials.spreadsheet.fields.code': 'Mã thiết bị',
+  'project.materials.spreadsheet.fields.assetType': 'Loại thiết bị',
   'project.materials.spreadsheet.fields.quantity': 'Số lượng',
   'project.materials.spreadsheet.fields.modelCode': 'Mã mẫu thiết bị',
   'project.materials.spreadsheet.fields.modelName': 'Tên mẫu',
@@ -447,6 +448,18 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.actions.createLoan': 'Cho mượn',
   'project.materials.actions.return': 'Nhận trả',
   'project.materials.fields.code': 'Mã thiết bị',
+  'project.materials.fields.codeFixedAsset': 'Mã TSCĐ',
+  'project.materials.fields.codeToolEquipment': 'Mã CCDC',
+  'project.materials.fields.assetType': 'Loại thiết bị',
+  'project.materials.fields.assetTypeShort': 'Loại',
+  'project.materials.assetType.fixedAsset': 'Tài sản cố định (TSCĐ)',
+  'project.materials.assetType.toolEquipment': 'Công cụ dụng cụ (CCDC)',
+  'project.materials.assetType.fixedAssetShort': 'TSCĐ',
+  'project.materials.assetType.toolEquipmentShort': 'CCDC',
+  'project.materials.assetType.unassigned': 'Chưa phân loại',
+  'project.materials.assetType.placeholder': 'Chọn loại (TSCĐ / CCDC)',
+  'project.materials.spreadsheet.errors.invalidAssetType':
+    'Loại thiết bị không hợp lệ (chỉ chấp nhận TSCĐ hoặc CCDC).',
   'project.materials.fields.identity': 'Thiết bị',
   'project.materials.fields.qrCode': 'Mã QR',
   'project.materials.fields.holder': 'Đơn vị đang giữ',
@@ -490,9 +503,10 @@ export const materialMessagesVi: Record<string, string> = {
     'Khôi phục cấu hình mặc định?',
   'project.materials.inspectionSchedule.restoreDialogDescription':
     'Dữ liệu kiểm định an toàn được thiết lập riêng cho thiết bị này sẽ bị xóa và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục không?',
-  'project.materials.safetyInspection.checklist.modelStatus': 'Theo mẫu VT',
+  'project.materials.safetyInspection.checklist.modelStatus':
+    'Theo mẫu thiết bị',
   'project.materials.safetyInspection.checklist.customStatus':
-    'Tùy chỉnh không theo mẫu VT',
+    'Tùy chỉnh không theo mẫu thiết bị',
   'project.materials.safetyInspection.checklist.edit': 'Sửa bảng kiểm định',
   'project.materials.safetyInspection.checklist.overrideRequired':
     'Vui lòng cấu hình bảng kiểm định an toàn riêng cho thiết bị.',
@@ -666,6 +680,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.advancedFilters.title': 'Bộ lọc nâng cao',
   'project.materials.advancedFilters.fields.groupId': 'Nhóm thiết bị',
   'project.materials.advancedFilters.fields.modelId': 'Mẫu thiết bị',
+  'project.materials.advancedFilters.fields.assetTypes': 'Loại (TSCĐ / CCDC)',
   'project.materials.advancedFilters.fields.status': 'Trạng thái bàn giao',
   'project.materials.advancedFilters.fields.scanStates': 'Trạng thái quét QR',
   'project.materials.advancedFilters.fields.updatedAt': 'Ngày cập nhật',
@@ -681,6 +696,8 @@ export const materialMessagesVi: Record<string, string> = {
     'Không còn trường lọc khả dụng.',
   'project.materials.advancedFilters.placeholders.groups': 'Chọn nhóm thiết bị',
   'project.materials.advancedFilters.placeholders.models': 'Chọn mẫu thiết bị',
+  'project.materials.advancedFilters.placeholders.assetTypes':
+    'Chọn loại (TSCĐ / CCDC)',
   'project.materials.advancedFilters.placeholders.statuses': 'Chọn trạng thái',
   'project.materials.advancedFilters.placeholders.scanStates':
     'Chọn trạng thái quét QR',
@@ -1175,7 +1192,7 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.spreadsheet.importGuide.serial':
     'Each material has its own serial number, so set quantity to 1 on rows with a serial number. Enter the model, owner, and other material details once per row.',
   'project.materials.spreadsheet.importGuide.example':
-    'The example row uses code VT-MAU-001 and note “Dữ liệu mẫu”. The app skips it while unchanged; replace the code and remove the note if you want to use it as real data.',
+    'The example row uses code TB-MAU-001 and note “Dữ liệu mẫu”. The app skips it while unchanged; replace the code and remove the note if you want to use it as real data.',
   'project.materials.spreadsheet.downloadingFile': 'Downloading file',
   'project.materials.spreadsheet.nextStep': 'Next',
   'project.materials.spreadsheet.backStep': 'Back',
@@ -1320,6 +1337,7 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.spreadsheet.dropFiles':
     'Drop Excel files here or click to select multiple files',
   'project.materials.spreadsheet.fields.code': 'Material code',
+  'project.materials.spreadsheet.fields.assetType': 'Asset classification',
   'project.materials.spreadsheet.fields.quantity': 'Quantity',
   'project.materials.spreadsheet.fields.modelCode': 'Material model code',
   'project.materials.spreadsheet.fields.modelName': 'Model name',
@@ -1490,6 +1508,18 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.actions.createLoan': 'Lend',
   'project.materials.actions.return': 'Receive return',
   'project.materials.fields.code': 'Material code',
+  'project.materials.fields.codeFixedAsset': 'Fixed asset code',
+  'project.materials.fields.codeToolEquipment': 'Tool & equipment code',
+  'project.materials.fields.assetType': 'Asset classification',
+  'project.materials.fields.assetTypeShort': 'Classification',
+  'project.materials.assetType.fixedAsset': 'Fixed asset (TSCĐ)',
+  'project.materials.assetType.toolEquipment': 'Tool & equipment (CCDC)',
+  'project.materials.assetType.fixedAssetShort': 'TSCĐ',
+  'project.materials.assetType.toolEquipmentShort': 'CCDC',
+  'project.materials.assetType.unassigned': 'Unclassified',
+  'project.materials.assetType.placeholder': 'Select classification',
+  'project.materials.spreadsheet.errors.invalidAssetType':
+    'Invalid asset classification (use TSCĐ or CCDC).',
   'project.materials.fields.identity': 'Material',
   'project.materials.fields.qrCode': 'QR code',
   'project.materials.fields.holder': 'Current holder',
@@ -1726,6 +1756,7 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.advancedFilters.title': 'Advanced filters',
   'project.materials.advancedFilters.fields.groupId': 'Material group',
   'project.materials.advancedFilters.fields.modelId': 'Material model',
+  'project.materials.advancedFilters.fields.assetTypes': 'Classification',
   'project.materials.advancedFilters.fields.status': 'Handover status',
   'project.materials.advancedFilters.fields.scanStates': 'QR scan status',
   'project.materials.advancedFilters.fields.updatedAt': 'Last updated',
@@ -1743,6 +1774,8 @@ export const materialMessagesEn: Record<string, string> = {
     'Select material groups',
   'project.materials.advancedFilters.placeholders.models':
     'Select material models',
+  'project.materials.advancedFilters.placeholders.assetTypes':
+    'Select classifications',
   'project.materials.advancedFilters.placeholders.statuses': 'Select statuses',
   'project.materials.advancedFilters.placeholders.scanStates':
     'Select QR scan statuses',

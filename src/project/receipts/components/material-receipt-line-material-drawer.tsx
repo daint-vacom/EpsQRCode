@@ -120,6 +120,7 @@ function mapMaterialToDrawerFormValues(
   return {
     code: material.code,
     codeMode: 'manual',
+    assetType: material.assetType ?? null,
     modelId: material.modelId,
     useModelImages: material.useModelImages,
     serialNumber: material.serialNumber ?? '',
@@ -277,6 +278,7 @@ export function MaterialReceiptLineMaterialDrawer({
     const baseValues: MaterialFormSchemaValues = {
       code: 'REPRESENTATIVE',
       codeMode: 'auto',
+      assetType: null,
       modelId: model.id,
       nameOverride: '',
       descriptionOverride: '',

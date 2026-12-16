@@ -14,6 +14,13 @@ const spec: TableSpec = {
     },
     {
       kind: 'custom',
+      id: 'assetType',
+      header: 'Loại',
+      headerMessageId: 'project.materials.fields.assetTypeShort',
+      size: 100,
+    },
+    {
+      kind: 'custom',
       id: 'owner',
       header: 'Đơn vị quản lý',
       headerMessageId: 'project.materials.grouping.owner',
@@ -50,7 +57,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'group',
-      header: 'Nhóm VT',
+      header: 'Nhóm thiết bị',
       headerMessageId: 'materialGroups.columns.groupShort',
       size: 220,
     },

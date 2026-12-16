@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { createColumnHelpers } from '@/components/ui/data-grid-columns';
 import { MaterialIdentity } from '@/components/material-identity';
 import {
+  MaterialAssetTypeBadge,
   MaterialAvailabilityBadge,
   MaterialConditionBadge,
   MaterialStatusBadge,
@@ -40,6 +41,17 @@ export function useMaterialGroupedColumns(
             code={row.modelCode}
             imageUrl={row.modelImageUrl}
           />
+        ),
+      }),
+      col.custom({
+        id: 'assetType',
+        header: intl.formatMessage({
+          id: 'project.materials.fields.assetTypeShort',
+        }),
+        size: 100,
+        enableSorting: false,
+        cell: (row) => (
+          <MaterialAssetTypeBadge value={row.common.assetType} showEmpty />
         ),
       }),
       col.custom({

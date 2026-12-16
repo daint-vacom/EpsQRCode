@@ -198,4 +198,24 @@ describe('receipt Excel mapping', () => {
       quantity: 2,
     });
   });
+
+  it('parses TSCĐ / CCDC assetType values and rejects unknown values', () => {
+    const [fixedAsset, toolEquipment, emptyType, invalidType] = mapRows([
+      { 'material.code': 'MAT-01', 'material.assetType': 'TSCĐ' },
+      {
+        'material.code': 'MAT-02',
+        'material.assetType': '2 - Công cụ dụng cụ (CCDC)',
+      },
+      { 'material.code': 'MAT-03', 'material.assetType': '' },
+      { 'material.code': 'MAT-04', 'material.assetType': 'Không hợp lệ' },
+    ]);
+
+    expect(fixedAsset?.values?.assetType).toBe('fixed_asset');
+    expect(toolEquipment?.values?.assetType).toBe('tool_equipment');
+    expect(emptyType?.values?.assetType).toBeNull();
+    expect(invalidType).toMatchObject({
+      values: null,
+      error: 'project.materials.spreadsheet.errors.invalidAssetType',
+    });
+  });
 });

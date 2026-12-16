@@ -36,6 +36,7 @@ export interface MaterialSpreadsheetExportRow {
 
 const GROUP_BY_LABEL_IDS: Record<string, string> = {
   'material.model.code': 'project.materials.spreadsheet.groupBy.model',
+  'material.assetType': 'project.materials.fields.assetType',
   'material.owner.code': 'project.materials.spreadsheet.groupBy.owner',
   'material.model.group.code': 'project.materials.spreadsheet.groupBy.group',
   'material.condition': 'project.materials.spreadsheet.groupBy.condition',
@@ -46,6 +47,7 @@ const GROUP_BY_LABEL_IDS: Record<string, string> = {
 
 const GROUP_BY_KEY = {
   'material.model.code': (material: Material) => material.modelId,
+  'material.assetType': (material: Material) => material.assetType ?? '',
   'material.owner.code': (material: Material) => getOwnerIdentityKey(material),
   'material.model.group.code': (material: Material) =>
     material.modelSnapshot.groupId,

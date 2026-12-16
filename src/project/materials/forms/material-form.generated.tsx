@@ -42,6 +42,12 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { LinkedCodesEditor } from '../components/linked-codes-editor';
 import {
+  getMaterialAssetTypeMessageId,
+  getMaterialCodeLabelMessageId,
+  MATERIAL_ASSET_TYPES,
+  normalizeMaterialAssetType,
+} from '../model/material-asset-type';
+import {
   materialFormSchema,
   type MaterialFormSchemaValues,
 } from './material-form.schema';
@@ -54,6 +60,7 @@ const conditionOptions = [
 export const materialDefaultValues: MaterialFormSchemaValues = {
   code: '',
   codeMode: 'auto',
+  assetType: null,
   modelId: '',
   useModelImages: true,
   serialNumber: '',
@@ -125,10 +132,18 @@ export function MaterialForm({
 }: MaterialFormProps) {
   const intl = useIntl();
   const codeMode = form.watch('codeMode');
+  const assetType = normalizeMaterialAssetType(form.watch('assetType'));
+  const assetTypeOptions: SelectOption[] = MATERIAL_ASSET_TYPES.map((type) => ({
+    value: type,
+    label: intl.formatMessage({ id: getMaterialAssetTypeMessageId(type) }),
+  }));
   const selectedModel = models.find(
     (model) => model.id === form.watch('modelId'),
   );
-  const materialCodePrefix = selectedModel?.code.replace(/^MVT-/i, 'VT-');
+  const materialCodePrefix = selectedModel?.code.replace(
+    /^(MauTB|MVT)-/i,
+    'TB-',
+  );
   const fields = (
     <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-12">
       {!hideCode ? (
@@ -143,7 +158,7 @@ export function MaterialForm({
             >
               <FormLabel>
                 {intl.formatMessage({
-                  id: 'project.materials.fields.code',
+                  id: getMaterialCodeLabelMessageId(assetType),
                 })}
                 {codeMode === 'manual' && (
                   <span className="text-destructive"> *</span>
@@ -159,7 +174,7 @@ export function MaterialForm({
                     mode={mode}
                     codeMode={codeMode}
                     pattern={
-                      selectedModel ? `${materialCodePrefix}-001` : 'VT-MAU-001'
+                      selectedModel ? `${materialCodePrefix}-001` : 'TB-MAU-001'
                     }
                     resetKey={selectedModel?.id}
                     showCodeModeSelector={mode === 'create'}
@@ -178,6 +193,53 @@ export function MaterialForm({
           )}
         />
       ) : null}
+
+      <FormField
+        control={form.control}
+        name="assetType"
+        render={({ field }) => {
+          const currentAssetType = normalizeMaterialAssetType(field.value);
+          return (
+            <FormItem
+              className="md:col-span-12"
+              layout="horizontal"
+              labelWidth="md"
+            >
+              <FormLabel>
+                {intl.formatMessage({
+                  id: 'project.materials.fields.assetType',
+                })}
+              </FormLabel>
+              <FormControl>
+                {readOnly ? (
+                  <Input
+                    variant="md"
+                    value={intl.formatMessage({
+                      id: getMaterialAssetTypeMessageId(currentAssetType),
+                    })}
+                    readOnly
+                  />
+                ) : (
+                  <OptionSelect
+                    variant="md"
+                    value={currentAssetType ?? ''}
+                    options={assetTypeOptions}
+                    placeholder={intl.formatMessage({
+                      id: 'project.materials.assetType.placeholder',
+                    })}
+                    searchable={false}
+                    canDeselect
+                    onChange={(value) =>
+                      field.onChange(normalizeMaterialAssetType(value))
+                    }
+                  />
+                )}
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          );
+        }}
+      />
 
       <FormField
         control={form.control}

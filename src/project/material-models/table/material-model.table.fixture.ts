@@ -23,7 +23,7 @@ const spec: TableSpec = {
     {
       kind: 'custom',
       id: 'group',
-      header: 'Nhóm VT',
+      header: 'Nhóm thiết bị',
       headerMessageId: 'materialGroups.columns.groupShort',
       size: 220,
     },

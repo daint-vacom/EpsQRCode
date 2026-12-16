@@ -145,6 +145,17 @@ export const en: Record<string, string> = {
   'materialGroups.columns.groupShort': 'Material group',
   'materialGroups.fields.parent': 'Parent group',
   'materialGroups.fields.root': 'Root group',
+  'materialGroups.fields.recommendedLabelTemplates':
+    'Recommended QR label templates',
+  'materialGroups.fields.recommendedLabelTemplatesPlaceholder':
+    'Select recommended label templates',
+  'materialGroups.fields.recommendedLabelTemplatesEmpty':
+    'No active label templates available.',
+  'materialGroups.fields.defaultLabelTemplate': 'Group default label template',
+  'materialGroups.fields.defaultLabelTemplatePlaceholder':
+    'No group default (use asset type or inherit)',
+  'materialGroups.fields.inheritedLabelTemplatesHint':
+    'Inherited from parent group: {templates}',
   'materialGroups.select.placeholder': 'Select a material group',
   'materialGroups.select.search': 'Search by group name or code',
   'materialGroups.select.empty': 'No matching active material groups.',

@@ -160,6 +160,7 @@ export async function loadMaterialFilterSummary(
     | 'status'
     | 'groupIds'
     | 'modelIds'
+    | 'assetTypes'
     | 'statuses'
     | 'scanStates'
     | 'updatedFrom'

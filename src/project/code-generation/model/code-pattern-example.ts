@@ -29,8 +29,8 @@ const CODE_PATTERN_EXAMPLE_CONFIG = {
 } as const;
 
 export const DEFAULT_CODE_GENERATION_PATTERNS = {
-  material_group: 'NVT-{SEQ:5}',
-  material_model: 'MVT-{SEQ:5}',
+  material_group: 'NhomTB-{SEQ:5}',
+  material_model: 'MauTB-{SEQ:5}',
   material_specification: 'TS-{SEQ:5}',
 } as const;
 

@@ -24,6 +24,8 @@ export const materialLabelMessagesVi: Record<string, string> = {
   'project.materialLabels.select.searchTemplates': 'Tìm theo tên hoặc mô tả',
   'project.materialLabels.select.emptyTemplates': 'Không có mẫu nhãn phù hợp.',
   'project.materialLabels.select.noDescription': 'Chưa có mô tả',
+  'project.materialLabels.select.recommendedBadge': 'Khuyên dùng',
+  'project.materialLabels.select.defaultBadge': 'Mặc định',
   'project.materialLabels.actions.create': 'Tạo mẫu nhãn',
   'project.materialLabels.actions.edit': 'Chỉnh sửa mẫu',
   'project.materialLabels.actions.deactivate': 'Tắt mẫu',
@@ -66,6 +68,17 @@ export const materialLabelMessagesVi: Record<string, string> = {
   'project.materialLabels.fields.size': 'Kích thước',
   'project.materialLabels.fields.status': 'Trạng thái',
   'project.materialLabels.fields.default': 'Mẫu mặc định',
+  'project.materialLabels.fields.recommendedAssetTypes': 'Áp dụng cho loại',
+  'project.materialLabels.fields.defaultForAssetType': 'Mặc định cho loại này',
+  'project.materialLabels.fields.recommendedGroups':
+    'Khuyên dùng cho nhóm thiết bị',
+  'project.materialLabels.fields.recommendedGroupsPlaceholder':
+    'Chọn nhóm thiết bị khuyên dùng',
+  'project.materialLabels.fields.recommendedGroupsEmpty':
+    'Không có nhóm thiết bị.',
+  'project.materialLabels.fields.defaultGroups': 'Mặc định cho các nhóm',
+  'project.materialLabels.fields.defaultGroupsPlaceholder':
+    'Chọn nhóm đặt mẫu này làm mặc định',
   'project.materialLabels.fields.template': 'Mẫu nhãn',
   'project.materialLabels.fields.material': 'Thiết bị',
   'project.materialLabels.fields.searchMaterials': 'Tìm thiết bị',
@@ -146,6 +159,7 @@ export const materialLabelMessagesVi: Record<string, string> = {
   'project.materialLabels.elements.line': 'Đường kẻ',
   'project.materialLabels.defaults.newText': 'Văn bản mới',
   'project.materialLabels.materialFields.code': 'Mã thiết bị',
+  'project.materialLabels.materialFields.codeLabel': 'Nhãn mã (TSCĐ / CCDC)',
   'project.materialLabels.materialFields.qrCode': 'Mã QR',
   'project.materialLabels.materialFields.name': 'Tên thiết bị',
   'project.materialLabels.materialFields.modelName': 'Tên mẫu thiết bị',
@@ -195,6 +209,8 @@ export const materialLabelMessagesEn: Record<string, string> = {
   'project.materialLabels.select.emptyTemplates':
     'No matching label templates.',
   'project.materialLabels.select.noDescription': 'No description',
+  'project.materialLabels.select.recommendedBadge': 'Recommended',
+  'project.materialLabels.select.defaultBadge': 'Default',
   'project.materialLabels.actions.create': 'Create template',
   'project.materialLabels.actions.edit': 'Edit template',
   'project.materialLabels.actions.deactivate': 'Deactivate template',
@@ -237,6 +253,18 @@ export const materialLabelMessagesEn: Record<string, string> = {
   'project.materialLabels.fields.size': 'Size',
   'project.materialLabels.fields.status': 'Status',
   'project.materialLabels.fields.default': 'Default template',
+  'project.materialLabels.fields.recommendedAssetTypes':
+    'Applies to asset types',
+  'project.materialLabels.fields.defaultForAssetType': 'Default for this type',
+  'project.materialLabels.fields.recommendedGroups':
+    'Recommended for material groups',
+  'project.materialLabels.fields.recommendedGroupsPlaceholder':
+    'Select material groups',
+  'project.materialLabels.fields.recommendedGroupsEmpty':
+    'No material groups available.',
+  'project.materialLabels.fields.defaultGroups': 'Default for groups',
+  'project.materialLabels.fields.defaultGroupsPlaceholder':
+    'Select groups using this template as default',
   'project.materialLabels.fields.template': 'Label template',
   'project.materialLabels.fields.material': 'Material',
   'project.materialLabels.fields.searchMaterials': 'Search materials',
@@ -318,6 +346,7 @@ export const materialLabelMessagesEn: Record<string, string> = {
   'project.materialLabels.elements.line': 'Line',
   'project.materialLabels.defaults.newText': 'New text',
   'project.materialLabels.materialFields.code': 'Material code',
+  'project.materialLabels.materialFields.codeLabel': 'Code label (TSCĐ / CCDC)',
   'project.materialLabels.materialFields.qrCode': 'QR code',
   'project.materialLabels.materialFields.name': 'Material name',
   'project.materialLabels.materialFields.modelName': 'Material model',

@@ -327,6 +327,7 @@ export function MaterialEditorPage() {
     const { codeMode, ...formValues } = values;
     const payload: MaterialFormValues = {
       ...formValues,
+      assetType: values.assetType ?? null,
       code: isEdit || codeMode === 'manual' ? values.code.trim() : '',
       hiddenSpecificationIds,
       nameOverride:
@@ -690,6 +691,7 @@ function mapMaterialToForm(material: Material): MaterialFormSchemaValues {
   return {
     code: material.code,
     codeMode: 'manual',
+    assetType: material.assetType ?? null,
     modelId: material.modelId,
     useModelImages: material.useModelImages,
     nameOverride: material.nameOverride ?? '',

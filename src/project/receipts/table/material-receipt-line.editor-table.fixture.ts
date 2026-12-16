@@ -14,7 +14,7 @@ const spec: EditorTableSpec = {
   viewport: { mode: 'remaining' },
   toolbar: {
     title: 'Thiết bị đã nhập',
-    addLabel: 'Chọn mẫu VT',
+    addLabel: 'Chọn mẫu thiết bị',
     addVariant: 'primary',
   },
   multiEdit: {
@@ -41,6 +41,13 @@ const spec: EditorTableSpec = {
       id: 'model',
       header: 'Mẫu thiết bị',
       widthClass: 'min-w-[280px]',
+    },
+    {
+      kind: 'custom',
+      id: 'assetType',
+      header: 'Loại',
+      headerMessageId: 'project.materials.fields.assetTypeShort',
+      widthClass: 'w-44',
     },
     {
       kind: 'number',

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ROUTES } from '@/constants/routes';
+import { useMaterialGroupsQuery } from '@/project/material-groups/hooks/use-material-groups';
 import type { Material } from '@/project/materials/model/material';
+import type { MaterialAssetType } from '@/project/materials/model/material-asset-type';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { getMaterialQrUrl } from '@/project/materials/utils/material-qr';
 import {
@@ -71,6 +73,10 @@ type TemplateMetadata = {
   heightMm: number;
   isDefault: boolean;
   isActive: boolean;
+  recommendedAssetTypes: MaterialAssetType[];
+  defaultAssetTypes: MaterialAssetType[];
+  recommendedGroupIds: string[];
+  defaultGroupIds: string[];
 };
 
 export function MaterialLabelTemplateEditorPage() {
@@ -99,6 +105,9 @@ export function MaterialLabelTemplateEditorPage() {
   const templatesQuery = useMaterialLabelTemplatesQuery(
     !isPermissionsPending && canManage,
   );
+  const groupsQuery = useMaterialGroupsQuery(
+    !isPermissionsPending && canManage,
+  );
   const saveMutation = useSaveMaterialLabelTemplateMutation();
   const saveTemplate = saveMutation.mutateAsync;
   const canvasElementRef = useRef<HTMLCanvasElement>(null);
@@ -123,6 +132,10 @@ export function MaterialLabelTemplateEditorPage() {
     heightMm: LABEL_DEFAULT_HEIGHT_MM,
     isDefault: false,
     isActive: true,
+    recommendedAssetTypes: [],
+    defaultAssetTypes: [],
+    recommendedGroupIds: [],
+    defaultGroupIds: [],
   });
   const [previewMaterial, setPreviewMaterial] = useState<Material | null>(null);
   const [previewRevision, setPreviewRevision] = useState(0);
@@ -293,6 +306,10 @@ export function MaterialLabelTemplateEditorPage() {
       heightMm: template.heightMm,
       isDefault: template.isDefault,
       isActive: template.isActive,
+      recommendedAssetTypes: [...(template.recommendedAssetTypes ?? [])],
+      defaultAssetTypes: [...(template.defaultAssetTypes ?? [])],
+      recommendedGroupIds: [...(template.recommendedGroupIds ?? [])],
+      defaultGroupIds: [...(template.defaultGroupIds ?? [])],
     });
   }, [template]);
 
@@ -1043,6 +1060,10 @@ export function MaterialLabelTemplateEditorPage() {
         design: serializeMaterialLabelDesign(canvas),
         isDefault: metadata.isDefault,
         isActive: metadata.isActive,
+        recommendedAssetTypes: metadata.recommendedAssetTypes,
+        defaultAssetTypes: metadata.defaultAssetTypes,
+        recommendedGroupIds: metadata.recommendedGroupIds,
+        defaultGroupIds: metadata.defaultGroupIds,
       });
       toast.success(
         intl.formatMessage({ id: 'project.materialLabels.toasts.saved' }),
@@ -1427,6 +1448,7 @@ export function MaterialLabelTemplateEditorPage() {
                   selectedObject={selectedObject}
                   metadata={metadata}
                   isEditing={isEditing}
+                  materialGroups={groupsQuery.data ?? []}
                   previewMaterial={previewMaterial}
                   onPreviewMaterialChange={(material) =>
                     setPreviewMaterial(material ?? null)

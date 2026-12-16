@@ -268,7 +268,7 @@ describe('HandoverItemsEditorTable QR scanning', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Quét mã QR' }));
     const dialog = await screen.findByRole('dialog');
     const input = within(dialog).getByLabelText(
-      'Hoặc nhập mã vật tư / dán liên kết QR',
+      'Hoặc nhập mã thiết bị / dán liên kết QR',
     );
 
     fireEvent.change(input, {
@@ -300,7 +300,7 @@ describe('HandoverItemsEditorTable QR scanning', () => {
     await waitFor(() => {
       expect(
         within(within(dialog).getByRole('status')).getByText(
-          'Vật tư VT-001 đã có trong phiếu.',
+          'Thiết bị VT-001 đã có trong phiếu.',
         ),
       ).toBeInTheDocument();
     });

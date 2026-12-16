@@ -1,6 +1,10 @@
 import { useIntl } from 'react-intl';
 import { Badge } from '@/components/ui/badge';
 import type { MaterialCondition } from '../model/material';
+import {
+  getMaterialAssetTypeShortMessageId,
+  normalizeMaterialAssetType,
+} from '../model/material-asset-type';
 
 export function MaterialConditionBadge({
   value,
@@ -53,6 +57,33 @@ export function MaterialStatusBadge({ value }: { value: string | null }) {
   return (
     <Badge variant={value === 'loaned' ? 'secondary' : 'outline'}>
       {intl.formatMessage({ id: `project.materials.status.${value}` })}
+    </Badge>
+  );
+}
+
+export function MaterialAssetTypeBadge({
+  value,
+  size = 'md',
+  showEmpty = false,
+}: {
+  value: string | null | undefined;
+  size?: 'sm' | 'md';
+  showEmpty?: boolean;
+}) {
+  const intl = useIntl();
+  if (value === '…') return '…';
+  const normalized = normalizeMaterialAssetType(value);
+  if (!normalized) return showEmpty ? '—' : null;
+
+  return (
+    <Badge
+      variant={normalized === 'fixed_asset' ? 'primary' : 'info'}
+      appearance="light"
+      size={size}
+    >
+      {intl.formatMessage({
+        id: getMaterialAssetTypeShortMessageId(normalized),
+      })}
     </Badge>
   );
 }

@@ -252,12 +252,12 @@ export function readMaterialImportLinkedCodes(
     ].includes(scopeValue)
       ? 'material'
       : [
-          'mau',
-          'mau vat tu',
-          'mau thiet bi',
-          'material model',
-          'model',
-        ].includes(scopeValue)
+            'mau',
+            'mau vat tu',
+            'mau thiet bi',
+            'material model',
+            'model',
+          ].includes(scopeValue)
         ? 'model'
         : null;
     if (!scope) {
@@ -336,9 +336,10 @@ export function getMissingMaterialImportFields(
 }
 
 export function isMaterialImportExampleRow(row: SpreadsheetDataRow) {
+  const code = normalizeHeader(valueOf(row, 'material.code'));
   return (
-    normalizeHeader(valueOf(row, 'material.code')) ===
-      normalizeHeader('VT-MAU-001') &&
+    (code === normalizeHeader('TB-MAU-001') ||
+      code === normalizeHeader('VT-MAU-001')) &&
     normalizeHeader(valueOf(row, 'material.note')) ===
       normalizeHeader('Dữ liệu mẫu')
   );

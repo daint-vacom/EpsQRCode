@@ -21,7 +21,7 @@ export const receiptMessagesVi: Record<string, string> = {
   'receipts.actions.addMaterialsFromExcel': 'Thêm {count} thiết bị vào phiếu',
   'receipts.actions.recordExcelReceipt': 'Ghi nhận nhập kho',
   'receipts.actions.pendingCount': 'Thiết bị chờ nhận',
-  'receipts.actions.chooseModels': 'Chọn mẫu VT',
+  'receipts.actions.chooseModels': 'Chọn mẫu thiết bị',
   'receipts.actions.chooseRegistrationParties': 'Chọn đơn vị',
   'receipts.actions.back': 'Quay lại danh sách phiếu nhập',
   'receipts.columns.receipt': 'Phiếu nhập',

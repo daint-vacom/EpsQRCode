@@ -22,6 +22,10 @@ import {
   mapPublicSpecificationSettings,
 } from '@/project/material-models/model/material-model';
 import { MaterialSpreadsheetImportDialog } from '@/project/materials/components/material-spreadsheet-dialog';
+import {
+  normalizeMaterialAssetType,
+  type MaterialAssetType,
+} from '@/project/materials/model/material-asset-type';
 import type { MaterialSpreadsheetImportDraftRow } from '@/project/materials/spreadsheet/material-spreadsheet-import';
 import { useWarehousesQuery } from '@/project/warehouses/hooks/use-warehouses';
 import { useQueries } from '@tanstack/react-query';
@@ -529,6 +533,24 @@ export function MaterialReceiptEditorPage() {
       ),
     [representatives],
   );
+  const assetTypeByClientId = useMemo(() => {
+    const map = new Map<string, MaterialAssetType | null>();
+    for (const line of receipt?.lines ?? []) {
+      const fromItem = normalizeMaterialAssetType(
+        line.items[0]?.material?.assetType,
+      );
+      if (fromItem) map.set(line.id, fromItem);
+    }
+    for (const [clientId, representative] of Object.entries(representatives)) {
+      const value = normalizeMaterialAssetType(
+        representative.materialValues.assetType,
+      );
+      if (value !== null || !map.has(clientId)) {
+        map.set(clientId, value);
+      }
+    }
+    return map;
+  }, [receipt?.lines, representatives]);
   const watchedLines = form.watch('lines');
   const selectedGroupIds = useMemo(
     () =>
@@ -1600,12 +1622,80 @@ export function MaterialReceiptEditorPage() {
             createLine={createLine}
             modelById={modelById}
             materialNameByClientId={materialNameByClientId}
+            assetTypeByClientId={assetTypeByClientId}
             filterGroupIds={selectedGroupIds}
             receivingParties={custodians}
             receivingPartySelectionDisabled={
               readOnly || !selectedWarehouseId || saveBusy
             }
             readOnly={readOnly}
+            onAssetTypeChange={(clientId, modelId, assetType) => {
+              const model = modelsQuery.data?.find(
+                (item) => item.id === modelId,
+              );
+              const warehouse = warehouses.find(
+                (item) => item.id === form.getValues('warehouseId'),
+              );
+              setRepresentatives((current) => {
+                const existing = current[clientId];
+                if (existing && existing.materialValues.modelId === modelId) {
+                  return {
+                    ...current,
+                    [clientId]: {
+                      ...existing,
+                      materialValues: {
+                        ...existing.materialValues,
+                        assetType,
+                      },
+                    },
+                  };
+                }
+                return {
+                  ...current,
+                  [clientId]: {
+                    materialValues: {
+                      code: 'REPRESENTATIVE',
+                      assetType,
+                      modelId,
+                      useModelImages: true,
+                      nameOverride: '',
+                      descriptionOverride: '',
+                      unit: model?.unit ?? '',
+                      serialNumber: '',
+                      linkedCodes: [],
+                      placedIntoServiceDate: '',
+                      capitalSourceId: '',
+                      unitPriceOverride: null,
+                      isActive: true,
+                      ownerPartyId: warehouse?.id ?? '',
+                      ownerSnapshot: {
+                        kind: 'warehouse',
+                        code: warehouse?.code ?? '',
+                        name: warehouse?.name ?? '',
+                        representativeName: '',
+                        phone: '',
+                        email: '',
+                      },
+                      condition: 'good',
+                      note: '',
+                      specificationOverrides: {},
+                      specificationOverrideLabels: {},
+                      inspectionConfigs: [],
+                    },
+                    images: (model?.images ?? []).map((image) => ({
+                      ...image,
+                      storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
+                    })),
+                    publicDisplaySettings:
+                      model?.publicDisplaySettings ??
+                      DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
+                    publicSpecificationSettings: mapPublicSpecificationSettings(
+                      model?.specifications ?? [],
+                    ),
+                  },
+                };
+              });
+            }}
             toolbarContent={
               !readOnly ? (
                 <div className="flex flex-wrap items-center gap-2">

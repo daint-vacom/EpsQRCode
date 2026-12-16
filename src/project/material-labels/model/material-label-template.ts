@@ -1,3 +1,5 @@
+import type { MaterialAssetType } from '@/project/materials/model/material-asset-type';
+
 export interface MaterialLabelTemplateDesign {
   version: number;
   [key: string]: unknown;
@@ -12,6 +14,10 @@ export interface MaterialLabelTemplate {
   design: MaterialLabelTemplateDesign;
   isDefault: boolean;
   isActive: boolean;
+  recommendedAssetTypes?: MaterialAssetType[];
+  defaultAssetTypes?: MaterialAssetType[];
+  recommendedGroupIds?: string[];
+  defaultGroupIds?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -25,6 +31,10 @@ export interface MaterialLabelTemplateInput {
   design: MaterialLabelTemplateDesign;
   isDefault: boolean;
   isActive: boolean;
+  recommendedAssetTypes?: MaterialAssetType[];
+  defaultAssetTypes?: MaterialAssetType[];
+  recommendedGroupIds?: string[];
+  defaultGroupIds?: string[];
 }
 
 export interface MaterialLabelTemplatePreference {

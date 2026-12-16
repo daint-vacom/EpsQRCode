@@ -60,12 +60,14 @@ import {
   MaterialPublicSafetyInspectionScheduleTab,
 } from '../components/material-public-safety-inspection';
 import { MaterialQrCodeHoverCard } from '../components/material-qr-code-hover-card';
+import { MaterialAssetTypeBadge } from '../components/material-value-badges';
 import { useRecordMaterialQrScanMutation } from '../hooks/use-material-qr-tracking';
 import {
   useMaterialQuery,
   usePublicMaterialDetailQuery,
 } from '../hooks/use-materials';
 import type { Material, MaterialPublicDetail } from '../model/material';
+import { getMaterialCodeLabelMessageId } from '../model/material-asset-type';
 import { MATERIAL_PERMISSION_CODES } from '../model/material-permissions';
 import '@/project/material-labels/pages/material-label-print.css';
 
@@ -852,9 +854,19 @@ function MaterialSummarySidebar({
                 <FactIcon icon={QrCode} tone="primary" />
                 <Fact
                   label={intl.formatMessage({
-                    id: 'project.materials.fields.code',
+                    id: getMaterialCodeLabelMessageId(
+                      publicBasicInfo.assetType,
+                    ),
                   })}
-                  value={publicBasicInfo.code}
+                  value={
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <span>{publicBasicInfo.code}</span>
+                      <MaterialAssetTypeBadge
+                        value={publicBasicInfo.assetType}
+                        size="sm"
+                      />
+                    </span>
+                  }
                   className="flex min-w-0 flex-1 flex-col"
                 />
                 <span className="flex size-16 shrink-0 items-center justify-center rounded-lg border border-admin-primary-foam bg-white p-1">
@@ -967,9 +979,17 @@ function MaterialSummarySidebar({
             <FactIcon icon={QrCode} tone="primary" />
             <Fact
               label={intl.formatMessage({
-                id: 'project.materials.fields.code',
+                id: getMaterialCodeLabelMessageId(material.assetType),
               })}
-              value={material.code}
+              value={
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <span>{material.code}</span>
+                  <MaterialAssetTypeBadge
+                    value={material.assetType}
+                    size="sm"
+                  />
+                </span>
+              }
               className="flex min-w-0 flex-1 flex-col"
             />
             <span className="flex size-16 shrink-0 items-center justify-center rounded-lg border border-admin-primary-foam bg-white p-1">

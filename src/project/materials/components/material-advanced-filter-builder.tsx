@@ -18,10 +18,16 @@ import {
 import type { SelectOption } from '@/components/ui/option-select';
 import { OptionSelect } from '@/components/ui/option-select';
 import type { MaterialListFilters, MaterialStatus } from '../model/material';
+import {
+  getMaterialAssetTypeMessageId,
+  MATERIAL_ASSET_TYPE_FILTER_VALUES,
+  type MaterialAssetTypeFilterValue,
+} from '../model/material-asset-type';
 
 export type MaterialAdvancedFilterField =
   | 'groupIds'
   | 'modelIds'
+  | 'assetTypes'
   | 'statuses'
   | 'scanStates'
   | 'updatedAt';
@@ -39,6 +45,7 @@ export const EMPTY_MATERIAL_ADVANCED_FILTERS: MaterialAdvancedFilterRule[] = [];
 const ADVANCED_FILTER_FIELDS: readonly MaterialAdvancedFilterField[] = [
   'groupIds',
   'modelIds',
+  'assetTypes',
   'statuses',
   'scanStates',
   'updatedAt',
@@ -47,6 +54,7 @@ const ADVANCED_FILTER_FIELDS: readonly MaterialAdvancedFilterField[] = [
 const FIELD_MESSAGE_IDS: Record<MaterialAdvancedFilterField, string> = {
   groupIds: 'project.materials.advancedFilters.fields.groupId',
   modelIds: 'project.materials.advancedFilters.fields.modelId',
+  assetTypes: 'project.materials.advancedFilters.fields.assetTypes',
   statuses: 'project.materials.advancedFilters.fields.status',
   scanStates: 'project.materials.advancedFilters.fields.scanStates',
   updatedAt: 'project.materials.advancedFilters.fields.updatedAt',
@@ -59,6 +67,7 @@ export function toMaterialAdvancedFilters(
   MaterialListFilters,
   | 'groupIds'
   | 'modelIds'
+  | 'assetTypes'
   | 'statuses'
   | 'scanStates'
   | 'updatedFrom'
@@ -66,6 +75,7 @@ export function toMaterialAdvancedFilters(
 > {
   const selectedGroupIds = new Set<string>();
   const modelIds = new Set<string>();
+  const assetTypes = new Set<MaterialAssetTypeFilterValue>();
   const statuses = new Set<MaterialStatus>();
   const scanStates = new Set<'scanned' | 'not_scanned'>();
   const updatedAtRule = rules.find((rule) => rule.field === 'updatedAt');
@@ -82,6 +92,10 @@ export function toMaterialAdvancedFilters(
       }
     } else if (rule.field === 'modelIds') {
       rule.values.forEach((modelId) => modelIds.add(modelId));
+    } else if (rule.field === 'assetTypes') {
+      rule.values.forEach((assetType) =>
+        assetTypes.add(assetType as MaterialAssetTypeFilterValue),
+      );
     } else if (rule.field === 'statuses') {
       rule.values.forEach((status) => statuses.add(status as MaterialStatus));
     } else if (rule.field === 'scanStates') {
@@ -94,6 +108,7 @@ export function toMaterialAdvancedFilters(
   return {
     groupIds: selectedGroupIds.size > 0 ? [...selectedGroupIds] : undefined,
     modelIds: modelIds.size > 0 ? [...modelIds] : undefined,
+    assetTypes: assetTypes.size > 0 ? [...assetTypes] : undefined,
     statuses: statuses.size > 0 ? [...statuses] : undefined,
     scanStates: scanStates.size > 0 ? [...scanStates] : undefined,
     updatedFrom: updatedAtRule?.updatedFrom || undefined,
@@ -152,6 +167,18 @@ export function MaterialAdvancedFilterBuilder({
   const modelOptions = useMemo(
     () => getModelOptions(modelsQuery.data ?? []),
     [modelsQuery.data],
+  );
+  const assetTypeOptions = useMemo<MultiSelectOption[]>(
+    () =>
+      MATERIAL_ASSET_TYPE_FILTER_VALUES.map((assetType) => ({
+        value: assetType,
+        label: intl.formatMessage({
+          id: getMaterialAssetTypeMessageId(
+            assetType === 'unassigned' ? null : assetType,
+          ),
+        }),
+      })),
+    [intl],
   );
   const statusOptions = useMemo<MultiSelectOption[]>(
     () =>
@@ -270,6 +297,31 @@ export function MaterialAdvancedFilterBuilder({
           }
           onRetry={() => void modelsQuery.refetch({ cancelRefetch: false })}
           retryLabel={fieldLabel('common.actions.retry')}
+          disabled={disabled}
+          size="md"
+          showSelectedOptionWrapper
+          selectedOptionsLayout="fit"
+          className="min-w-0"
+        />
+      );
+    }
+
+    if (rule.field === 'assetTypes') {
+      return (
+        <MultiSelect
+          ariaLabel={fieldLabel(FIELD_MESSAGE_IDS.assetTypes)}
+          value={rule.values}
+          onChange={(values) => updateRule(rule.id, { values })}
+          options={assetTypeOptions}
+          placeholder={fieldLabel(
+            'project.materials.advancedFilters.placeholders.assetTypes',
+          )}
+          searchPlaceholder={fieldLabel(
+            'project.materials.advancedFilters.search',
+          )}
+          emptyMessage={fieldLabel(
+            'project.materials.advancedFilters.emptyValues',
+          )}
           disabled={disabled}
           size="md"
           showSelectedOptionWrapper

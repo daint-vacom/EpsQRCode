@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useCodeGenerationPatternsQuery } from '@/project/code-generation/hooks/use-code-generation-patterns';
 import { DEFAULT_CODE_GENERATION_PATTERNS } from '@/project/code-generation/model/code-pattern-example';
+import { useMaterialLabelTemplatesQuery } from '@/project/material-labels/hooks/use-material-label-templates';
 import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import { useMaterialGroupMaterialCountsQuery } from '@/project/materials/hooks/use-materials';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
@@ -77,6 +78,9 @@ export function MaterialGroupsPage() {
     codePatternsQuery.data?.find((item) => item.entityKey === 'material_group')
       ?.pattern ?? DEFAULT_CODE_GENERATION_PATTERNS.material_group;
   const query = useMaterialGroupsQuery(isPermissionsPending || canView);
+  const labelTemplatesQuery = useMaterialLabelTemplatesQuery(
+    !isPermissionsPending && canManage,
+  );
   const materialCountsQuery = useMaterialGroupMaterialCountsQuery(
     !isPermissionsPending && canViewMaterials,
   );
@@ -400,6 +404,7 @@ export function MaterialGroupsPage() {
         inspectionScopeId={createGroupId ?? undefined}
         onInspectionDraftsChange={setCreateInspectionConfigs}
         parentIdOptions={createParentIdOptions}
+        labelTemplates={labelTemplatesQuery.data ?? []}
       />
       <MaterialGroupFormDialog
         open={editOpen}
@@ -414,6 +419,7 @@ export function MaterialGroupsPage() {
         inspectionScopeId={editingGroup?.id}
         onInspectionDraftsChange={setEditInspectionConfigs}
         parentIdOptions={editParentIdOptions}
+        labelTemplates={labelTemplatesQuery.data ?? []}
       />
       <ConfirmDialog
         open={deletingGroup !== null}

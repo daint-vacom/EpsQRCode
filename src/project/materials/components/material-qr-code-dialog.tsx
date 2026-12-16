@@ -3,6 +3,7 @@ import { useIntl } from 'react-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import type { Material } from '../model/material';
+import { getMaterialCodeLabelMessageId } from '../model/material-asset-type';
 import {
   copyMaterialQrUrl,
   downloadMaterialQrPngs,
@@ -11,7 +12,10 @@ import {
 } from '../utils/material-qr';
 import { MaterialQrCode } from './material-qr-code';
 import { MaterialQrCodeDialogShell } from './material-qr-code-dialog-shell.generated';
-import { MaterialAvailabilityBadge } from './material-value-badges';
+import {
+  MaterialAssetTypeBadge,
+  MaterialAvailabilityBadge,
+} from './material-value-badges';
 
 export function MaterialQrCodeDialog({
   material,
@@ -91,9 +95,15 @@ export function MaterialQrCodeDialog({
         <div className="space-y-2 text-center">
           <p className="text-base font-semibold text-foreground">{name}</p>
           <p className="text-sm font-mono text-muted-foreground">
-            {material.code}
+            {intl.formatMessage({
+              id: getMaterialCodeLabelMessageId(material.assetType),
+            })}
+            : {material.code}
           </p>
-          <MaterialAvailabilityBadge value={material.isActive} />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <MaterialAssetTypeBadge value={material.assetType} size="sm" />
+            <MaterialAvailabilityBadge value={material.isActive} />
+          </div>
         </div>
 
         <div className="space-y-1.5 rounded-xl border border-border bg-muted/60 p-4">

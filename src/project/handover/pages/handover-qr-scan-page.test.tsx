@@ -100,7 +100,7 @@ describe('HandoverQrScanPage companion scanner', () => {
 
     expect(await screen.findByText('BG-NHAP')).toBeInTheDocument();
     const input = screen.getByLabelText(
-      'Hoặc nhập mã vật tư / dán liên kết QR',
+      'Hoặc nhập mã thiết bị / dán liên kết QR',
     );
     fireEvent.change(input, {
       target: { value: `https://eps.test/vat-tu/${materialId}?open=scan` },

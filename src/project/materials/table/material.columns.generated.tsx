@@ -31,7 +31,10 @@ import {
 import { MaterialIdentity } from '@/components/material-identity';
 import { MaterialAvailabilityCell } from '../components/material-availability-cell';
 import { MaterialQrCodeButton } from '../components/material-qr-code-button';
-import { MaterialConditionBadge } from '../components/material-value-badges';
+import {
+  MaterialAssetTypeBadge,
+  MaterialConditionBadge,
+} from '../components/material-value-badges';
 import type { Material } from '../model/material';
 
 export interface UseMaterialColumnsParams {
@@ -208,6 +211,17 @@ export function useMaterialColumns({
               (row.useModelImages ? row.modelImageUrl : undefined)
             }
           />
+        ),
+      }),
+      col.custom({
+        id: 'assetType',
+        header: intl.formatMessage({
+          id: 'project.materials.fields.assetTypeShort',
+        }),
+        size: 100,
+        enableSorting: false,
+        cell: (row) => (
+          <MaterialAssetTypeBadge value={row.assetType} showEmpty />
         ),
       }),
       col.custom({

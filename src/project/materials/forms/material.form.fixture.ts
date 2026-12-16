@@ -19,6 +19,19 @@ const spec: FormSpec = {
       labelWidth: 'md',
     },
     {
+      kind: 'select',
+      name: 'assetType',
+      label: 'Loại thiết bị',
+      labelMessageId: 'project.materials.fields.assetType',
+      width: 'full',
+      layout: 'horizontal',
+      labelWidth: 'md',
+      options: [
+        { value: 'fixed_asset', label: 'Tài sản cố định (TSCĐ)' },
+        { value: 'tool_equipment', label: 'Công cụ dụng cụ (CCDC)' },
+      ],
+    },
+    {
       kind: 'combobox',
       name: 'modelId',
       label: 'Mẫu thiết bị',

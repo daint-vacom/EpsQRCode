@@ -4,6 +4,7 @@ import type {
   MaterialGroup,
   MaterialGroupFilterSummary,
   MaterialGroupFormValues,
+  MaterialGroupLabelTemplateLink,
   MaterialGroupRow,
 } from '../model/material-group';
 import {
@@ -23,10 +24,33 @@ export async function loadMaterialGroups(
   signal?: AbortSignal,
 ): Promise<MaterialGroup[]> {
   assertSupabaseConfigured();
-  const rows = await request<MaterialGroupRow[]>(
-    supabaseApi.post('/rpc/list_material_groups', {}, { signal }),
-  );
-  return rows.map(mapMaterialGroupRow);
+  const [rows, labelLinks] = await Promise.all([
+    request<MaterialGroupRow[]>(
+      supabaseApi.post('/rpc/list_material_groups', {}, { signal }),
+    ),
+    request<MaterialGroupLabelTemplateLink[]>(
+      supabaseApi.post(
+        '/rpc/list_material_group_label_templates',
+        {},
+        { signal },
+      ),
+    ).catch(() => [] as MaterialGroupLabelTemplateLink[]),
+  ]);
+  const recommendedByGroup = new Map<string, string[]>();
+  const defaultByGroup = new Map<string, string>();
+  for (const link of labelLinks) {
+    const existing = recommendedByGroup.get(link.groupId) ?? [];
+    existing.push(link.templateId);
+    recommendedByGroup.set(link.groupId, existing);
+    if (link.isDefault) {
+      defaultByGroup.set(link.groupId, link.templateId);
+    }
+  }
+  return rows.map((row) => ({
+    ...mapMaterialGroupRow(row),
+    recommendedLabelTemplateIds: recommendedByGroup.get(row.id) ?? [],
+    defaultLabelTemplateId: defaultByGroup.get(row.id) ?? null,
+  }));
 }
 
 export async function loadMaterialGroupFilterSummary(
@@ -134,6 +158,9 @@ async function saveMaterialGroupWithSafetyInspectionConfigs(
             startsOn,
           }),
         ),
+        p_recommended_label_template_ids:
+          values.recommendedLabelTemplateIds ?? [],
+        p_default_label_template_id: values.defaultLabelTemplateId ?? null,
       },
     ),
   );
