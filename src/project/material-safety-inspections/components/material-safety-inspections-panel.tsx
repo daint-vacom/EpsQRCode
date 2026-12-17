@@ -145,7 +145,7 @@ export function MaterialSafetyInspectionsPanel({
                     : CircleX;
               const statusIconClassName =
                 inspection.status === 'in_progress'
-                  ? 'bg-[var(--color-warning-soft,var(--color-yellow-100))] text-[var(--color-warning-accent,var(--color-yellow-700))]'
+                  ? 'bg-[var(--color-warning-soft,var(--color-yellow-100))] text-[var(--color-warning-accent,var(--color-yellow-700))] dark:bg-yellow-950/70 dark:text-yellow-300'
                   : inspection.overallResult === 'passed'
                     ? 'bg-admin-success-bg text-admin-success-text'
                     : 'bg-destructive/10 text-destructive';

@@ -1,6 +1,7 @@
 import type { SafetyInspectionChecklistGroup } from '@/project/material-safety-inspections/model/safety-inspection-checklist';
 import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import { normalizeLinkedCodes } from '@/project/materials/model/linked-code';
+import { normalizeMaterialAssetType } from '@/project/materials/model/material-asset-type';
 import {
   createSignedStorageUrl,
   removeStorageObjects,
@@ -354,6 +355,7 @@ async function saveMaterialModel(
               startsOn,
             }),
           ),
+          p_asset_type: normalizeMaterialAssetType(values.assetType),
         },
       ),
     );
@@ -416,6 +418,7 @@ export async function createMaterialModelsBulk(
         code: item.code.trim(),
         name: item.name.trim(),
         groupId: item.groupId,
+        assetType: normalizeMaterialAssetType(item.assetType),
         description: item.description.trim() || null,
         manufacturer: item.manufacturer.trim() || null,
         unit: item.unit.trim() || null,

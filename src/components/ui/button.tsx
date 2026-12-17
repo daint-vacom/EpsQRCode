@@ -11,7 +11,7 @@ const buttonVariants = cva(
       variant: {
         primary:
           'bg-primary text-primary-foreground hover:bg-primary/90 data-[state=open]:bg-primary/90',
-        blue: 'bg-admin-blue-primary text-white hover:bg-admin-blue-dark data-[state=open]:bg-admin-blue-dark',
+        blue: 'bg-admin-blue-primary text-white hover:bg-[#0e5cd6] data-[state=open]:bg-[#0e5cd6]',
         success:
           'bg-[var(--color-success-accent,var(--color-green-600))] text-white hover:opacity-90 data-[state=open]:opacity-90',
         info: 'bg-[var(--color-info-accent,var(--color-violet-600))] text-white hover:opacity-90 data-[state=open]:opacity-90',

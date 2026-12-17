@@ -57,6 +57,7 @@ vi.mock('@/project/material-models/hooks/use-material-models', () => ({
         name: 'Máy đo',
         isActive: true,
         specifications: [],
+        effectiveSpecifications: [],
         images: [],
         description: '',
       },
@@ -481,9 +482,17 @@ describe('production material pages', () => {
     expect(
       screen.queryByRole('button', { name: /Chọn giá trị gợi ý/ }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Thêm thông số' }),
-    ).not.toBeInTheDocument();
+    const addSpecButton = screen.getByRole('button', {
+      name: 'Thêm thông số',
+    });
+    expect(addSpecButton).toBeInTheDocument();
+    await user.click(addSpecButton);
+    expect(screen.getByText('4 thông số')).toBeInTheDocument();
+    const customNameInput = screen.getByRole('textbox', {
+      name: 'Tên thông số 4',
+    });
+    await user.type(customNameInput, 'Hãng sản xuất');
+    expect(customNameInput).toHaveValue('Hãng sản xuất');
   }, 15000);
 
   it('opens inspection type configuration at the current material scope', async () => {

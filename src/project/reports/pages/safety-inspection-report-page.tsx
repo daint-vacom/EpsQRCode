@@ -433,9 +433,9 @@ export function SafetyInspectionReportPage({
       key: 'notInspected',
       labelId: 'reports.safetyInspection.summary.notInspected',
       count: reportQuery.data?.notInspectedMaterials ?? 0,
-      valueClassName: 'text-admin-red-primary',
+      valueClassName: 'text-admin-red-dark',
       icon: CircleAlert,
-      iconClassName: 'text-admin-red-primary',
+      iconClassName: 'text-admin-red-dark',
       percentage: getSummaryPercent(
         reportQuery.data?.notInspectedMaterials ?? 0,
       ),

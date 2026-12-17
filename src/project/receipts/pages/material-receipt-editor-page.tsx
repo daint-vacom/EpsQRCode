@@ -503,6 +503,7 @@ export function MaterialReceiptEditorPage() {
         code: string;
         groupId?: string | null;
         imageUrl?: string | null;
+        assetType?: MaterialAssetType | null;
       }
     >();
     for (const line of receipt?.lines ?? []) {
@@ -519,6 +520,7 @@ export function MaterialReceiptEditorPage() {
         code: model.code,
         groupId: model.groupId,
         imageUrl: model.imageUrl,
+        assetType: model.assetType,
       });
     }
     return models;
@@ -539,7 +541,10 @@ export function MaterialReceiptEditorPage() {
       const fromItem = normalizeMaterialAssetType(
         line.items[0]?.material?.assetType,
       );
-      if (fromItem) map.set(line.id, fromItem);
+      const fromModel = normalizeMaterialAssetType(
+        modelById.get(line.modelId)?.assetType,
+      );
+      if (fromItem ?? fromModel) map.set(line.id, fromItem ?? fromModel);
     }
     for (const [clientId, representative] of Object.entries(representatives)) {
       const value = normalizeMaterialAssetType(
@@ -550,7 +555,7 @@ export function MaterialReceiptEditorPage() {
       }
     }
     return map;
-  }, [receipt?.lines, representatives]);
+  }, [modelById, receipt?.lines, representatives]);
   const watchedLines = form.watch('lines');
   const selectedGroupIds = useMemo(
     () =>

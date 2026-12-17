@@ -40,6 +40,7 @@ export interface MaterialModelSnapshot {
   skipInitialInspection: boolean;
   useGroupSafetyInspectionChecklist: boolean;
   specifications: MaterialModelSpecification[];
+  customSpecifications?: MaterialModelSpecification[];
   safetyInspectionChecklist?: SafetyInspectionChecklistGroup[];
   hiddenSpecificationIds?: string[];
   publicDisplaySettings?: MaterialPublicDisplaySettings;
@@ -245,6 +246,7 @@ export interface MaterialFormValues {
   unit: string;
   specificationOverrides: Record<string, string[]>;
   specificationOverrideLabels?: Record<string, string[]>;
+  customSpecifications?: MaterialModelSpecification[];
   hiddenSpecificationIds?: string[];
   serialNumber: string;
   linkedCodes: LinkedCode[];
@@ -432,11 +434,7 @@ export interface MaterialListResult {
 }
 
 export type MaterialOwnerFilterType =
-  | 'department'
-  | 'team'
-  | 'person'
-  | 'warehouse'
-  | 'external';
+  'department' | 'team' | 'person' | 'warehouse' | 'external';
 
 export interface MaterialOwnerFilter {
   types: MaterialOwnerFilterType[];
@@ -472,10 +470,7 @@ export interface ApplyMaterialModelSyncInput {
 }
 
 export type MaterialHistoryAction =
-  | 'created'
-  | 'updated'
-  | 'model_synced'
-  | 'handover';
+  'created' | 'updated' | 'model_synced' | 'handover';
 export interface MaterialHistoryEntry {
   id: string;
   materialId: string;

@@ -143,6 +143,41 @@ html[data-app-density='large']:has([data-admin-density-scope]) {
 }
 
 .dark {
+  --admin-surface: var(--color-zinc-950);
+  --admin-surface-alt: var(--color-zinc-900);
+  --admin-neutral-bg: var(--color-zinc-900);
+  --admin-neutral-900: var(--color-zinc-50);
+  --admin-neutral-800: var(--color-zinc-100);
+  --admin-neutral-700: var(--color-zinc-200);
+  --admin-neutral-600: var(--color-zinc-300);
+  --admin-neutral-500: var(--color-zinc-400);
+  --admin-neutral-400: var(--color-zinc-500);
+  --admin-neutral-300: var(--color-zinc-700);
+  --admin-neutral-200: var(--color-zinc-800);
+  --admin-neutral-100: var(--color-zinc-800);
+  --admin-neutral-50: var(--color-zinc-900);
+  --admin-primary-soft: rgba(59, 130, 246, 0.18);
+  --admin-primary-foam: rgba(59, 130, 246, 0.22);
+  --admin-primary-bg: rgba(59, 130, 246, 0.14);
+  --admin-primary-bg-light: rgba(59, 130, 246, 0.1);
+  --admin-primary-bg-pale: rgba(59, 130, 246, 0.08);
+  --admin-primary-dark: var(--color-blue-400);
+  --admin-blue-dark: var(--color-blue-400);
+  --admin-blue-text: var(--color-blue-400);
+  --admin-blue-border: rgba(96, 165, 250, 0.35);
+  --admin-blue-bg: rgba(59, 130, 246, 0.14);
+  --admin-amber-dark: var(--color-amber-400);
+  --admin-amber-border: rgba(251, 191, 36, 0.35);
+  --admin-amber-bg: rgba(245, 158, 11, 0.14);
+  --admin-violet-dark: var(--color-violet-400);
+  --admin-violet-border: rgba(167, 139, 250, 0.35);
+  --admin-violet-bg: rgba(139, 92, 246, 0.14);
+  --admin-red-dark: var(--color-red-400);
+  --admin-red-light: rgba(248, 113, 113, 0.35);
+  --admin-red-bg: rgba(239, 68, 68, 0.14);
+  --admin-success-text: var(--color-green-400);
+  --admin-success-bg: rgba(34, 197, 94, 0.14);
+
   --background: var(--color-zinc-950);
   --foreground: var(--color-zinc-50);
   --disabled-foreground: var(--color-zinc-500);

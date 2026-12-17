@@ -1,3 +1,4 @@
+import { materialModelSpecificationSchema } from '@/project/material-models/model/material-model';
 import { safetyInspectionChecklistSchema } from '@/project/material-safety-inspections/model/safety-inspection-checklist';
 import { z } from 'zod';
 import { formatMessage } from '@/lib/validation';
@@ -62,6 +63,7 @@ export const materialFormSchema = z
     specificationOverrideLabels: z
       .record(z.string(), z.array(z.string()))
       .optional(),
+    customSpecifications: z.array(materialModelSpecificationSchema).optional(),
     inspectionSettingsOverrideEnabled: z.boolean().optional(),
     requiresInspectionOverride: z.boolean().optional(),
     inspectionIntervalValueOverride: z.preprocess(
@@ -86,6 +88,12 @@ export const materialFormSchema = z
         code: 'custom',
         path: ['modelId'],
         message: 'Vui lòng chọn mẫu thiết bị.',
+      });
+    if (!values.assetType)
+      context.addIssue({
+        code: 'custom',
+        path: ['assetType'],
+        message: formatMessage('project.materials.errors.assetTypeRequired'),
       });
     const ownerKind = values.ownerSnapshot?.kind ?? 'eps';
     if (!values.ownerPartyId && ownerKind !== 'other')

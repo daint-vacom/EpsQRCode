@@ -229,8 +229,11 @@ export function MaterialReceiptLineMaterialDrawer({
     (party) => party.id === warehouseId,
   );
   const currentModel = model ?? undefined;
+  const sourceSpecifications = material
+    ? material.modelSnapshot.specifications
+    : (currentModel?.effectiveSpecifications ?? currentModel?.specifications);
   const snapshotSpecifications =
-    currentModel?.specifications.filter(
+    sourceSpecifications?.filter(
       (specification) => !hiddenSpecificationIds.includes(specification.id),
     ) ?? null;
   const showInspectionTab = true;
@@ -278,7 +281,7 @@ export function MaterialReceiptLineMaterialDrawer({
     const baseValues: MaterialFormSchemaValues = {
       code: 'REPRESENTATIVE',
       codeMode: 'auto',
-      assetType: null,
+      assetType: model.assetType ?? null,
       modelId: model.id,
       nameOverride: '',
       descriptionOverride: '',
@@ -336,7 +339,7 @@ export function MaterialReceiptLineMaterialDrawer({
     );
     setPublicSpecificationSettings(
       mapPublicSpecificationSettings(
-        model.specifications,
+        model.effectiveSpecifications ?? model.specifications,
         representative?.publicSpecificationSettings,
       ),
     );
@@ -776,6 +779,9 @@ export function MaterialReceiptLineMaterialDrawer({
                       mode="material"
                       readOnly={readOnly}
                       specifications={snapshotSpecifications}
+                      customSpecifications={
+                        material?.modelSnapshot.customSpecifications ?? []
+                      }
                       publicVisibilityDisabled={
                         !publicDisplaySettings.basicInfo
                       }

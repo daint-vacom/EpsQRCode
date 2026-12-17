@@ -51,6 +51,7 @@ type MaterialSpecificationsEditorTableViewProps =
     })
   | (SharedTableViewProps & {
       mode: 'material';
+      onAddRow?: () => void;
     });
 
 export function MaterialSpecificationsEditorTableView({
@@ -76,7 +77,9 @@ export function MaterialSpecificationsEditorTableView({
   const intl = useIntl();
   const columnCount = mode === 'model' ? 6 : 5;
   const headerProps =
-    mode === 'model' ? { mode, count, onAddRow } : { mode, count };
+    mode === 'model'
+      ? { mode, count, onAddRow: onAddRow! }
+      : { mode, count, onAddRow };
 
   return (
     <>
@@ -157,7 +160,7 @@ export function MaterialSpecificationsEditorTableView({
                             })}
                           </span>
                         )}
-                        {mode === 'model' ? (
+                        {(mode === 'model' || onAddRow) && onAddRow ? (
                           <Button
                             type="button"
                             variant="outline"

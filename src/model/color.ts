@@ -23,7 +23,7 @@ export const COLOR_PRIMARY_CLASSES: Record<AppColor, string> = {
   blue: 'bg-admin-blue-primary',
   violet: 'bg-admin-violet-primary',
   red: 'bg-admin-red-primary',
-  green: 'bg-admin-success-text',
+  green: 'bg-[#388e2f]',
   amber: 'bg-admin-amber-primary',
   slate: 'bg-muted-foreground',
 };

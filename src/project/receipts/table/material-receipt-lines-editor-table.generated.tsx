@@ -449,6 +449,7 @@ export function MaterialReceiptLinesEditorTable({
                             {(() => {
                               const currentAssetType =
                                 assetTypeByClientId?.get(row?.clientId ?? '') ??
+                                modelById.get(row?.modelId ?? '')?.assetType ??
                                 null;
                               if (readOnly || !onAssetTypeChange) {
                                 return (
@@ -905,4 +906,5 @@ interface MaterialReceiptModelIdentity {
   code: string;
   groupId?: string | null;
   imageUrl?: string | null;
+  assetType?: MaterialAssetType | null;
 }

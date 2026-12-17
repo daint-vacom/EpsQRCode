@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ROUTES } from '@/constants/routes';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { buildPath, ROUTES } from '@/constants/routes';
 import { useCodeGenerationPatternsQuery } from '@/project/code-generation/hooks/use-code-generation-patterns';
 import { DEFAULT_CODE_GENERATION_PATTERNS } from '@/project/code-generation/model/code-pattern-example';
 import { useMaterialGroupQuery } from '@/project/material-groups/hooks/use-material-groups';
@@ -50,7 +50,12 @@ import type {
   MaterialModelImageDraft,
   MaterialPublicDisplaySettings,
 } from '../model/material-model';
-import { DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS } from '../model/material-model';
+import {
+  buildModelSpecificationsForSave,
+  DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
+  splitModelSpecificationsByGroup,
+  type MaterialGroupSpecificationOverride,
+} from '../model/material-model';
 import { MATERIAL_MODEL_PERMISSION_CODES } from '../model/material-model-permissions';
 import { MaterialGroupSpecificationsInheritedTable } from '../table/material-group-specifications-inherited-table';
 import { MaterialSpecificationsTable } from '../table/material-specifications-table';
@@ -88,8 +93,14 @@ export function MaterialModelEditorPage() {
     useState<MaterialPublicDisplaySettings>(
       DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
     );
+  const [groupSpecificationOverrides, setGroupSpecificationOverrides] =
+    useState<Record<string, MaterialGroupSpecificationOverride>>({});
+  const groupDataRef = useRef(groupQuery.data);
+  groupDataRef.current = groupQuery.data;
+  const previousGroupIdRef = useRef<string>('');
   const [activeTab, setActiveTab] = useState('general');
   const [inspectionScopeId] = useState(() => crypto.randomUUID());
+  const [inspectionConfigVersion, setInspectionConfigVersion] = useState(0);
   const [inspectionConfigs, setInspectionConfigs] = useState<
     SaveSafetyInspectionTypeConfigInput[]
   >([]);
@@ -109,7 +120,22 @@ export function MaterialModelEditorPage() {
 
   useEffect(() => {
     if (editingModel) {
-      form.reset(mapMaterialModelToFormValues(editingModel));
+      const mapped = mapMaterialModelToFormValues(editingModel);
+      const loadedGroupSpecifications =
+        groupDataRef.current?.id === editingModel.groupId
+          ? groupDataRef.current.specifications
+          : [];
+      const { groupOverrides, ownSpecifications } =
+        splitModelSpecificationsByGroup(
+          loadedGroupSpecifications,
+          mapped.specifications,
+        );
+      form.reset({
+        ...mapped,
+        specifications: ownSpecifications,
+      });
+      setGroupSpecificationOverrides(groupOverrides);
+      previousGroupIdRef.current = mapped.groupId;
       setGalleryImages(
         editingModel.images.map((image) => ({
           ...image,
@@ -122,10 +148,47 @@ export function MaterialModelEditorPage() {
       );
     } else if (!isEdit) {
       form.reset();
+      setGroupSpecificationOverrides({});
+      previousGroupIdRef.current = '';
       setGalleryImages([]);
       setPublicDisplaySettings(DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS);
     }
   }, [editingModel, form, isEdit]);
+
+  useEffect(() => {
+    if (!editingModel || !groupQuery.data) return;
+    if (groupQuery.data.id !== editingModel.groupId) return;
+    const currentSpecifications = form.getValues('specifications') ?? [];
+    const groupIds = new Set(
+      groupQuery.data.specifications.map((specification) => specification.id),
+    );
+    if (
+      !currentSpecifications.some((specification) =>
+        groupIds.has(specification.id),
+      )
+    ) {
+      return;
+    }
+    const { groupOverrides, ownSpecifications } =
+      splitModelSpecificationsByGroup(
+        groupQuery.data.specifications,
+        currentSpecifications,
+      );
+    setGroupSpecificationOverrides((current) => ({
+      ...groupOverrides,
+      ...current,
+    }));
+    form.setValue('specifications', ownSpecifications, {
+      shouldDirty: false,
+    });
+  }, [editingModel, form, groupQuery.data]);
+
+  useEffect(() => {
+    if (previousGroupIdRef.current && previousGroupIdRef.current !== groupId) {
+      setGroupSpecificationOverrides({});
+    }
+    previousGroupIdRef.current = groupId;
+  }, [groupId]);
 
   const handleSubmit = (values: MaterialModelFormValues) => {
     if (!canManage) return;
@@ -151,11 +214,19 @@ export function MaterialModelEditorPage() {
       );
       return;
     }
+    const nextValues: MaterialModelFormValues = {
+      ...values,
+      specifications: buildModelSpecificationsForSave(
+        groupQuery.data?.specifications ?? [],
+        groupSpecificationOverrides,
+        values.specifications,
+      ),
+    };
     if (isEdit && id) {
       updateMutation.mutate(
         {
           id,
-          values,
+          values: nextValues,
           images: galleryImages,
           previousImages: editingModel?.images ?? [],
           publicDisplaySettings,
@@ -166,7 +237,8 @@ export function MaterialModelEditorPage() {
             toast.success(
               intl.formatMessage({ id: 'materialModels.toasts.updated' }),
             );
-            navigate(ROUTES.PROJECT.MATERIAL_MODELS);
+            setInspectionConfigs([]);
+            setInspectionConfigVersion((current) => current + 1);
           },
           onError: (error) => toast.error(getApiErrorMessage(error)),
         },
@@ -175,17 +247,22 @@ export function MaterialModelEditorPage() {
     }
     createMutation.mutate(
       {
-        values,
+        values: nextValues,
         images: galleryImages,
         publicDisplaySettings,
         inspectionConfigs,
       },
       {
-        onSuccess: () => {
+        onSuccess: (savedId) => {
           toast.success(
             intl.formatMessage({ id: 'materialModels.toasts.created' }),
           );
-          navigate(ROUTES.PROJECT.MATERIAL_MODELS);
+          setInspectionConfigs([]);
+          setInspectionConfigVersion((current) => current + 1);
+          navigate(
+            buildPath(ROUTES.PROJECT.MATERIAL_MODEL_EDIT, { id: savedId }),
+            { replace: true },
+          );
         },
         onError: (error) => toast.error(getApiErrorMessage(error)),
       },
@@ -417,6 +494,22 @@ export function MaterialModelEditorPage() {
                   isLoading={groupQuery.isPending && groupQuery.isFetching}
                   error={groupQuery.isError ? groupQuery.error : null}
                   onRetry={() => void groupQuery.refetch()}
+                  canEdit={canManage}
+                  publicVisibilityDisabled={!publicDisplaySettings.basicInfo}
+                  overrides={groupSpecificationOverrides}
+                  onChangeOverride={(specificationId, override) => {
+                    setGroupSpecificationOverrides((current) => {
+                      if (!override) {
+                        const next = { ...current };
+                        delete next[specificationId];
+                        return next;
+                      }
+                      return {
+                        ...current,
+                        [specificationId]: override,
+                      };
+                    });
+                  }}
                 />
               </Card>
               <Card className="flex min-h-[32rem] min-w-0 shrink-0 flex-col overflow-hidden">
@@ -437,6 +530,7 @@ export function MaterialModelEditorPage() {
               <Card className="flex min-h-[32rem] min-w-0 flex-1 flex-col overflow-hidden">
                 <CardContent className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-5">
                   <SafetyInspectionTypeConfigs
+                    key={`${editingModel?.id ?? inspectionScopeId}-${inspectionConfigVersion}`}
                     scopeKind="model"
                     scopeId={editingModel?.id ?? inspectionScopeId}
                     scopeExists={Boolean(editingModel)}

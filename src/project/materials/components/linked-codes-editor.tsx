@@ -44,6 +44,9 @@ export function LinkedCodesEditor({
                 aria-label={intl.formatMessage({
                   id: 'project.materials.linkedCodes.label',
                 })}
+                placeholder={intl.formatMessage({
+                  id: 'project.materials.linkedCodes.labelPlaceholder',
+                })}
                 value={item.label}
                 readOnly={readOnly}
                 onChange={(event) =>
@@ -53,6 +56,9 @@ export function LinkedCodesEditor({
               <Input
                 aria-label={intl.formatMessage({
                   id: 'project.materials.linkedCodes.value',
+                })}
+                placeholder={intl.formatMessage({
+                  id: 'project.materials.linkedCodes.valuePlaceholder',
                 })}
                 value={item.value}
                 readOnly={readOnly}

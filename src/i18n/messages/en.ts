@@ -226,6 +226,15 @@ export const en: Record<string, string> = {
     'Deleted {count} technical specifications.',
   'materialModels.specifications.selection.deletedMaterial':
     'Deleted {count} specifications from this material.',
+  'materialModels.specifications.boolean.yes': 'Yes',
+  'materialModels.specifications.boolean.no': 'No',
+  'materialModels.specifications.inheritedBadge': 'From group',
+  'materialModels.specifications.overriddenBadge': 'Overridden',
+  'materialModels.specifications.customBadge': 'Custom field',
+  'materialModels.specifications.resetToGroupDefault':
+    'Restore group default value',
+  'materialModels.specifications.duplicateNameError':
+    'Specification name "{name}" is duplicated.',
   'materialModels.filters.searchPlaceholder': 'Search by model code or name',
   'materialModels.empty.search': 'No matching material models found.',
   'materialModels.select.placeholder': 'Select a material model',

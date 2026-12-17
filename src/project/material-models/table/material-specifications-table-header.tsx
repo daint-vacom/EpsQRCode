@@ -22,6 +22,7 @@ type MaterialSpecificationsTableHeaderProps = {
   | {
       mode: 'material';
       count: number;
+      onAddRow?: () => void;
     }
 );
 
@@ -81,7 +82,7 @@ export function MaterialSpecificationsTableHeader(
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null}
-        {props.mode === 'model' && props.count > 0 ? (
+        {(props.mode === 'model' || props.onAddRow) && props.count > 0 ? (
           <Button
             type="button"
             variant="outline"

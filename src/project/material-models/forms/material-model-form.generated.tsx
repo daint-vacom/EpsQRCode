@@ -11,6 +11,11 @@ import { useState, type KeyboardEvent } from 'react';
 import { CodeInputField } from '@/project/code-generation/components/code-input-field';
 import { MaterialGroupSelect } from '@/project/material-groups/components/material-group-select';
 import { LinkedCodesEditor } from '@/project/materials/components/linked-codes-editor';
+import {
+  getMaterialAssetTypeMessageId,
+  MATERIAL_ASSET_TYPES,
+  normalizeMaterialAssetType,
+} from '@/project/materials/model/material-asset-type';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import type { UseFormProps, UseFormReturn } from 'react-hook-form';
@@ -34,6 +39,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { NumericInput } from '@/components/ui/inputs/numeric-input';
+import { OptionSelect } from '@/components/ui/option-select';
+import type { SelectOption } from '@/components/ui/option-select';
 import { ShortcutTooltip } from '@/components/ui/shortcut-tooltip';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -47,6 +54,7 @@ export const materialModelDefaultValues: MaterialModelFormValues = {
   codeMode: 'auto',
   name: '',
   groupId: '',
+  assetType: null,
   description: '',
   manufacturer: '',
   unit: '',
@@ -81,6 +89,7 @@ export function mapMaterialModelToFormValues(
     codeMode: 'manual',
     name: entity.name,
     groupId: entity.groupId ?? '',
+    assetType: entity.assetType ?? null,
     description: entity.description,
     manufacturer: entity.manufacturer,
     unit: entity.unit,
@@ -126,6 +135,10 @@ export function MaterialModelForm({
 }: MaterialModelFormProps) {
   const intl = useIntl();
   const codeMode = form.watch('codeMode');
+  const assetTypeOptions: SelectOption[] = MATERIAL_ASSET_TYPES.map((type) => ({
+    value: type,
+    label: intl.formatMessage({ id: getMaterialAssetTypeMessageId(type) }),
+  }));
   const fields = (
     <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-12">
       <FormField
@@ -210,6 +223,43 @@ export function MaterialModelForm({
             <FormMessage />
           </FormItem>
         )}
+      />
+
+      <FormField
+        control={form.control}
+        name="assetType"
+        render={({ field }) => {
+          const currentAssetType = normalizeMaterialAssetType(field.value);
+          return (
+            <FormItem
+              className="md:col-span-12"
+              layout="horizontal"
+              labelWidth="md"
+            >
+              <FormLabel>
+                {intl.formatMessage({
+                  id: 'project.materials.fields.assetType',
+                })}
+              </FormLabel>
+              <FormControl>
+                <OptionSelect
+                  variant="md"
+                  value={currentAssetType ?? ''}
+                  options={assetTypeOptions}
+                  placeholder={intl.formatMessage({
+                    id: 'project.materials.assetType.placeholder',
+                  })}
+                  searchable={false}
+                  canDeselect
+                  onChange={(value) =>
+                    field.onChange(normalizeMaterialAssetType(value))
+                  }
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          );
+        }}
       />
 
       <FormField

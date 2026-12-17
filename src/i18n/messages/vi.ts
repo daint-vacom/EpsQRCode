@@ -300,6 +300,13 @@ export const vi: Record<string, string> = {
     'Đã xóa {count} thông số khỏi thiết bị này.',
   'materialModels.specifications.boolean.yes': 'Có',
   'materialModels.specifications.boolean.no': 'Không',
+  'materialModels.specifications.inheritedBadge': 'Từ nhóm',
+  'materialModels.specifications.overriddenBadge': 'Đã sửa giá trị',
+  'materialModels.specifications.customBadge': 'Riêng thiết bị',
+  'materialModels.specifications.resetToGroupDefault':
+    'Khôi phục giá trị mặc định từ nhóm',
+  'materialModels.specifications.duplicateNameError':
+    'Tên thông số kỹ thuật "{name}" đang bị trùng.',
   'materialModels.fields.availability': 'Sử dụng',
   'materialModels.empty.search': 'Không tìm thấy mẫu thiết bị phù hợp.',
   'materialModels.empty.list': 'Chưa có mẫu thiết bị.',

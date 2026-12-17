@@ -700,18 +700,29 @@ function MaterialSpecificationsCard({
     const hiddenSpecificationIds = new Set(
       material.modelSnapshot.hiddenSpecificationIds ?? [],
     );
-    return material.modelSnapshot.specifications
+    const customSpecificationIds = new Set(
+      (material.modelSnapshot.customSpecifications ?? []).map(
+        (specification) => specification.id,
+      ),
+    );
+    return [
+      ...material.modelSnapshot.specifications,
+      ...(material.modelSnapshot.customSpecifications ?? []),
+    ]
       .filter((specification) => !hiddenSpecificationIds.has(specification.id))
       .map((specification) => {
         const hasOverride = Object.prototype.hasOwnProperty.call(
           material.specificationOverrides,
           specification.id,
         );
+        const isCustom = customSpecificationIds.has(specification.id);
         const values = hasOverride
           ? material.specificationOverrides[specification.id]
-          : specification.values.length === 1
-            ? [specification.values[0]]
-            : [];
+          : isCustom
+            ? specification.values
+            : specification.values.length === 1
+              ? [specification.values[0]]
+              : [];
         const labelsByValue = new Map(
           specification.values.map((value, index) => [
             value,
@@ -780,12 +791,30 @@ function MaterialSpecificationsCard({
                     {specification.name}
                   </td>
                   <td className="break-words whitespace-normal px-3 py-2.5 align-top text-admin-neutral-700 sm:px-4">
-                    {specification.values
-                      .map((value, valueIndex) => {
-                        if (specification.dataType !== 'color') return value;
-                        return specification.valueLabels[valueIndex] || value;
-                      })
-                      .join(', ')}
+                    {specification.values.length > 0
+                      ? specification.values
+                          .map((value, valueIndex) => {
+                            if (specification.dataType === 'color') {
+                              return (
+                                specification.valueLabels[valueIndex] || value
+                              );
+                            }
+                            if (specification.dataType === 'boolean') {
+                              if (value === 'true') {
+                                return intl.formatMessage({
+                                  id: 'materialModels.specifications.boolean.yes',
+                                });
+                              }
+                              if (value === 'false') {
+                                return intl.formatMessage({
+                                  id: 'materialModels.specifications.boolean.no',
+                                });
+                              }
+                            }
+                            return value;
+                          })
+                          .join(', ')
+                      : '—'}
                   </td>
                 </tr>
               ))}
@@ -1267,11 +1296,11 @@ function MaterialQrLabelCard({
         icon={QrCode}
       >
         {!publicMode && printSnapshotQuery.isPending ? (
-          <div className="flex min-h-28 items-center justify-center rounded-lg border border-admin-neutral-300 bg-white p-4">
+          <div className="flex min-h-28 items-center justify-center rounded-lg border border-border bg-card p-4">
             <Skeleton className="h-20 w-36 rounded" />
           </div>
         ) : !publicMode && printSnapshotQuery.isError ? (
-          <div className="flex min-h-24 items-center justify-between gap-3 rounded-lg border border-admin-neutral-300 bg-white p-3 text-sm">
+          <div className="flex min-h-24 items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 text-sm">
             <span className="text-destructive">
               {intl.formatMessage({
                 id: 'project.materials.states.loadFailed',

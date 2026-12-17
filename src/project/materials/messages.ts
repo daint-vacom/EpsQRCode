@@ -299,7 +299,9 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.spreadsheet.fields.serialNumber': 'Số sê-ri',
   'project.materials.fields.linkedCodes': 'Mã liên kết',
   'project.materials.linkedCodes.label': 'Nhãn mã liên kết',
+  'project.materials.linkedCodes.labelPlaceholder': 'Nhãn mã (VD: Mã ERP)',
   'project.materials.linkedCodes.value': 'Giá trị mã liên kết',
+  'project.materials.linkedCodes.valuePlaceholder': 'Giá trị mã (VD: ERP-001)',
   'project.materials.linkedCodes.add': 'Thêm mã liên kết',
   'project.materials.linkedCodes.remove': 'Xóa mã liên kết',
   'project.materials.linkedCodes.pairRequired':
@@ -427,6 +429,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.bulk.deleteConfirm': 'Xóa {count} thiết bị',
   'project.materials.actions.save': 'Lưu thiết bị',
   'project.materials.actions.back': 'Quay lại danh sách thiết bị',
+  'project.materials.actions.chooseModel': 'Chọn',
   'project.materials.actions.retry': 'Thử tải lại',
   'project.materials.actions.printLabel': 'In nhãn',
   'project.materials.actions.cancel': 'Hủy',
@@ -743,6 +746,7 @@ export const materialMessagesVi: Record<string, string> = {
     'Không tải được thông tin thiết bị',
   'project.materials.errors.authorization':
     'Bạn không có quyền xem thông tin này.',
+  'project.materials.errors.assetTypeRequired': 'Vui lòng chọn loại thiết bị.',
   'project.materials.errors.mixedStatuses':
     'Vui lòng chỉ chọn thiết bị cùng trạng thái để lập một phiếu bàn giao.',
   'project.materials.errors.notFound': 'Thiết bị không tồn tại hoặc đã bị xóa.',
@@ -1367,7 +1371,9 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.spreadsheet.fields.serialNumber': 'Serial number',
   'project.materials.fields.linkedCodes': 'Linked codes',
   'project.materials.linkedCodes.label': 'Linked code label',
+  'project.materials.linkedCodes.labelPlaceholder': 'Code label (e.g. ERP)',
   'project.materials.linkedCodes.value': 'Linked code value',
+  'project.materials.linkedCodes.valuePlaceholder': 'Code value (e.g. ERP-001)',
   'project.materials.linkedCodes.add': 'Add linked code',
   'project.materials.linkedCodes.remove': 'Remove linked code',
   'project.materials.linkedCodes.pairRequired':
@@ -1491,6 +1497,7 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.bulk.deleteConfirm': 'Delete {count} materials',
   'project.materials.actions.save': 'Save material',
   'project.materials.actions.back': 'Back to materials',
+  'project.materials.actions.chooseModel': 'Choose',
   'project.materials.actions.retry': 'Retry',
   'project.materials.actions.printLabel': 'Print label',
   'project.materials.actions.cancel': 'Cancel',
@@ -1816,6 +1823,8 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.errors.loadDetailTitle': 'Could not load material details',
   'project.materials.errors.authorization':
     'You do not have permission to view this information.',
+  'project.materials.errors.assetTypeRequired':
+    'Please select an asset classification.',
   'project.materials.errors.mixedStatuses':
     'Select materials with the same status to create one handover.',
   'project.materials.errors.notFound':

@@ -9,8 +9,8 @@
  */
 import { useState, type KeyboardEvent } from 'react';
 import { CodeInputField } from '@/project/code-generation/components/code-input-field';
-import { MaterialModelSelect } from '@/project/material-models/components/material-model-select';
 import type { MaterialModel } from '@/project/material-models/model/material-model';
+import { MaterialModelSelectionDialog } from '@/project/receipts/components/material-model-selection-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import type { UseFormProps, UseFormReturn } from 'react-hook-form';
@@ -40,6 +40,7 @@ import type { SelectOption } from '@/components/ui/option-select';
 import { ShortcutTooltip } from '@/components/ui/shortcut-tooltip';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { MaterialIdentity } from '@/components/material-identity';
 import { LinkedCodesEditor } from '../components/linked-codes-editor';
 import {
   getMaterialAssetTypeMessageId,
@@ -84,6 +85,8 @@ export const materialDefaultValues: MaterialFormSchemaValues = {
   condition: 'good',
   note: '',
   specificationOverrides: {},
+  specificationOverrideLabels: {},
+  customSpecifications: [],
 };
 
 // TODO(scaffold): replace with the real entity type used for edit-mode mapping.
@@ -131,6 +134,7 @@ export function MaterialForm({
   capitalSourceIdOptions,
 }: MaterialFormProps) {
   const intl = useIntl();
+  const [isModelSelectionOpen, setIsModelSelectionOpen] = useState(false);
   const codeMode = form.watch('codeMode');
   const assetType = normalizeMaterialAssetType(form.watch('assetType'));
   const assetTypeOptions: SelectOption[] = MATERIAL_ASSET_TYPES.map((type) => ({
@@ -146,6 +150,73 @@ export function MaterialForm({
   );
   const fields = (
     <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-12">
+      <FormField
+        control={form.control}
+        name="modelId"
+        render={({ field }) => (
+          <FormItem
+            className="md:col-span-12"
+            layout="horizontal"
+            labelWidth="md"
+          >
+            <FormLabel>
+              {intl.formatMessage({
+                id: 'project.materials.fields.model',
+              })}
+              <span className="text-destructive"> *</span>
+            </FormLabel>
+            <FormControl>
+              {readOnly || mode === 'edit' ? (
+                selectedModel ? (
+                  <MaterialIdentity
+                    name={selectedModel.name}
+                    code={selectedModel.code}
+                    imageUrl={selectedModel.imageUrl}
+                  />
+                ) : (
+                  <Input variant="md" value="" readOnly />
+                )
+              ) : (
+                <div className="flex min-w-0 items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    onClick={() => setIsModelSelectionOpen(true)}
+                  >
+                    {intl.formatMessage({
+                      id: 'project.materials.actions.chooseModel',
+                    })}
+                  </Button>
+                  {selectedModel ? (
+                    <div className="min-w-0 flex-1">
+                      <MaterialIdentity
+                        name={selectedModel.name}
+                        code={selectedModel.code}
+                        imageUrl={selectedModel.imageUrl}
+                      />
+                    </div>
+                  ) : null}
+                  <MaterialModelSelectionDialog
+                    open={isModelSelectionOpen}
+                    onOpenChange={setIsModelSelectionOpen}
+                    selectionMode="single"
+                    selectedModelIds={field.value ? [field.value] : []}
+                    onConfirm={(selectedModels) => {
+                      const nextModel = selectedModels[0];
+                      if (nextModel) {
+                        field.onChange(nextModel.id);
+                      }
+                    }}
+                  />
+                </div>
+              )}
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
       {!hideCode ? (
         <FormField
           control={form.control}
@@ -209,6 +280,7 @@ export function MaterialForm({
                 {intl.formatMessage({
                   id: 'project.materials.fields.assetType',
                 })}
+                <span className="text-destructive"> *</span>
               </FormLabel>
               <FormControl>
                 {readOnly ? (
@@ -228,7 +300,7 @@ export function MaterialForm({
                       id: 'project.materials.assetType.placeholder',
                     })}
                     searchable={false}
-                    canDeselect
+                    canDeselect={false}
                     onChange={(value) =>
                       field.onChange(normalizeMaterialAssetType(value))
                     }
@@ -239,46 +311,6 @@ export function MaterialForm({
             </FormItem>
           );
         }}
-      />
-
-      <FormField
-        control={form.control}
-        name="modelId"
-        render={({ field }) => (
-          <FormItem
-            className="md:col-span-12"
-            layout="horizontal"
-            labelWidth="md"
-          >
-            <FormLabel>
-              {intl.formatMessage({
-                id: 'project.materials.fields.model',
-              })}
-              <span className="text-destructive"> *</span>
-            </FormLabel>
-            <FormControl>
-              {readOnly ? (
-                <Input
-                  variant="md"
-                  value={selectedModel?.name ?? ''}
-                  readOnly
-                />
-              ) : (
-                <MaterialModelSelect
-                  sourceMode="options"
-                  models={models}
-                  selectedModel={models.find(
-                    (model) => model.id === field.value,
-                  )}
-                  value={field.value}
-                  onChange={field.onChange}
-                  disabled={mode === 'edit'}
-                />
-              )}
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
       />
 
       <FormField

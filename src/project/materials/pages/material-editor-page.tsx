@@ -56,6 +56,7 @@ import {
   type MaterialFormValues,
   type MaterialImageDraft,
 } from '../model/material';
+import { normalizeMaterialAssetType } from '../model/material-asset-type';
 import { MATERIAL_PERMISSION_CODES } from '../model/material-permissions';
 
 const FORM_ID = 'material-editor-form';
@@ -82,6 +83,7 @@ export function MaterialEditorPage() {
   >([]);
   const [activeTab, setActiveTab] = useState('general');
   const [inspectionScopeId] = useState(() => crypto.randomUUID());
+  const [inspectionConfigVersion, setInspectionConfigVersion] = useState(0);
   const [inspectionConfigs, setInspectionConfigs] = useState<
     SaveSafetyInspectionTypeConfigInput[]
   >([]);
@@ -138,11 +140,25 @@ export function MaterialEditorPage() {
     () => [...modelGalleryImages, ...galleryImages],
     [galleryImages, modelGalleryImages],
   );
-  const snapshot = isEdit ? editingMaterial?.modelSnapshot : currentModel;
+  const baseSpecifications = isEdit
+    ? (editingMaterial?.modelSnapshot.specifications ?? null)
+    : currentModel
+      ? (currentModel.effectiveSpecifications ?? currentModel.specifications)
+      : null;
   const snapshotSpecifications =
-    snapshot?.specifications.filter(
+    baseSpecifications?.filter(
       (specification) => !hiddenSpecificationIds.includes(specification.id),
     ) ?? null;
+  const customSpecifications = form.watch('customSpecifications') ?? [];
+  const existingCustomSpecificationIds = useMemo(
+    () =>
+      new Set(
+        (editingMaterial?.modelSnapshot.customSpecifications ?? []).map(
+          (specification) => specification.id,
+        ),
+      ),
+    [editingMaterial],
+  );
 
   useEffect(() => {
     if (isEdit && editingMaterial) {
@@ -164,7 +180,10 @@ export function MaterialEditorPage() {
       );
       setPublicSpecificationSettings(
         mapPublicSpecificationSettings(
-          editingMaterial.modelSnapshot.specifications,
+          [
+            ...editingMaterial.modelSnapshot.specifications,
+            ...(editingMaterial.modelSnapshot.customSpecifications ?? []),
+          ],
           editingMaterial.publicSpecificationSettings,
         ),
       );
@@ -198,10 +217,13 @@ export function MaterialEditorPage() {
     if (selectionChanged) {
       form.setValue('specificationOverrides', {}, { shouldDirty: true });
       form.setValue('specificationOverrideLabels', {}, { shouldDirty: true });
+      form.setValue('customSpecifications', [], { shouldDirty: true });
       setHiddenSpecificationIds([]);
       setPublicDisplaySettings(currentModel.publicDisplaySettings);
       setPublicSpecificationSettings(
-        mapPublicSpecificationSettings(currentModel.specifications),
+        mapPublicSpecificationSettings(
+          currentModel.effectiveSpecifications ?? currentModel.specifications,
+        ),
       );
 
       const uploadedImages = galleryImages.filter(
@@ -229,6 +251,18 @@ export function MaterialEditorPage() {
       const currentUnit = form.getValues('unit');
       if (!currentUnit || currentUnit === previousModel?.unit) {
         form.setValue('unit', currentModel.unit, { shouldDirty: true });
+      }
+      const currentAssetType = normalizeMaterialAssetType(
+        form.getValues('assetType'),
+      );
+      if (
+        currentModel.assetType &&
+        (!currentAssetType || currentAssetType === previousModel?.assetType)
+      ) {
+        form.setValue('assetType', currentModel.assetType, {
+          shouldDirty: true,
+          shouldValidate: true,
+        });
       }
       hydratedModelId.current = selectedModelId;
     }
@@ -324,12 +358,64 @@ export function MaterialEditorPage() {
     const selectedModel = modelsQuery.data?.find(
       (model) => model.id === values.modelId,
     );
+    const inheritedSpecificationsForValidation = isEdit
+      ? (editingMaterial?.modelSnapshot.specifications ?? [])
+      : (selectedModel?.effectiveSpecifications ??
+        selectedModel?.specifications ??
+        []);
+    const customSpecificationsForSave = values.customSpecifications ?? [];
+    const seenSpecificationNames = new Set(
+      inheritedSpecificationsForValidation.map((specification) =>
+        specification.name.trim().toLowerCase(),
+      ),
+    );
+    for (const customSpec of customSpecificationsForSave) {
+      const normalizedName = customSpec.name.trim().toLowerCase();
+      if (seenSpecificationNames.has(normalizedName)) {
+        const message = intl.formatMessage(
+          { id: 'materialModels.specifications.duplicateNameError' },
+          { name: customSpec.name.trim() },
+        );
+        form.setError('customSpecifications', { type: 'manual', message });
+        setActiveTab('technical');
+        toast.error(message);
+        return;
+      }
+      seenSpecificationNames.add(normalizedName);
+    }
+
+    const validSpecificationIds = new Set([
+      ...inheritedSpecificationsForValidation.map((item) => item.id),
+      ...customSpecificationsForSave.map((item) => item.id),
+    ]);
+    const cleanedHiddenSpecificationIds = hiddenSpecificationIds.filter(
+      (idItem) => validSpecificationIds.has(idItem),
+    );
+    const cleanedPublicSpecificationSettings = Object.fromEntries(
+      Object.entries(publicSpecificationSettings).filter(([specId]) =>
+        validSpecificationIds.has(specId),
+      ),
+    );
+    const cleanedOverrides = Object.fromEntries(
+      Object.entries(values.specificationOverrides).filter(([specId]) =>
+        validSpecificationIds.has(specId),
+      ),
+    );
+    const cleanedOverrideLabels = Object.fromEntries(
+      Object.entries(values.specificationOverrideLabels ?? {}).filter(
+        ([specId]) => validSpecificationIds.has(specId),
+      ),
+    );
+
     const { codeMode, ...formValues } = values;
     const payload: MaterialFormValues = {
       ...formValues,
       assetType: values.assetType ?? null,
       code: isEdit || codeMode === 'manual' ? values.code.trim() : '',
-      hiddenSpecificationIds,
+      specificationOverrides: cleanedOverrides,
+      specificationOverrideLabels: cleanedOverrideLabels,
+      customSpecifications: customSpecificationsForSave,
+      hiddenSpecificationIds: cleanedHiddenSpecificationIds,
       nameOverride:
         values.nameOverride.trim() === selectedModel?.name.trim()
           ? ''
@@ -348,7 +434,7 @@ export function MaterialEditorPage() {
         images: galleryImages,
         previousImages: editingMaterial?.images ?? [],
         publicDisplaySettings,
-        publicSpecificationSettings,
+        publicSpecificationSettings: cleanedPublicSpecificationSettings,
         inspectionConfigs,
       },
       {
@@ -360,11 +446,16 @@ export function MaterialEditorPage() {
                 : 'project.materials.toasts.created',
             }),
           );
-          navigate(
-            buildPath(ROUTES.PROJECT.MATERIAL_DETAIL, {
-              id: isEdit ? id : savedId,
-            }),
-          );
+          setInspectionConfigs([]);
+          setInspectionConfigVersion((current) => current + 1);
+          if (!isEdit) {
+            navigate(
+              buildPath(ROUTES.PROJECT.MATERIAL_EDIT, {
+                id: savedId,
+              }),
+              { replace: true },
+            );
+          }
         },
         onError: (error) => toast.error(getApiErrorMessage(error)),
       },
@@ -381,10 +472,15 @@ export function MaterialEditorPage() {
         errors.inspectionIntervalUnitOverride ||
         errors.safetyInspectionChecklistOverride
         ? 'inspection'
-        : errors.specificationOverrides
+        : errors.specificationOverrides || errors.customSpecifications
           ? 'technical'
           : 'general',
     );
+    if (errors.customSpecifications) {
+      toast.error(
+        intl.formatMessage({ id: 'materialModels.errors.validation' }),
+      );
+    }
   };
 
   return (
@@ -471,7 +567,10 @@ export function MaterialEditorPage() {
               </TabsTrigger>
               <TabsTrigger
                 value="technical"
-                count={snapshotSpecifications?.length ?? 0}
+                count={
+                  (snapshotSpecifications?.length ?? 0) +
+                  customSpecifications.length
+                }
               >
                 <SlidersHorizontal className="size-4" aria-hidden="true" />
                 {intl.formatMessage({
@@ -604,59 +703,41 @@ export function MaterialEditorPage() {
               className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
               <Card className="min-h-[32rem] min-w-0 flex-1 flex-col overflow-hidden">
-                {snapshot ? (
-                  <MaterialSpecificationsTable
-                    mode="material"
-                    specifications={snapshotSpecifications}
-                    values={form.watch('specificationOverrides') ?? {}}
-                    valueLabels={
-                      form.watch('specificationOverrideLabels') ?? {}
-                    }
-                    publicSettings={publicSpecificationSettings}
-                    onPublicSettingsChange={setPublicSpecificationSettings}
-                    onChange={(next) =>
-                      form.setValue('specificationOverrides', next, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                    onValueLabelsChange={(next) =>
-                      form.setValue('specificationOverrideLabels', next, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                    onRemoveSpecifications={(ids) =>
-                      setHiddenSpecificationIds((current) =>
-                        Array.from(new Set([...current, ...ids])),
-                      )
-                    }
-                  />
-                ) : (
-                  <MaterialSpecificationsTable
-                    mode="material"
-                    specifications={null}
-                    values={form.watch('specificationOverrides') ?? {}}
-                    valueLabels={
-                      form.watch('specificationOverrideLabels') ?? {}
-                    }
-                    publicSettings={publicSpecificationSettings}
-                    onPublicSettingsChange={setPublicSpecificationSettings}
-                    onChange={(next) =>
-                      form.setValue('specificationOverrides', next, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                    onValueLabelsChange={(next) =>
-                      form.setValue('specificationOverrideLabels', next, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                    onRemoveSpecifications={() => {}}
-                  />
-                )}
+                <MaterialSpecificationsTable
+                  mode="material"
+                  specifications={snapshotSpecifications}
+                  customSpecifications={customSpecifications}
+                  existingCustomSpecificationIds={
+                    existingCustomSpecificationIds
+                  }
+                  onCustomSpecificationsChange={(next) =>
+                    form.setValue('customSpecifications', next, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                  values={form.watch('specificationOverrides') ?? {}}
+                  valueLabels={form.watch('specificationOverrideLabels') ?? {}}
+                  publicSettings={publicSpecificationSettings}
+                  onPublicSettingsChange={setPublicSpecificationSettings}
+                  onChange={(next) =>
+                    form.setValue('specificationOverrides', next, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                  onValueLabelsChange={(next) =>
+                    form.setValue('specificationOverrideLabels', next, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                  onRemoveSpecifications={(ids) =>
+                    setHiddenSpecificationIds((current) =>
+                      Array.from(new Set([...current, ...ids])),
+                    )
+                  }
+                />
               </Card>
             </TabsContent>
             <TabsContent
@@ -667,6 +748,7 @@ export function MaterialEditorPage() {
               <Card className="flex min-h-[32rem] min-w-0 flex-1 flex-col overflow-hidden">
                 <CardContent className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-5">
                   <SafetyInspectionTypeConfigs
+                    key={`${editingMaterial?.id ?? inspectionScopeId}-${inspectionConfigVersion}`}
                     scopeKind="material"
                     scopeId={editingMaterial?.id ?? inspectionScopeId}
                     scopeExists={Boolean(editingMaterial)}
@@ -726,6 +808,13 @@ function mapMaterialToForm(material: Material): MaterialFormSchemaValues {
     specificationOverrideLabels: {
       ...material.specificationOverrideLabels,
     },
+    customSpecifications: (
+      material.modelSnapshot.customSpecifications ?? []
+    ).map((specification) => ({
+      ...specification,
+      values: [...specification.values],
+      valueLabels: [...specification.valueLabels],
+    })),
     inspectionSettingsOverrideEnabled:
       material.inspectionSettingsOverrideEnabled,
     requiresInspectionOverride: inspectionSettings.requiresInspection,

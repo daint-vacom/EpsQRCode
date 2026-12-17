@@ -109,8 +109,8 @@ const tagMeta: Record<
   Xóa: {
     icon: Trash2,
     messageId: 'permissions.tags.delete',
-    className: 'border-admin-red-bg bg-admin-red-bg text-admin-red-primary',
-    mutedClassName: 'text-admin-red-primary/50',
+    className: 'border-admin-red-bg bg-admin-red-bg text-admin-red-dark',
+    mutedClassName: 'text-admin-red-dark/50',
   },
   Duyệt: {
     icon: CheckCircle2,

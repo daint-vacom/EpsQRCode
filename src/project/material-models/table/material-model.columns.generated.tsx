@@ -6,6 +6,7 @@
  */
 import { useMemo } from 'react';
 import { MaterialGroupIdentity } from '@/project/material-groups/components/material-group-identity';
+import { MaterialAssetTypeBadge } from '@/project/materials/components/material-value-badges';
 import type { ColumnDef, ColumnPinningState } from '@tanstack/react-table';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useIntl } from 'react-intl';
@@ -86,6 +87,17 @@ export function useMaterialModelColumns({
             code={row.code}
             imageUrl={row.imageUrl}
           />
+        ),
+      }),
+      col.custom({
+        id: 'assetType',
+        header: intl.formatMessage({
+          id: 'project.materials.fields.assetTypeShort',
+        }),
+        size: 100,
+        enableSorting: false,
+        cell: (row) => (
+          <MaterialAssetTypeBadge value={row.assetType} showEmpty />
         ),
       }),
       col.custom({

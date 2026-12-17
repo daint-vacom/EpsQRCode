@@ -44,12 +44,12 @@ const statusClasses: Record<string, string> = {
     'bg-primary-soft text-primary dark:bg-primary-soft dark:text-primary',
   secondary: 'bg-secondary text-secondary-foreground',
   success:
-    'bg-[var(--color-success-soft,var(--color-green-100))] text-[var(--color-success-accent,var(--color-green-800))]',
+    'bg-[var(--color-success-soft,var(--color-green-100))] text-[var(--color-success-accent,var(--color-green-800))] dark:bg-green-950/70 dark:text-green-300',
   warning:
-    'bg-[var(--color-warning-soft,var(--color-yellow-100))] text-[var(--color-warning-accent,var(--color-yellow-700))]',
-  info: 'bg-[var(--color-info-soft,var(--color-violet-100))] text-[var(--color-info-accent,var(--color-violet-700))]',
+    'bg-[var(--color-warning-soft,var(--color-yellow-100))] text-[var(--color-warning-accent,var(--color-yellow-700))] dark:bg-yellow-950/70 dark:text-yellow-300',
+  info: 'bg-[var(--color-info-soft,var(--color-violet-100))] text-[var(--color-info-accent,var(--color-violet-700))] dark:bg-violet-950/70 dark:text-violet-300',
   destructive:
-    'bg-[var(--color-destructive-soft,var(--color-red-50))] text-[var(--color-destructive-accent,var(--color-red-700))]',
+    'bg-[var(--color-destructive-soft,var(--color-red-50))] text-[var(--color-destructive-accent,var(--color-red-700))] dark:bg-red-950/70 dark:text-red-300',
   outline: 'border border-border bg-transparent text-secondary-foreground',
 };
 

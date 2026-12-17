@@ -1,6 +1,11 @@
 import { ROUTES } from '@/constants/routes';
+import { ACCOUNT_PERMISSION_CODES } from '@/project/accounts/model/account';
+import { CUSTODIAN_PERMISSION_CODES } from '@/project/custodians/model/custodian-permissions';
 import { HANDOVER_PERMISSION_CODES } from '@/project/handover/model/handover-permissions';
+import { MATERIAL_GROUP_PERMISSION_CODES } from '@/project/material-groups/model/material-group-permissions';
+import { MATERIAL_MODEL_PERMISSION_CODES } from '@/project/material-models/model/material-model-permissions';
 import { SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS } from '@/project/material-safety-inspections/model/safety-inspection-checklist-template';
+import { MATERIAL_SPECIFICATION_PERMISSION_CODES } from '@/project/material-specifications/model/material-specification-permissions';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { MATERIAL_RECEIPT_PERMISSION_CODES } from '@/project/receipts/model/material-receipt';
 import { WAREHOUSE_PERMISSION_CODES } from '@/project/warehouses/model/warehouse';
@@ -13,43 +18,54 @@ import { useUser } from '@/providers/user-provider';
 import { MainLayout } from '@/components/layouts/main-layout';
 import { useMyPendingDocumentCounts } from './use-my-pending-document-counts';
 
-const OPERATION_MENU_ACCESS: Record<
-  string,
-  { permission: string; messageId: string }
+export const MENU_VIEW_PERMISSIONS: Readonly<
+  Record<string, readonly string[]>
 > = {
-  [ROUTES.HOME]: {
-    permission: MATERIAL_PERMISSION_CODES.view,
-    messageId: 'project.navigation.overview',
-  },
-  [ROUTES.PROJECT.MATERIALS]: {
-    permission: MATERIAL_PERMISSION_CODES.view,
-    messageId: 'project.navigation.allMaterials',
-  },
-  [ROUTES.PROJECT.MATERIAL_QR_TRACKING]: {
-    permission: MATERIAL_PERMISSION_CODES.view,
-    messageId: 'project.navigation.qrTracking',
-  },
-  [ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES]: {
-    permission: MATERIAL_PERMISSION_CODES.view,
-    messageId: 'project.navigation.materialLabelTemplates',
-  },
-  [ROUTES.PROJECT.SAFETY_INSPECTION_CATALOG]: {
-    permission: MATERIAL_PERMISSION_CODES.view,
-    messageId: 'project.navigation.safetyChecklistTemplates',
-  },
-  [ROUTES.PROJECT.HANDOVERS]: {
-    permission: HANDOVER_PERMISSION_CODES.view,
-    messageId: 'project.navigation.handovers',
-  },
-  [ROUTES.PROJECT.WAREHOUSES]: {
-    permission: WAREHOUSE_PERMISSION_CODES.view,
-    messageId: 'project.navigation.warehouses',
-  },
-  [ROUTES.PROJECT.RECEIPTS]: {
-    permission: MATERIAL_RECEIPT_PERMISSION_CODES.view,
-    messageId: 'project.navigation.receipts',
-  },
+  [ROUTES.HOME]: [
+    MATERIAL_PERMISSION_CODES.view,
+    HANDOVER_PERMISSION_CODES.view,
+    MATERIAL_RECEIPT_PERMISSION_CODES.view,
+  ],
+  [ROUTES.PROJECT.REPORTS]: [MATERIAL_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.MATERIALS]: [MATERIAL_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.MATERIAL_QR_TRACKING]: [MATERIAL_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.MATERIALS_REQUIRING_INSPECTION]: [
+    MATERIAL_PERMISSION_CODES.view,
+  ],
+  [ROUTES.PROJECT.WAREHOUSE_STOCK]: [MATERIAL_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.SAFETY_INSPECTIONS]: [MATERIAL_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.HANDOVERS]: [HANDOVER_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.RECEIPTS]: [
+    MATERIAL_RECEIPT_PERMISSION_CODES.view,
+    HANDOVER_PERMISSION_CODES.manage,
+  ],
+  [ROUTES.PROJECT.MATERIAL_GROUPS]: [MATERIAL_GROUP_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.MATERIAL_MODELS]: [MATERIAL_MODEL_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES]: [MATERIAL_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.SAFETY_INSPECTION_CATALOG]:
+    SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS,
+  [ROUTES.PROJECT.MATERIAL_SPECIFICATIONS]: [
+    MATERIAL_SPECIFICATION_PERMISSION_CODES.view,
+  ],
+  [ROUTES.PROJECT.EPS_ORGANIZATIONS]: [CUSTODIAN_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.EXTERNAL_ORGANIZATIONS]: [
+    ACCOUNT_PERMISSION_CODES.externalView,
+  ],
+  [ROUTES.PROJECT.WAREHOUSES]: [WAREHOUSE_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.FILES]: ['files:file_manager:view'],
+  [ROUTES.PROJECT.ACCOUNTS]: [ACCOUNT_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.ROLE_PERMISSIONS]: ['system:roles:view'],
 };
+
+export function canViewMenuItemPath(
+  path: string | undefined,
+  hasPermission: (permission: string) => boolean,
+): boolean {
+  if (!path) return true;
+  const requiredPermissions = MENU_VIEW_PERMISSIONS[path];
+  if (!requiredPermissions) return true;
+  return requiredPermissions.some(hasPermission);
+}
 
 export function ProjectMainLayout() {
   const { hasPermission } = useUser();
@@ -75,40 +91,15 @@ export function ProjectMainLayout() {
       ? intl.formatMessage({ id: group.titleMessageId })
       : group.title,
     items: group.items
-      .filter((item) => {
-        if (item.path === ROUTES.PROJECT.SAFETY_INSPECTION_CATALOG) {
-          return SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS.some(
-            hasPermission,
-          );
-        }
-        const requirement = item.path
-          ? OPERATION_MENU_ACCESS[item.path]
-          : undefined;
-        if (!requirement) return true;
-        if (item.path === ROUTES.PROJECT.RECEIPTS) {
-          return (
-            hasPermission(requirement.permission) ||
-            hasPermission(HANDOVER_PERMISSION_CODES.manage)
-          );
-        }
-        return hasPermission(requirement.permission);
-      })
-      .map((item) => {
-        const requirement = item.path
-          ? OPERATION_MENU_ACCESS[item.path]
-          : undefined;
-        return requirement
+      .filter((item) => canViewMenuItemPath(item.path, hasPermission))
+      .map((item) =>
+        item.labelMessageId
           ? {
               ...item,
-              label: intl.formatMessage({ id: requirement.messageId }),
+              label: intl.formatMessage({ id: item.labelMessageId }),
             }
-          : item.labelMessageId
-            ? {
-                ...item,
-                label: intl.formatMessage({ id: item.labelMessageId }),
-              }
-            : item;
-      }),
+          : item,
+      ),
   })).filter((group) => group.items.length > 0);
   for (const group of menuGroups) {
     group.items = group.items.map((item) => {

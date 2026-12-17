@@ -1,6 +1,9 @@
 import { MATERIAL_MODEL_IMAGES_BUCKET } from '@/project/material-models/api/material-models.api';
-import { DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS } from '@/project/material-models/model/material-model';
-import type { MaterialPublicDisplaySettings } from '@/project/material-models/model/material-model';
+import {
+  DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
+  normalizeMaterialSpecificationEntry,
+  type MaterialPublicDisplaySettings,
+} from '@/project/material-models/model/material-model';
 import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import {
   createSignedStorageUrl,
@@ -413,6 +416,13 @@ export async function saveMaterial(
           p_expected_version: expectedVersion,
           p_values: {
             ...values,
+            ...(values.customSpecifications !== undefined
+              ? {
+                  customSpecifications: values.customSpecifications.map(
+                    normalizeMaterialSpecificationEntry,
+                  ),
+                }
+              : {}),
             specificationOverrideLabels:
               values.specificationOverrideLabels ?? {},
             hiddenSpecificationIds: values.hiddenSpecificationIds ?? [],
