@@ -108,11 +108,7 @@ export function ProjectMainLayout() {
     });
   }
   const menuItems = menuGroups.flatMap((group) => group.items);
-  const activePath =
-    pathname === ROUTES.PROJECT.SAFETY_INSPECTION_REPORT
-      ? ROUTES.PROJECT.REPORTS
-      : pathname;
-  const activeItem = menuItems.find((item) => item.path === activePath);
+  const activeItem = menuItems.find((item) => item.path === pathname);
   const breadcrumbCurrent = activeItem?.label ?? 'Quản lý thiết bị';
 
   return (

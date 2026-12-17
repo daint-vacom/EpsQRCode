@@ -1,4 +1,5 @@
-import { materialDashboardKeys } from '@/project/dashboard/hooks/use-material-dashboard';
+import { accountingDashboardKeys } from '@/project/dashboard/hooks/use-accounting-dashboard';
+import { handoverDashboardKeys } from '@/project/dashboard/hooks/use-handover-dashboard';
 import { pendingDocumentCountsKey } from '@/project/layout/use-my-pending-document-counts';
 import { saveHandoverMaterial } from '@/project/materials/api/materials.api';
 import { materialKeys } from '@/project/materials/hooks/use-materials';
@@ -161,7 +162,8 @@ export function useSaveHandoverMaterialMutation() {
       queryClient.invalidateQueries({
         queryKey: ['project', 'material-safety-inspections'],
       });
-      queryClient.invalidateQueries({ queryKey: materialDashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: handoverDashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: accountingDashboardKeys.all });
     },
   });
 }
@@ -217,7 +219,8 @@ export function useWarehouseHandoverActionMutation() {
       queryClient.invalidateQueries({ queryKey: handoverKeys.all });
       queryClient.invalidateQueries({ queryKey: ['project', 'materials'] });
       queryClient.invalidateQueries({ queryKey: warehouseStockKeys.all });
-      queryClient.invalidateQueries({ queryKey: materialDashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: handoverDashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: accountingDashboardKeys.all });
       queryClient.invalidateQueries({
         queryKey: handoverKeys.detail(input.id),
       });

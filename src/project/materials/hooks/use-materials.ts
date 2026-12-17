@@ -1,4 +1,6 @@
-import { materialDashboardKeys } from '@/project/dashboard/hooks/use-material-dashboard';
+import { accountingDashboardKeys } from '@/project/dashboard/hooks/use-accounting-dashboard';
+import { handoverDashboardKeys } from '@/project/dashboard/hooks/use-handover-dashboard';
+import { safetyInspectionReportKeys } from '@/project/reports/hooks/use-safety-inspection-report';
 import {
   useMutation,
   useQueries,
@@ -231,7 +233,13 @@ export function useSaveMaterialMutation() {
           queryKey: ['project', 'material-safety-inspections'],
         }),
         queryClient.invalidateQueries({
-          queryKey: materialDashboardKeys.all,
+          queryKey: accountingDashboardKeys.all,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: handoverDashboardKeys.all,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: safetyInspectionReportKeys.all,
         }),
       ]),
   });

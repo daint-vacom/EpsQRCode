@@ -1,3 +1,5 @@
+import { accountingDashboardKeys } from '@/project/dashboard/hooks/use-accounting-dashboard';
+import { handoverDashboardKeys } from '@/project/dashboard/hooks/use-handover-dashboard';
 import { pendingDocumentCountsKey } from '@/project/layout/use-my-pending-document-counts';
 import { warehouseStockKeys } from '@/project/warehouse-stock/hooks/use-warehouse-stock';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -124,7 +126,10 @@ function useReceiptMutation<TInput, TOutput>(
       queryClient.invalidateQueries({ queryKey: materialReceiptKeys.all });
       queryClient.invalidateQueries({ queryKey: ['project', 'materials'] });
       queryClient.invalidateQueries({ queryKey: ['project', 'handovers'] });
+      queryClient.invalidateQueries({ queryKey: accountingDashboardKeys.all });
       queryClient.invalidateQueries({ queryKey: warehouseStockKeys.all });
+      queryClient.invalidateQueries({ queryKey: accountingDashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: handoverDashboardKeys.all });
       const id = (input as { id?: string }).id;
       if (id) {
         queryClient.invalidateQueries({
@@ -170,6 +175,7 @@ export function useSaveMaterialReceiptRepresentativeMutation() {
       queryClient.invalidateQueries({ queryKey: materialReceiptKeys.lists() });
       queryClient.invalidateQueries({ queryKey: ['project', 'materials'] });
       queryClient.invalidateQueries({ queryKey: ['project', 'handovers'] });
+      queryClient.invalidateQueries({ queryKey: accountingDashboardKeys.all });
     },
   });
 }

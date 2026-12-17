@@ -5,7 +5,7 @@ export const reportMessagesVi: Record<string, string> = {
     'Thống kê thiết bị cần kiểm định hoặc đã kiểm định trong kỳ theo nhóm, mẫu thiết bị và đơn vị EPS.',
   'reports.safetyInspection.back': 'Quay lại báo cáo',
   'reports.safetyInspection.viewDetails': 'Xem báo cáo chi tiết',
-  'reports.safetyInspection.export': 'Xuất Excel',
+  'reports.safetyInspection.export': 'Xuất Excel tổng hợp',
   'reports.safetyInspection.exporting': 'Đang xuất',
   'reports.safetyInspection.exportSuccess': 'Đã xuất báo cáo kiểm định.',
   'reports.safetyInspection.errors.exportMismatch':
@@ -90,6 +90,50 @@ export const reportMessagesVi: Record<string, string> = {
     'Không tải được danh sách nhóm thiết bị',
   'reports.safetyInspection.errors.modelsTitle':
     'Không tải được danh sách mẫu thiết bị',
+  'reports.safetyInspection.dashboard.typesApplied':
+    '{count} loại kiểm định áp dụng',
+  'reports.safetyInspection.dashboard.passedFailed':
+    'Đạt {passed} · Không đạt {failed}',
+  'reports.safetyInspection.dashboard.overdueUpcoming':
+    'Quá hạn {overdue} · Sắp hạn {upcoming}',
+  'reports.safetyInspection.dashboard.monthlyPlanTitle':
+    'Kế hoạch & tiến độ kiểm định theo tháng ({year})',
+  'reports.safetyInspection.dashboard.monthlyPlanEmpty':
+    'Chưa có dữ liệu kế hoạch kiểm định trong năm này.',
+  'reports.safetyInspection.dashboard.resultUrgencyTitle':
+    'Kết quả & Mức độ khẩn cấp',
+  'reports.safetyInspection.dashboard.resultUrgencyEmpty':
+    'Chưa có số liệu kiểm định trong kỳ.',
+  'reports.safetyInspection.dashboard.statusPassed': 'Đạt',
+  'reports.safetyInspection.dashboard.statusFailed': 'Không đạt',
+  'reports.safetyInspection.dashboard.statusInProgress': 'Đang kiểm định',
+  'reports.safetyInspection.dashboard.statusOverdue': 'Quá hạn',
+  'reports.safetyInspection.dashboard.statusUpcoming': 'Sắp đến hạn',
+  'reports.safetyInspection.dashboard.backToAllUnits': 'Tất cả đơn vị',
+  'reports.safetyInspection.dashboard.typeAndGroupTitle':
+    'Tiến độ theo Loại kiểm định & Nhóm thiết bị',
+  'reports.safetyInspection.dashboard.typesTab': 'Loại kiểm định',
+  'reports.safetyInspection.dashboard.groupsTab': 'Nhóm thiết bị',
+  'reports.safetyInspection.dashboard.typesEmpty':
+    'Chưa có loại kiểm định phát sinh trong kỳ.',
+  'reports.safetyInspection.dashboard.groupsEmpty':
+    'Chưa có nhóm thiết bị phát sinh trong kỳ.',
+  'reports.safetyInspection.dashboard.modelCount': '{count} mẫu',
+  'reports.safetyInspection.dashboard.overdueBadge': '{count} quá hạn',
+  'reports.safetyInspection.dashboard.failedBadge': '{count} không đạt',
+  'reports.safetyInspection.dashboard.urgentTitle':
+    'Cảnh báo quá hạn & Sắp đến hạn',
+  'reports.safetyInspection.dashboard.urgentEmpty':
+    'Không có thiết bị nào quá hạn hoặc sắp đến hạn trong 30 ngày tới.',
+  'reports.safetyInspection.dashboard.goToQueue': 'Tới hàng chờ kiểm định',
+  'reports.safetyInspection.dashboard.colMaterial': 'Thiết bị',
+  'reports.safetyInspection.dashboard.colType': 'Loại KĐ',
+  'reports.safetyInspection.dashboard.colUnit': 'Đơn vị',
+  'reports.safetyInspection.dashboard.colDueDate': 'Hạn KĐ',
+  'reports.safetyInspection.dashboard.colStatus': 'Trạng thái',
+  'reports.safetyInspection.dashboard.overdueDays': 'Quá hạn {days} ngày',
+  'reports.safetyInspection.dashboard.dueToday': 'Đến hạn hôm nay',
+  'reports.safetyInspection.dashboard.remainingDays': 'Còn {days} ngày',
 };
 
 export const reportMessagesEn: Record<string, string> = {
@@ -99,7 +143,7 @@ export const reportMessagesEn: Record<string, string> = {
     'View material due or inspected during a period by group, model, and EPS unit.',
   'reports.safetyInspection.back': 'Back to reports',
   'reports.safetyInspection.viewDetails': 'View detailed report',
-  'reports.safetyInspection.export': 'Export Excel',
+  'reports.safetyInspection.export': 'Export summary Excel',
   'reports.safetyInspection.exporting': 'Exporting',
   'reports.safetyInspection.exportSuccess':
     'Safety inspection report exported.',
@@ -184,4 +228,48 @@ export const reportMessagesEn: Record<string, string> = {
     'Could not load material groups',
   'reports.safetyInspection.errors.modelsTitle':
     'Could not load material models',
+  'reports.safetyInspection.dashboard.typesApplied':
+    '{count} inspection types active',
+  'reports.safetyInspection.dashboard.passedFailed':
+    'Passed {passed} · Failed {failed}',
+  'reports.safetyInspection.dashboard.overdueUpcoming':
+    'Overdue {overdue} · Upcoming {upcoming}',
+  'reports.safetyInspection.dashboard.monthlyPlanTitle':
+    'Monthly inspection plan & progress ({year})',
+  'reports.safetyInspection.dashboard.monthlyPlanEmpty':
+    'No inspection plan data for this year.',
+  'reports.safetyInspection.dashboard.resultUrgencyTitle':
+    'Results & Urgency breakdown',
+  'reports.safetyInspection.dashboard.resultUrgencyEmpty':
+    'No inspection data in this period.',
+  'reports.safetyInspection.dashboard.statusPassed': 'Passed',
+  'reports.safetyInspection.dashboard.statusFailed': 'Failed',
+  'reports.safetyInspection.dashboard.statusInProgress': 'In progress',
+  'reports.safetyInspection.dashboard.statusOverdue': 'Overdue',
+  'reports.safetyInspection.dashboard.statusUpcoming': 'Upcoming',
+  'reports.safetyInspection.dashboard.backToAllUnits': 'All units',
+  'reports.safetyInspection.dashboard.typeAndGroupTitle':
+    'Progress by Inspection Type & Material Group',
+  'reports.safetyInspection.dashboard.typesTab': 'Inspection types',
+  'reports.safetyInspection.dashboard.groupsTab': 'Material groups',
+  'reports.safetyInspection.dashboard.typesEmpty':
+    'No inspection types in this period.',
+  'reports.safetyInspection.dashboard.groupsEmpty':
+    'No material groups in this period.',
+  'reports.safetyInspection.dashboard.modelCount': '{count} models',
+  'reports.safetyInspection.dashboard.overdueBadge': '{count} overdue',
+  'reports.safetyInspection.dashboard.failedBadge': '{count} failed',
+  'reports.safetyInspection.dashboard.urgentTitle':
+    'Overdue & upcoming inspection alerts',
+  'reports.safetyInspection.dashboard.urgentEmpty':
+    'No equipment is overdue or due within the next 30 days.',
+  'reports.safetyInspection.dashboard.goToQueue': 'Go to inspection queue',
+  'reports.safetyInspection.dashboard.colMaterial': 'Equipment',
+  'reports.safetyInspection.dashboard.colType': 'Type',
+  'reports.safetyInspection.dashboard.colUnit': 'Unit',
+  'reports.safetyInspection.dashboard.colDueDate': 'Due date',
+  'reports.safetyInspection.dashboard.colStatus': 'Status',
+  'reports.safetyInspection.dashboard.overdueDays': 'Overdue {days}d',
+  'reports.safetyInspection.dashboard.dueToday': 'Due today',
+  'reports.safetyInspection.dashboard.remainingDays': '{days}d left',
 };

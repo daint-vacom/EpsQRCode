@@ -73,7 +73,6 @@ import { TagsPage } from '@/project/pages/tags-page';
 import { MaterialReceiptEditorPage } from '@/project/receipts/pages/material-receipt-editor-page';
 import { MaterialReceiptsPage } from '@/project/receipts/pages/material-receipts-page';
 import { ReportsPage } from '@/project/reports/pages/reports-page';
-import { SafetyInspectionReportPage } from '@/project/reports/pages/safety-inspection-report-page';
 import { WarehouseStockPage } from '@/project/warehouse-stock/pages/warehouse-stock-page';
 import { WarehousesPage } from '@/project/warehouses/pages/warehouses-page';
 import { Navigate, Route, Routes } from 'react-router';
@@ -277,10 +276,6 @@ export function AppRoutingSetup() {
           />
           <Route path={ROUTES.PROJECT.HANDOVERS} element={<HandoversPage />} />
           <Route path={ROUTES.PROJECT.REPORTS} element={<ReportsPage />} />
-          <Route
-            path={ROUTES.PROJECT.SAFETY_INSPECTION_REPORT}
-            element={<SafetyInspectionReportPage />}
-          />
           <Route
             path={ROUTES.PROJECT.WAREHOUSES}
             element={<WarehousesPage />}

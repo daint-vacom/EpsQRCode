@@ -1,5 +1,5 @@
 /**
- * Scaffolded by chart-builder from `src/project/dashboard/charts/inspection-status.chart.fixture.ts`. Run `npm run gen:chart` — do NOT hand-write this file.
+ * Scaffolded by chart-builder from `src/project/dashboard/charts/handover-status-breakdown.chart.fixture.ts`. Run `npm run gen:chart` — do NOT hand-write this file.
  * You own this file now — wire data and callbacks to screen logic or override the presentation.
  * To change chart kind, series, or config, edit the spec and re-gen to a scratch path first.
  */
@@ -12,26 +12,26 @@ import {
   ChartTooltipStyleProvider,
   type ChartConfig,
 } from '@/components/ui/chart';
-import type { MaterialDashboardInspectionPoint } from '../model/material-dashboard';
+import type { HandoverDashboardStatusPoint } from '../model/handover-dashboard';
 
 const chartConfig = {
-  value: { label: 'Lượt kiểm định', color: 'var(--admin-blue-primary)' },
+  value: { label: 'Phiếu bàn giao', color: 'var(--admin-primary, #1677ff)' },
 } satisfies ChartConfig;
 
-export interface MaterialDashboardInspectionStatusChartProps {
-  data: MaterialDashboardInspectionPoint[];
+export interface HandoverStatusBreakdownChartProps {
+  data: HandoverDashboardStatusPoint[];
   className?: string;
 }
 
-export function MaterialDashboardInspectionStatusChart({
+export function HandoverStatusBreakdownChart({
   data,
   className,
-}: MaterialDashboardInspectionStatusChartProps) {
+}: HandoverStatusBreakdownChartProps) {
   return (
     <ChartTooltipStyleProvider style="compact">
       <ChartContainer
         config={chartConfig}
-        className={cn('h-56 w-full aspect-auto', className)}
+        className={cn('h-48 w-full aspect-auto', className)}
       >
         <PieChart>
           <ChartTooltip content={<ChartTooltipContent />} />
@@ -39,8 +39,9 @@ export function MaterialDashboardInspectionStatusChart({
             data={data}
             dataKey="value"
             nameKey="name"
-            outerRadius={84}
-            innerRadius={52}
+            outerRadius={76}
+            innerRadius={48}
+            strokeWidth={2}
           >
             {data.map((entry) => (
               <Cell

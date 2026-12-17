@@ -161,6 +161,7 @@ export interface SafetyInspectionReportStatusChartPoint {
 }
 
 export interface SafetyInspectionReportOrganizationChartPoint {
+  unitId?: string | null;
   name: string;
   fullName: string;
   materialCount: number;
@@ -168,4 +169,53 @@ export interface SafetyInspectionReportOrganizationChartPoint {
   completedMaterialCount: number;
   inProgressMaterialCount: number;
   notInspectedMaterialCount: number;
+}
+
+export interface SafetyInspectionDashboardMonthlyPoint {
+  month: number;
+  completed: number;
+  inProgress: number;
+  notInspected: number;
+}
+
+export interface SafetyInspectionDashboardTypeBreakdownItem {
+  typeId: string;
+  typeName: string;
+  totalCount: number;
+  completedCount: number;
+  passedCount: number;
+  failedCount: number;
+  overdueCount: number;
+}
+
+export interface SafetyInspectionDashboardGroupBreakdownItem {
+  groupId: string;
+  groupCode: string;
+  groupName: string;
+  totalCount: number;
+  completedCount: number;
+  overdueCount: number;
+}
+
+export interface SafetyInspectionDashboardUrgentSchedule {
+  materialId: string;
+  materialCode: string;
+  materialName: string;
+  inspectionTypeId: string;
+  inspectionTypeName: string;
+  unitShortName: string;
+  dueDate: string;
+  daysDelta: number;
+  activeInspectionId: string | null;
+}
+
+export interface SafetyInspectionDashboardExtras {
+  passedMaterials: number;
+  failedMaterials: number;
+  overdueMaterials: number;
+  upcoming30DaysMaterials: number;
+  monthlyPlan: SafetyInspectionDashboardMonthlyPoint[];
+  inspectionTypeBreakdown: SafetyInspectionDashboardTypeBreakdownItem[];
+  groupBreakdown: SafetyInspectionDashboardGroupBreakdownItem[];
+  urgentSchedules: SafetyInspectionDashboardUrgentSchedule[];
 }

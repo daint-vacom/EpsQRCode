@@ -1,4 +1,4 @@
-import { materialDashboardKeys } from '@/project/dashboard/hooks/use-material-dashboard';
+import { accountingDashboardKeys } from '@/project/dashboard/hooks/use-accounting-dashboard';
 import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
 import { materialKeys } from '@/project/materials/hooks/use-materials';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -96,7 +96,7 @@ export function useCreateMaterialModelMutation() {
           queryKey: ['project', 'material-safety-inspections'],
         }),
         queryClient.invalidateQueries({
-          queryKey: materialDashboardKeys.all,
+          queryKey: accountingDashboardKeys.all,
         }),
       ]),
   });
@@ -148,7 +148,7 @@ export function useUpdateMaterialModelMutation() {
           queryKey: ['project', 'material-safety-inspections'],
         }),
         queryClient.invalidateQueries({
-          queryKey: materialDashboardKeys.all,
+          queryKey: accountingDashboardKeys.all,
         }),
       ]);
     },

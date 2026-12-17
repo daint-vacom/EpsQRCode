@@ -24,7 +24,7 @@ export function ReportsPage() {
             <Card className="h-full">
               <CardContent className="p-0">
                 <Link
-                  to={ROUTES.PROJECT.SAFETY_INSPECTION_REPORT}
+                  to={`${ROUTES.HOME}?dashboardView=inspection`}
                   className="group flex h-full items-center gap-3 rounded-lg px-4 py-4 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset lg:px-5"
                 >
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">

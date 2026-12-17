@@ -10,7 +10,7 @@ import {
 import type { PaginationState } from '@tanstack/react-table';
 import { Plus } from 'lucide-react';
 import { useIntl } from 'react-intl';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
 import { useUser } from '@/providers/user-provider';
@@ -49,14 +49,18 @@ function isAuthorizationError(error: unknown) {
 export function HandoversPage() {
   const intl = useIntl();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { hasPermission } = useUser();
   const { isPermissionsPending } = useWorkspace();
   const canView = hasPermission(HANDOVER_PERMISSION_CODES.view);
   const canManage = hasPermission(HANDOVER_PERMISSION_CODES.manage);
+  const initialStatus = searchParams.get('status') ?? '';
+  const initialType = searchParams.get('type') ?? '';
+  const initialRelationship = searchParams.get('relationship') ?? '';
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [type, setType] = useState('');
-  const [relationship, setRelationship] = useState('');
+  const [status, setStatus] = useState(initialStatus);
+  const [type, setType] = useState(initialType);
+  const [relationship, setRelationship] = useState(initialRelationship);
   const filterModes = [
     {
       value: 'relationship',
@@ -77,8 +81,17 @@ export function HandoversPage() {
       }),
     },
   ] satisfies { value: string; label: string }[];
-  const [selectedFilterMode, setFilterMode] =
-    useState<(typeof filterModes)[number]['value']>();
+  const [selectedFilterMode, setFilterMode] = useState<
+    (typeof filterModes)[number]['value'] | undefined
+  >(() =>
+    initialStatus
+      ? 'status'
+      : initialType
+        ? 'type'
+        : initialRelationship
+          ? 'relationship'
+          : undefined,
+  );
   const filterMode = selectedFilterMode ?? filterModes[0].value;
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,

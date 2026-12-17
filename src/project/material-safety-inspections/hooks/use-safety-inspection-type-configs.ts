@@ -1,5 +1,5 @@
-import { materialDashboardKeys } from '@/project/dashboard/hooks/use-material-dashboard';
 import { materialModelKeys } from '@/project/material-models/hooks/use-material-models';
+import { safetyInspectionReportKeys } from '@/project/reports/hooks/use-safety-inspection-report';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   loadSafetyInspectionTypeConfigs,
@@ -42,7 +42,9 @@ export function useSaveSafetyInspectionTypeConfigMutation() {
           queryKey: safetyInspectionTypeConfigKeys.all,
         }),
         queryClient.invalidateQueries({ queryKey: safetyInspectionKeys.all }),
-        queryClient.invalidateQueries({ queryKey: materialDashboardKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: safetyInspectionReportKeys.all,
+        }),
         queryClient.invalidateQueries({ queryKey: materialModelKeys.all }),
       ]),
   });

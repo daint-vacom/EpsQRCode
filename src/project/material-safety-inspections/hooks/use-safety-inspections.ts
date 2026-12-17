@@ -1,5 +1,5 @@
-import { materialDashboardKeys } from '@/project/dashboard/hooks/use-material-dashboard';
 import { pendingDocumentCountsKey } from '@/project/layout/use-my-pending-document-counts';
+import { safetyInspectionReportKeys } from '@/project/reports/hooks/use-safety-inspection-report';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/providers/user-provider';
 import {
@@ -193,7 +193,9 @@ export function useStartMaterialSafetyInspectionMutation() {
       ),
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: materialDashboardKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: safetyInspectionReportKeys.all,
+        }),
         queryClient.invalidateQueries({ queryKey: pendingDocumentCountsKey }),
         queryClient.invalidateQueries({ queryKey: safetyInspectionKeys.all }),
       ]),
@@ -213,7 +215,9 @@ export function useSaveMaterialSafetyInspectionMutation() {
     }) => saveMaterialSafetyInspection(input),
     onSuccess: (_result, input) =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: materialDashboardKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: safetyInspectionReportKeys.all,
+        }),
         queryClient.invalidateQueries({ queryKey: pendingDocumentCountsKey }),
         queryClient.invalidateQueries({ queryKey: safetyInspectionKeys.all }),
         queryClient.invalidateQueries({
@@ -230,7 +234,9 @@ export function useDeleteMaterialSafetyInspectionDraftMutation() {
       deleteMaterialSafetyInspectionDraft(inspectionId),
     onSuccess: (_result, inspectionId) =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: materialDashboardKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: safetyInspectionReportKeys.all,
+        }),
         queryClient.invalidateQueries({ queryKey: pendingDocumentCountsKey }),
         queryClient.invalidateQueries({ queryKey: safetyInspectionKeys.all }),
         queryClient.removeQueries({
@@ -255,7 +261,9 @@ export function useUpdateMaterialSafetyInspectionNextDueDateMutation() {
       ),
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: materialDashboardKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: safetyInspectionReportKeys.all,
+        }),
         queryClient.invalidateQueries({ queryKey: pendingDocumentCountsKey }),
         queryClient.invalidateQueries({ queryKey: safetyInspectionKeys.all }),
       ]),
