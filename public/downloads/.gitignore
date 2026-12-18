@@ -1,0 +1,5 @@
+# Published standalone Windows binaries are distributed via VITE_PRINT_AGENT_DOWNLOAD_URL
+# or copied locally for dev testing; do not commit large binaries to git.
+*.exe
+*.msi
+*.zip

@@ -1,0 +1,5 @@
+# Drop Brother b-PAC Client Component (32-bit) here as bPAC3Client32.msi
+# before running installer/build-installer.ps1. Do not commit vendor MSIs.
+*.msi
+*.exe
+*.zip

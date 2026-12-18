@@ -130,7 +130,12 @@ export function MaterialLabelTemplatesPage() {
         description: deactivatingTemplate.description ?? '',
         widthMm: deactivatingTemplate.widthMm,
         heightMm: deactivatingTemplate.heightMm,
-        design: deactivatingTemplate.design,
+        tapeWidthMm: deactivatingTemplate.tapeWidthMm,
+        lbxStoragePath: deactivatingTemplate.lbxStoragePath,
+        lbxFileName: deactivatingTemplate.lbxFileName,
+        lbxFileHash: deactivatingTemplate.lbxFileHash,
+        lbxFileSize: deactivatingTemplate.lbxFileSize,
+        lbxSchema: deactivatingTemplate.lbxSchema,
         isDefault: deactivatingTemplate.isDefault,
         isActive: false,
       });

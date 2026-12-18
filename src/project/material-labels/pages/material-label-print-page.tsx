@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { ROUTES } from '@/constants/routes';
 import { useMaterialGroupsQuery } from '@/project/material-groups/hooks/use-material-groups';
 import { MaterialSelectionDialog } from '@/project/materials/components/material-selection-dialog';
@@ -7,16 +6,26 @@ import { useMaterialsByIdsQuery } from '@/project/materials/hooks/use-materials'
 import type { Material } from '@/project/materials/model/material';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import {
+  AlertTriangle,
   Boxes,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
+  ExternalLink,
+  Loader2,
   Printer,
   RefreshCw,
+  RotateCcw,
+  Wifi,
+  WifiOff,
   X,
+  XCircle,
 } from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { env } from '@/config/env';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
 import { useUser } from '@/providers/user-provider';
@@ -31,9 +40,17 @@ import {
 } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
+import { NumericInput } from '@/components/ui/inputs/numeric-input';
 import { SearchInput } from '@/components/ui/inputs/search-input';
 import { Label } from '@/components/ui/label';
 import { PageLoading } from '@/components/ui/loading';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { SelectOptionContent } from '@/components/ui/select-option-content';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -42,25 +59,41 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useDetailEntryLayoutHeader } from '@/components/layouts/detail-entry-layout';
+import { createMaterialLabelLbxSignedUrl } from '../api/material-label-templates.api';
+import {
+  executePrintAgentBatch,
+  fetchPrintAgentHealth,
+  fetchPrintAgentPrinters,
+  triggerPrintAgentWake,
+  type PrintAgentHealth,
+  type PrintAgentJobSnapshot,
+  type PrintAgentPrinter,
+} from '../api/print-agent.api';
 import { MaterialLabelTemplateSelect } from '../components/material-label-template-select';
 import {
   useMaterialLabelTemplatePreferencesQuery,
   useMaterialLabelTemplatesQuery,
   useSaveMaterialLabelTemplatePreferencesMutation,
 } from '../hooks/use-material-label-templates';
+import type {
+  LabelCutMode,
+  PrintBatchItemStatus,
+} from '../model/material-label-template';
+import { renderMaterialLabelSvg } from '../utils/lbx-preview-svg';
 import {
-  MATERIAL_LABEL_BINDING_FIELDS,
-  MATERIAL_LABEL_NOTE_BINDING,
-  renderMaterialLabelSvg,
+  getTemplateBoundFieldMessageIds,
   resolveLabelTemplateRecommendation,
-} from '../utils/material-label-design';
+  resolvePrintPayloadFields,
+  templateHasLabelNoteBinding,
+} from '../utils/material-label-bindings';
 import {
   getMaterialLabelSelectionKey,
   MATERIAL_LABEL_SELECTION_STATE_KEY,
   readMaterialLabelSelection,
   storeMaterialLabelSelection,
 } from '../utils/material-label-print-selection';
-import './material-label-print.css';
+
+type AgentConnectionState = 'checking' | 'connected' | 'disconnected';
 
 export function MaterialLabelPrintPage() {
   const intl = useIntl();
@@ -74,6 +107,7 @@ export function MaterialLabelPrintPage() {
     readMaterialLabelSelection(materialSelectionKey),
   );
   const materialIdsKey = materialIds.join(',');
+
   const updateMaterialSelection = useCallback(
     (nextIds: readonly string[]) => {
       const uniqueIds = [...new Set(nextIds.filter(Boolean))];
@@ -89,6 +123,7 @@ export function MaterialLabelPrintPage() {
     },
     [location.pathname, materialSelectionKey, navigate],
   );
+
   const materialQueries = useMaterialsByIdsQuery(
     materialIds,
     canView && !isPermissionsPending,
@@ -104,8 +139,13 @@ export function MaterialLabelPrintPage() {
   const savePreferencesMutation =
     useSaveMaterialLabelTemplatePreferencesMutation();
   const savePreferences = savePreferencesMutation.mutateAsync;
+
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [labelNotes, setLabelNotes] = useState<Record<string, string>>({});
+  const [defaultCopiesPerMaterial, setDefaultCopiesPerMaterial] = useState(1);
+  const [copiesByMaterialId, setCopiesByMaterialId] = useState<
+    Record<string, number>
+  >({});
   const [labelSvgs, setLabelSvgs] = useState<Record<string, string>>({});
   const [isMaterialSelectionOpen, setIsMaterialSelectionOpen] = useState(false);
   const [materialSearch, setMaterialSearch] = useState('');
@@ -121,6 +161,18 @@ export function MaterialLabelPrintPage() {
   const [isRendering, setIsRendering] = useState(false);
   const [renderError, setRenderError] = useState<unknown>(null);
   const [renderNonce, setRenderNonce] = useState(0);
+
+  // Print Agent state
+  const [agentState, setAgentState] =
+    useState<AgentConnectionState>('checking');
+  const [agentHealth, setAgentHealth] = useState<PrintAgentHealth | null>(null);
+  const [agentPrinters, setAgentPrinters] = useState<PrintAgentPrinter[]>([]);
+  const [selectedPrinterName, setSelectedPrinterName] = useState('');
+  const [cutMode, setCutMode] = useState<LabelCutMode>('half-cut-chain');
+  const [isPrintingBatch, setIsPrintingBatch] = useState(false);
+  const [batchSnapshot, setBatchSnapshot] =
+    useState<PrintAgentJobSnapshot | null>(null);
+
   const materialDataKey = materialQueries
     .map((query) => query.dataUpdatedAt)
     .join(',');
@@ -140,6 +192,7 @@ export function MaterialLabelPrintPage() {
       .map((query) => query.data)
       .filter((material): material is Material => Boolean(material));
   }, [materialDataKey, materialIdsKey]);
+
   const activeTemplates = useMemo(
     () => (templatesQuery.data ?? []).filter((template) => template.isActive),
     [templatesQuery.data],
@@ -147,48 +200,75 @@ export function MaterialLabelPrintPage() {
   const selectedTemplate = activeTemplates.find(
     (template) => template.id === selectedTemplateId,
   );
-  const hasLabelNoteInput = useMemo(() => {
-    const objects = selectedTemplate?.design?.objects;
-    return (
-      Array.isArray(objects) &&
-      objects.some(
-        (object) =>
-          object !== null &&
-          typeof object === 'object' &&
-          Reflect.get(object, 'labelBinding') === MATERIAL_LABEL_NOTE_BINDING,
-      )
-    );
-  }, [selectedTemplate]);
-  const selectedTemplateFields = useMemo(() => {
-    const objects = selectedTemplate?.design?.objects;
-    if (!Array.isArray(objects)) return [];
+  const expectedTapeWidthMm =
+    selectedTemplate?.tapeWidthMm ?? selectedTemplate?.heightMm ?? null;
 
-    const seen = new Set<string>();
-    const messageIds: string[] = [];
-    objects.forEach((object) => {
-      if (object === null || typeof object !== 'object') return;
-      const binding = Reflect.get(object, 'labelBinding');
-      if (typeof binding === 'string' && !seen.has(binding)) {
-        const field = MATERIAL_LABEL_BINDING_FIELDS.find(
-          (candidate) => candidate.key === binding,
-        );
-        if (field) {
-          seen.add(binding);
-          messageIds.push(field.messageId);
+  const refreshAgentStatus = useCallback(async () => {
+    setAgentState('checking');
+    try {
+      const health = await fetchPrintAgentHealth();
+      const printers = (await fetchPrintAgentPrinters()).filter(
+        (printer) => printer.isBrother,
+      );
+      setAgentHealth(health);
+      setAgentPrinters(printers);
+      setAgentState('connected');
+      setSelectedPrinterName((current) => {
+        if (current && printers.some((printer) => printer.name === current)) {
+          return current;
         }
-      }
-      if (
-        (Reflect.get(object, 'labelElementType') === 'qr' ||
-          Reflect.get(object, 'qrCode') === true) &&
-        !seen.has('qrCode')
-      ) {
-        seen.add('qrCode');
-        messageIds.push('project.materialLabels.materialFields.qrCode');
-      }
-    });
+        const preferred =
+          printers.find((printer) => printer.isOnline) ??
+          printers.find((printer) => printer.isDefault) ??
+          printers[0];
+        return preferred?.name ?? '';
+      });
+    } catch {
+      setAgentHealth(null);
+      setAgentPrinters([]);
+      setAgentState('disconnected');
+    }
+  }, []);
 
-    return messageIds.map((id) => intl.formatMessage({ id }));
-  }, [intl, selectedTemplate]);
+  useEffect(() => {
+    void refreshAgentStatus();
+  }, [refreshAgentStatus]);
+
+  useEffect(() => {
+    if (
+      selectedPrinterName &&
+      agentPrinters.some((printer) => printer.name === selectedPrinterName)
+    ) {
+      return;
+    }
+    setSelectedPrinterName(agentPrinters[0]?.name ?? '');
+  }, [agentPrinters, selectedPrinterName]);
+
+  const selectedPrinter = useMemo(
+    () =>
+      agentPrinters.find((printer) => printer.name === selectedPrinterName) ??
+      null,
+    [agentPrinters, selectedPrinterName],
+  );
+
+  const hasTapeMismatch = Boolean(
+    selectedPrinter?.mediaWidthMm &&
+    expectedTapeWidthMm &&
+    Math.abs(selectedPrinter.mediaWidthMm - expectedTapeWidthMm) > 1,
+  );
+
+  const hasLabelNoteInput = useMemo(
+    () => templateHasLabelNoteBinding(selectedTemplate),
+    [selectedTemplate],
+  );
+  const selectedTemplateFields = useMemo(
+    () =>
+      getTemplateBoundFieldMessageIds(selectedTemplate).map((id) =>
+        intl.formatMessage({ id }),
+      ),
+    [intl, selectedTemplate],
+  );
+
   const filteredMaterials = useMemo(() => {
     const query = materialSearch.trim().toLocaleLowerCase();
     if (!query) return materials;
@@ -206,6 +286,7 @@ export function MaterialLabelPrintPage() {
         .includes(query),
     );
   }, [materialSearch, materials]);
+
   const materialCardColumns =
     previewListSize.width >= 1080 ? 3 : previewListSize.width >= 600 ? 2 : 1;
   const previewRows =
@@ -263,10 +344,16 @@ export function MaterialLabelPrintPage() {
 
   useEffect(() => {
     setMaterialPageIndex(0);
+    setBatchSnapshot(null);
     const selectedIds = new Set(
       materialIdsKey ? materialIdsKey.split(',') : [],
     );
     setLabelNotes((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(([id]) => selectedIds.has(id)),
+      ),
+    );
+    setCopiesByMaterialId((current) =>
       Object.fromEntries(
         Object.entries(current).filter(([id]) => selectedIds.has(id)),
       ),
@@ -358,14 +445,38 @@ export function MaterialLabelPrintPage() {
     };
   }, [labelNotes, materials, renderNonce, selectedTemplate]);
 
-  useEffect(() => {
-    if (!selectedTemplate) return;
-    const style = document.createElement('style');
-    style.dataset.materialLabelPrint = 'true';
-    style.textContent = `@page { size: ${selectedTemplate.widthMm}mm ${selectedTemplate.heightMm}mm; margin: 0; }`;
-    document.head.append(style);
-    return () => style.remove();
-  }, [selectedTemplate]);
+  const totalLabelCopies = useMemo(
+    () =>
+      materials.reduce(
+        (sum, material) =>
+          sum +
+          Math.max(
+            1,
+            copiesByMaterialId[material.id] ?? defaultCopiesPerMaterial,
+          ),
+        0,
+      ),
+    [copiesByMaterialId, defaultCopiesPerMaterial, materials],
+  );
+
+  const statusByMaterialId = useMemo(() => {
+    const map = new Map<
+      string,
+      { status: PrintBatchItemStatus; error?: string | null }
+    >();
+    for (const item of batchSnapshot?.items ?? []) {
+      map.set(item.materialId, { status: item.status, error: item.error });
+    }
+    return map;
+  }, [batchSnapshot]);
+
+  const failedMaterials = useMemo(
+    () =>
+      materials.filter(
+        (material) => statusByMaterialId.get(material.id)?.status === 'failed',
+      ),
+    [materials, statusByMaterialId],
+  );
 
   const materialError = materialQueries.find((query) => query.isError)?.error;
   const isLoading =
@@ -376,39 +487,136 @@ export function MaterialLabelPrintPage() {
         (!selectedTemplateId &&
           materialIds.length > 0 &&
           preferencesQuery.isPending)));
-  const printDisabled =
-    !selectedTemplate ||
-    materials.length === 0 ||
-    isRendering ||
-    Object.keys(labelSvgs).length !== materials.length ||
-    savePreferencesMutation.isPending;
 
-  const printLabels = useCallback(async () => {
-    if (!selectedTemplate || materials.length === 0 || printDisabled) return;
-    try {
-      await savePreferences({
-        materialIds: materials.map((material) => material.id),
-        template: selectedTemplate,
-        previews: labelSvgs,
-      });
-      toast.success(
-        intl.formatMessage({
-          id: 'project.materialLabels.toasts.preferenceSaved',
-        }),
-      );
-    } catch (error) {
-      toast.error(getApiErrorMessage(error));
-      return;
-    }
-    window.print();
-  }, [
-    intl,
-    labelSvgs,
-    materials,
-    printDisabled,
-    savePreferences,
-    selectedTemplate,
-  ]);
+  const isTemplateMissingLbx = Boolean(
+    selectedTemplate && !selectedTemplate.lbxStoragePath,
+  );
+  const canExecutePrint =
+    Boolean(selectedTemplate) &&
+    materials.length > 0 &&
+    !isRendering &&
+    !isPrintingBatch &&
+    !savePreferencesMutation.isPending &&
+    Boolean(selectedPrinterName) &&
+    agentState === 'connected' &&
+    !isTemplateMissingLbx;
+
+  const runBatchPrint = useCallback(
+    async (targetMaterials: readonly Material[]) => {
+      if (
+        !selectedTemplate ||
+        targetMaterials.length === 0 ||
+        !selectedPrinterName
+      ) {
+        return;
+      }
+
+      setIsPrintingBatch(true);
+      try {
+        let downloadUrl: string | null = null;
+        if (selectedTemplate.lbxStoragePath) {
+          downloadUrl = await createMaterialLabelLbxSignedUrl(
+            selectedTemplate.lbxStoragePath,
+            600,
+          );
+        }
+
+        const requestPayload = {
+          printerName: selectedPrinterName,
+          cutMode,
+          expectedTapeWidthMm,
+          template: {
+            id: selectedTemplate.id,
+            fileName:
+              selectedTemplate.lbxFileName ?? `${selectedTemplate.name}.lbx`,
+            fileHash: selectedTemplate.lbxFileHash ?? selectedTemplate.id,
+            downloadUrl,
+          },
+          items: targetMaterials.map((material) => {
+            const { textFields, barcodeFields } = resolvePrintPayloadFields(
+              selectedTemplate.lbxSchema.mappings,
+              material,
+              labelNotes[material.id] ?? '',
+            );
+            return {
+              itemId: `${material.id}-${Date.now()}`,
+              materialId: material.id,
+              materialCode: material.code,
+              materialName:
+                material.nameOverride?.trim() || material.modelSnapshot.name,
+              copies: Math.max(
+                1,
+                copiesByMaterialId[material.id] ?? defaultCopiesPerMaterial,
+              ),
+              textFields,
+              barcodeFields,
+            };
+          }),
+        };
+
+        const finalSnapshot = await executePrintAgentBatch(
+          requestPayload,
+          setBatchSnapshot,
+        );
+
+        const printedIds = finalSnapshot.items
+          .filter((item) => item.status === 'printed')
+          .map((item) => item.materialId);
+
+        if (printedIds.length > 0) {
+          const printedPreviews = Object.fromEntries(
+            printedIds
+              .map((id) => [id, labelSvgs[id]] as const)
+              .filter((entry): entry is [string, string] => Boolean(entry[1])),
+          );
+          await savePreferences({
+            materialIds: printedIds,
+            template: selectedTemplate,
+            previews: printedPreviews,
+          });
+        }
+
+        if (finalSnapshot.failedItems > 0) {
+          toast.error(
+            intl.formatMessage(
+              { id: 'project.materialLabels.toasts.batchPartialError' },
+              {
+                printed: finalSnapshot.printedItems,
+                total: finalSnapshot.totalItems,
+                failed: finalSnapshot.failedItems,
+              },
+            ),
+          );
+        } else {
+          toast.success(
+            intl.formatMessage(
+              { id: 'project.materialLabels.toasts.batchCompleted' },
+              {
+                printed: finalSnapshot.printedItems,
+                total: finalSnapshot.totalItems,
+              },
+            ),
+          );
+        }
+      } catch (error) {
+        toast.error(getApiErrorMessage(error));
+      } finally {
+        setIsPrintingBatch(false);
+      }
+    },
+    [
+      copiesByMaterialId,
+      cutMode,
+      defaultCopiesPerMaterial,
+      expectedTapeWidthMm,
+      intl,
+      labelNotes,
+      labelSvgs,
+      savePreferences,
+      selectedPrinterName,
+      selectedTemplate,
+    ],
+  );
 
   const header = useMemo(
     () => ({
@@ -421,14 +629,36 @@ export function MaterialLabelPrintPage() {
         id: 'project.materials.actions.back',
       }),
       onBack: () => navigate(ROUTES.PROJECT.MATERIALS),
+      actions: (
+        <Button asChild variant="outline" size="md">
+          <a
+            href={env.printAgentDownloadUrl}
+            download="Setup_EpsQRCodePrinterPlugin.exe"
+          >
+            <Download />
+            {intl.formatMessage({
+              id: 'project.materialLabels.actions.downloadPlugin',
+            })}
+          </a>
+        </Button>
+      ),
     }),
     [intl, navigate],
   );
   useDetailEntryLayoutHeader(header);
 
+  const progressPercent =
+    batchSnapshot && batchSnapshot.totalItems > 0
+      ? Math.round(
+          ((batchSnapshot.printedItems + batchSnapshot.failedItems) /
+            batchSnapshot.totalItems) *
+            100,
+        )
+      : 0;
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-admin-page-section p-4 lg:p-5">
-      <div className="material-label-screen-controls min-h-0 flex-1 overflow-auto">
+      <div className="min-h-0 flex-1 overflow-auto">
         {!isPermissionsPending && !canView ? (
           <ErrorState
             title={intl.formatMessage({
@@ -476,9 +706,9 @@ export function MaterialLabelPrintPage() {
             onRetry={() => setRenderNonce((current) => current + 1)}
           />
         ) : (
-          <div className="grid min-h-0 gap-4 lg:h-full lg:grid-cols-[minmax(19rem,25rem)_minmax(0,1fr)]">
+          <div className="grid min-h-0 gap-4 lg:h-full lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]">
             <Card className="flex min-h-0 flex-col">
-              <CardContent className="flex flex-1 flex-col gap-5 p-4">
+              <CardContent className="flex flex-1 flex-col gap-4 overflow-auto p-4">
                 <div className="flex items-center gap-3 rounded-lg border border-admin-primary-foam bg-admin-primary-foam/40 px-4 py-3">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-admin-primary text-white">
                     <Boxes className="size-5" aria-hidden="true" />
@@ -498,6 +728,7 @@ export function MaterialLabelPrintPage() {
                       <Button
                         type="button"
                         variant="ghost"
+                        mode="icon"
                         size="icon"
                         aria-label={intl.formatMessage({
                           id: 'project.materialLabels.actions.chooseMaterials',
@@ -514,56 +745,362 @@ export function MaterialLabelPrintPage() {
                     </TooltipContent>
                   </Tooltip>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center">
-                  <span className="text-sm font-medium">
-                    {intl.formatMessage({
-                      id: 'project.materialLabels.fields.template',
-                    })}
-                  </span>
-                  <MaterialLabelTemplateSelect
-                    ariaLabel={intl.formatMessage({
-                      id: 'project.materialLabels.fields.template',
-                    })}
-                    value={selectedTemplateId}
-                    sourceMode="options"
-                    templates={activeTemplates}
-                    recommendedTemplateIds={
-                      labelRecommendation.recommendedTemplateIds
-                    }
-                    onChange={setSelectedTemplateId}
-                    disabled={activeTemplates.length === 0}
-                  />
-                </div>
-                <div className="grid gap-2 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center">
-                  <span className="text-sm font-medium">
-                    {intl.formatMessage({
-                      id: 'project.materialLabels.print.labelSize',
-                    })}
-                  </span>
-                  <span className="text-sm text-foreground">
-                    {selectedTemplate
-                      ? `${selectedTemplate.widthMm} × ${selectedTemplate.heightMm} mm`
-                      : '—'}
-                  </span>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-start">
-                  <span className="pt-0.5 text-sm font-medium">
-                    {intl.formatMessage({
-                      id: 'project.materialLabels.print.displayedInformation',
-                    })}
-                  </span>
-                  <div className="flex min-w-0 flex-wrap gap-1.5">
-                    {selectedTemplateFields.length > 0 ? (
-                      selectedTemplateFields.map((field) => (
-                        <Badge key={field} variant="secondary" size="md">
-                          {field}
-                        </Badge>
-                      ))
-                    ) : (
-                      <span className="text-sm text-muted-foreground">—</span>
-                    )}
+
+                {/* Template selection */}
+                <div className="space-y-3">
+                  <div className="grid gap-2 sm:grid-cols-[8.75rem_minmax(0,1fr)] sm:items-center">
+                    <Label htmlFor="material-label-copies-per-material">
+                      {intl.formatMessage({
+                        id: 'project.materialLabels.print.copiesPerMaterial',
+                      })}
+                    </Label>
+                    <NumericInput
+                      id="material-label-copies-per-material"
+                      appearance="stepper"
+                      min={1}
+                      max={99}
+                      step={1}
+                      decimalScale={0}
+                      disabled={isPrintingBatch}
+                      value={defaultCopiesPerMaterial}
+                      onValueChange={(nextValue) => {
+                        const normalized = Math.max(
+                          1,
+                          Math.min(99, Math.round(nextValue ?? 1)),
+                        );
+                        setDefaultCopiesPerMaterial(normalized);
+                        setCopiesByMaterialId({});
+                      }}
+                    />
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-[8.75rem_minmax(0,1fr)] sm:items-center">
+                    <Label>
+                      {intl.formatMessage({
+                        id: 'project.materialLabels.fields.template',
+                      })}
+                    </Label>
+                    <MaterialLabelTemplateSelect
+                      ariaLabel={intl.formatMessage({
+                        id: 'project.materialLabels.fields.template',
+                      })}
+                      value={selectedTemplateId}
+                      sourceMode="options"
+                      templates={activeTemplates}
+                      recommendedTemplateIds={
+                        labelRecommendation.recommendedTemplateIds
+                      }
+                      onChange={setSelectedTemplateId}
+                      disabled={activeTemplates.length === 0 || isPrintingBatch}
+                    />
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-[8.75rem_minmax(0,1fr)] sm:items-start">
+                    <Label className="sm:pt-0.5">
+                      {intl.formatMessage({
+                        id: 'project.materialLabels.print.displayedInformation',
+                      })}
+                    </Label>
+                    <div className="flex min-w-0 flex-wrap gap-1.5">
+                      {selectedTemplate ? (
+                        <>
+                          <Badge variant="secondary" size="md">
+                            {`${selectedTemplate.widthMm} × ${selectedTemplate.heightMm} mm`}
+                          </Badge>
+                          {selectedTemplateFields.map((field) => (
+                            <Badge key={field} variant="secondary" size="md">
+                              {field}
+                            </Badge>
+                          ))}
+                        </>
+                      ) : (
+                        <span className="text-sm text-muted-foreground">—</span>
+                      )}
+                    </div>
                   </div>
                 </div>
+
+                {isTemplateMissingLbx ? (
+                  <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-foreground">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+                    <span>
+                      {intl.formatMessage({
+                        id: 'project.materialLabels.print.missingLbxWarning',
+                      })}
+                    </span>
+                  </div>
+                ) : null}
+
+                {/* Print Agent Connection */}
+                <div className="space-y-3 border-t pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold">
+                      {intl.formatMessage({
+                        id: 'project.materialLabels.print.agentSectionTitle',
+                      })}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            mode="icon"
+                            size="sm"
+                            disabled={
+                              agentState === 'checking' || isPrintingBatch
+                            }
+                            aria-label={intl.formatMessage({
+                              id: 'project.materialLabels.actions.refreshAgent',
+                            })}
+                            onClick={() => void refreshAgentStatus()}
+                          >
+                            <RefreshCw
+                              className={`size-3.5 ${agentState === 'checking' ? 'animate-spin' : ''}`}
+                            />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {intl.formatMessage({
+                            id: 'project.materialLabels.actions.refreshAgent',
+                          })}
+                        </TooltipContent>
+                      </Tooltip>
+                      {agentState === 'connected' ? (
+                        <Badge variant="success" size="sm">
+                          <Wifi className="mr-1 size-3" />
+                          {intl.formatMessage({
+                            id: 'project.materialLabels.print.agentConnected',
+                          })}
+                        </Badge>
+                      ) : agentState === 'checking' ? (
+                        <Badge variant="secondary" size="sm">
+                          <Loader2 className="mr-1 size-3 animate-spin" />
+                          {intl.formatMessage({
+                            id: 'project.materialLabels.print.agentChecking',
+                          })}
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="destructive"
+                          appearance="light"
+                          size="sm"
+                        >
+                          <WifiOff className="mr-1 size-3" />
+                          {intl.formatMessage({
+                            id: 'project.materialLabels.print.agentDisconnected',
+                          })}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  {agentState === 'disconnected' ? (
+                    <div className="space-y-2 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
+                      <p>
+                        {intl.formatMessage({
+                          id: 'project.materialLabels.print.agentOfflineHint',
+                        })}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="primary" size="sm">
+                          <a
+                            href={env.printAgentDownloadUrl}
+                            download="Setup_EpsQRCodePrinterPlugin.exe"
+                          >
+                            <Download className="size-3.5" />
+                            {intl.formatMessage({
+                              id: 'project.materialLabels.actions.downloadPluginShort',
+                            })}
+                          </a>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => triggerPrintAgentWake()}
+                        >
+                          <ExternalLink className="size-3.5" />
+                          {intl.formatMessage({
+                            id: 'project.materialLabels.actions.wakeAgent',
+                          })}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => void refreshAgentStatus()}
+                        >
+                          <RefreshCw className="size-3.5" />
+                          {intl.formatMessage({
+                            id: 'project.materialLabels.actions.refreshAgent',
+                          })}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {agentState === 'connected' ? (
+                    <>
+                      {agentHealth && !agentHealth.bpacAvailable ? (
+                        <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-foreground">
+                          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+                          <span>
+                            {intl.formatMessage({
+                              id: 'project.materialLabels.print.bpacMissingWarning',
+                            })}
+                          </span>
+                        </div>
+                      ) : null}
+
+                      <div className="grid gap-2 sm:grid-cols-[8.75rem_minmax(0,1fr)] sm:items-center">
+                        <Label>
+                          {intl.formatMessage({
+                            id: 'project.materialLabels.print.printer',
+                          })}
+                        </Label>
+                        {agentPrinters.length > 0 ? (
+                          <Select
+                            value={selectedPrinterName}
+                            disabled={isPrintingBatch}
+                            onValueChange={setSelectedPrinterName}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {agentPrinters.map((printer) => (
+                                <SelectItem
+                                  key={printer.name}
+                                  value={printer.name}
+                                >
+                                  {printer.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            {intl.formatMessage({
+                              id: 'project.materialLabels.print.noPrinters',
+                            })}
+                          </span>
+                        )}
+                      </div>
+
+                      {selectedPrinter?.mediaWidthMm ? (
+                        <div className="grid gap-2 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center">
+                          <span className="text-xs text-muted-foreground">
+                            {agentHealth?.engine === 'bpac' ? 'b-PAC' : ''}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {intl.formatMessage(
+                              {
+                                id: 'project.materialLabels.print.installedTape',
+                              },
+                              { width: selectedPrinter.mediaWidthMm },
+                            )}
+                          </span>
+                        </div>
+                      ) : null}
+
+                      {hasTapeMismatch &&
+                      selectedPrinter?.mediaWidthMm &&
+                      expectedTapeWidthMm ? (
+                        <div className="flex items-start gap-2 rounded-md border border-warning/50 bg-warning/10 p-3 text-xs">
+                          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+                          <div className="space-y-0.5">
+                            <p className="font-semibold text-foreground">
+                              {intl.formatMessage({
+                                id: 'project.materialLabels.print.tapeMismatchTitle',
+                              })}
+                            </p>
+                            <p className="text-muted-foreground">
+                              {intl.formatMessage(
+                                {
+                                  id: 'project.materialLabels.print.tapeMismatchDescription',
+                                },
+                                {
+                                  expected: expectedTapeWidthMm,
+                                  actual: selectedPrinter.mediaWidthMm,
+                                },
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      ) : null}
+
+                      <div className="grid gap-2 sm:grid-cols-[8.75rem_minmax(0,1fr)] sm:items-center">
+                        <Label>
+                          {intl.formatMessage({
+                            id: 'project.materialLabels.print.cutMode',
+                          })}
+                        </Label>
+                        <Select
+                          value={cutMode}
+                          disabled={isPrintingBatch}
+                          onValueChange={(value) =>
+                            setCutMode(value as LabelCutMode)
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="half-cut-chain">
+                              {intl.formatMessage({
+                                id: 'project.materialLabels.print.cutModeHalfCutChain',
+                              })}
+                            </SelectItem>
+                            <SelectItem value="auto-cut">
+                              {intl.formatMessage({
+                                id: 'project.materialLabels.print.cutModeAutoCut',
+                              })}
+                            </SelectItem>
+                            <SelectItem value="chain-only">
+                              {intl.formatMessage({
+                                id: 'project.materialLabels.print.cutModeChainOnly',
+                              })}
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+
+                {/* Batch progress */}
+                {batchSnapshot ? (
+                  <div className="space-y-2 rounded-md border bg-muted/30 p-3">
+                    <div className="flex items-center justify-between text-xs font-medium">
+                      <span>
+                        {intl.formatMessage({
+                          id: 'project.materialLabels.print.progressTitle',
+                        })}
+                      </span>
+                      <span className="tabular-nums">{progressPercent}%</span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className={`h-full transition-all ${
+                          batchSnapshot.failedItems > 0
+                            ? 'bg-warning'
+                            : 'bg-admin-primary'
+                        }`}
+                        style={{ width: `${progressPercent}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {intl.formatMessage(
+                        { id: 'project.materialLabels.print.progressSummary' },
+                        {
+                          printed: batchSnapshot.printedItems,
+                          total: batchSnapshot.totalItems,
+                          failed: batchSnapshot.failedItems,
+                        },
+                      )}
+                    </p>
+                  </div>
+                ) : null}
+
                 {activeTemplates.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
                     {intl.formatMessage({
@@ -571,34 +1108,54 @@ export function MaterialLabelPrintPage() {
                     })}
                   </p>
                 ) : null}
-                {isRendering ? (
-                  <p className="text-sm text-muted-foreground">
-                    {intl.formatMessage({
-                      id: 'project.materialLabels.states.rendering',
-                    })}
-                  </p>
-                ) : null}
-                <div className="mt-auto border-t pt-4">
+
+                <div className="mt-auto space-y-2 border-t pt-4">
                   <Button
                     type="button"
                     variant="primary"
                     size="md"
                     className="w-full"
-                    disabled={printDisabled}
-                    loading={savePreferencesMutation.isPending}
+                    disabled={!canExecutePrint}
+                    loading={
+                      isPrintingBatch || savePreferencesMutation.isPending
+                    }
                     loadingText={intl.formatMessage({
-                      id: 'project.materialLabels.actions.saving',
+                      id: 'project.materialLabels.actions.printing',
                     })}
-                    onClick={() => void printLabels()}
+                    onClick={() => void runBatchPrint(materials)}
                   >
                     <Printer />
-                    {intl.formatMessage({
-                      id: 'project.materialLabels.actions.startPrint',
-                    })}
+                    {totalLabelCopies > 0
+                      ? intl.formatMessage(
+                          {
+                            id: 'project.materialLabels.actions.startPrintWithCount',
+                          },
+                          { count: totalLabelCopies },
+                        )
+                      : intl.formatMessage({
+                          id: 'project.materialLabels.actions.startPrint',
+                        })}
                   </Button>
+
+                  {failedMaterials.length > 0 && !isPrintingBatch ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="md"
+                      className="w-full"
+                      onClick={() => void runBatchPrint(failedMaterials)}
+                    >
+                      <RotateCcw className="size-4" />
+                      {intl.formatMessage(
+                        { id: 'project.materialLabels.actions.retryFailed' },
+                        { count: failedMaterials.length },
+                      )}
+                    </Button>
+                  ) : null}
                 </div>
               </CardContent>
             </Card>
+
             <Card className="flex min-h-[60vh] min-w-0 flex-col overflow-hidden lg:h-full">
               <CardHeader className="shrink-0 flex-row items-center gap-3 space-y-0">
                 <SearchInput
@@ -632,12 +1189,17 @@ export function MaterialLabelPrintPage() {
                     }}
                   >
                     {visibleMaterials.map((material, index) => {
-                      const previewWidth = selectedTemplate?.widthMm ?? 60;
-                      const previewHeight = selectedTemplate?.heightMm ?? 35;
+                      const previewWidth = selectedTemplate?.widthMm ?? 79;
+                      const previewHeight = selectedTemplate?.heightMm ?? 24;
                       const previewScale = Math.min(
                         280 / previewWidth,
                         144 / previewHeight,
                       );
+                      const itemStatus = statusByMaterialId.get(material.id);
+                      const copies =
+                        copiesByMaterialId[material.id] ??
+                        defaultCopiesPerMaterial;
+
                       return (
                         <Card
                           key={material.id}
@@ -654,6 +1216,55 @@ export function MaterialLabelPrintPage() {
                                 }
                                 description={material.code}
                               />
+                              {itemStatus ? (
+                                <Badge
+                                  variant={
+                                    itemStatus.status === 'printed'
+                                      ? 'success'
+                                      : itemStatus.status === 'failed'
+                                        ? 'destructive'
+                                        : itemStatus.status === 'printing'
+                                          ? 'primary'
+                                          : 'secondary'
+                                  }
+                                  size="sm"
+                                >
+                                  {itemStatus.status === 'printed' ? (
+                                    <CheckCircle2 className="mr-1 size-3" />
+                                  ) : itemStatus.status === 'failed' ? (
+                                    <XCircle className="mr-1 size-3" />
+                                  ) : itemStatus.status === 'printing' ? (
+                                    <Loader2 className="mr-1 size-3 animate-spin" />
+                                  ) : null}
+                                  {intl.formatMessage({
+                                    id: `project.materialLabels.print.status${itemStatus.status.charAt(0).toUpperCase()}${itemStatus.status.slice(1)}`,
+                                  })}
+                                </Badge>
+                              ) : null}
+                              <NumericInput
+                                id={`material-label-copies-${material.id}`}
+                                aria-label={intl.formatMessage({
+                                  id: 'project.materialLabels.print.copies',
+                                })}
+                                appearance="stepper"
+                                variant="sm"
+                                min={1}
+                                max={99}
+                                step={1}
+                                decimalScale={0}
+                                disabled={isPrintingBatch}
+                                value={copies}
+                                onValueChange={(nextValue) => {
+                                  const next = Math.max(
+                                    1,
+                                    Math.min(99, Math.round(nextValue ?? 1)),
+                                  );
+                                  setCopiesByMaterialId((current) => ({
+                                    ...current,
+                                    [material.id]: next,
+                                  }));
+                                }}
+                              />
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <Button
@@ -662,6 +1273,7 @@ export function MaterialLabelPrintPage() {
                                     appearance="ghost"
                                     mode="icon"
                                     size="sm"
+                                    disabled={isPrintingBatch}
                                     aria-label={intl.formatMessage({
                                       id: 'project.materialLabels.actions.removeMaterialFromPrint',
                                     })}
@@ -686,7 +1298,7 @@ export function MaterialLabelPrintPage() {
                           </CardHeader>
                           <CardContent className="flex flex-col gap-3">
                             {hasLabelNoteInput ? (
-                              <div className="grid gap-2">
+                              <div className="grid gap-1.5">
                                 <Label
                                   htmlFor={`material-label-note-${material.id}`}
                                 >
@@ -696,6 +1308,7 @@ export function MaterialLabelPrintPage() {
                                 </Label>
                                 <Input
                                   id={`material-label-note-${material.id}`}
+                                  disabled={isPrintingBatch}
                                   value={labelNotes[material.id] ?? ''}
                                   onChange={(event) =>
                                     setLabelNotes((current) => ({
@@ -706,7 +1319,8 @@ export function MaterialLabelPrintPage() {
                                 />
                               </div>
                             ) : null}
-                            <div className="flex h-36 items-center justify-center overflow-hidden">
+
+                            <div className="flex h-36 items-center justify-center overflow-hidden rounded border bg-muted/20 p-2">
                               {labelSvgs[material.id] ? (
                                 <div
                                   className="overflow-hidden border bg-white shadow-sm [&>svg]:block [&>svg]:size-full"
@@ -729,6 +1343,12 @@ export function MaterialLabelPrintPage() {
                                 />
                               )}
                             </div>
+
+                            {itemStatus?.error ? (
+                              <p className="text-xs text-destructive">
+                                {itemStatus.error}
+                              </p>
+                            ) : null}
                           </CardContent>
                         </Card>
                       );
@@ -814,28 +1434,6 @@ export function MaterialLabelPrintPage() {
         selectionMode="multiple"
         onConfirm={updateMaterialSelection}
       />
-
-      {selectedTemplate && labelSvgs && materials.length > 0 ? (
-        <div
-          className="material-label-print-document"
-          style={
-            {
-              '--material-label-width': `${selectedTemplate.widthMm}mm`,
-              '--material-label-height': `${selectedTemplate.heightMm}mm`,
-            } as CSSProperties
-          }
-        >
-          {materials.map((material) => (
-            <div key={material.id} className="material-label-print-item">
-              <div
-                dangerouslySetInnerHTML={{
-                  __html: labelSvgs[material.id] ?? '',
-                }}
-              />
-            </div>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }

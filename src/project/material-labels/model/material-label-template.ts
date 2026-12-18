@@ -1,8 +1,68 @@
 import type { MaterialAssetType } from '@/project/materials/model/material-asset-type';
 
-export interface MaterialLabelTemplateDesign {
+export type LbxObjectKind = 'text' | 'qrcode' | 'barcode' | 'image' | 'shape';
+
+export type MaterialLabelBindingTarget =
+  | 'code'
+  | 'codeLabel'
+  | 'name'
+  | 'modelName'
+  | 'serialNumber'
+  | 'ownerName'
+  | 'ownerCode'
+  | 'placedIntoServiceDate'
+  | 'expiryDate'
+  | 'manufacturedDate'
+  | 'qrUrl'
+  | 'print.labelNote'
+  | 'static';
+
+export interface LbxTableGrid {
+  xStopsMm: number[];
+  yStopsMm: number[];
+  borderStyle?: 'solid' | 'none';
+}
+
+export interface LbxTemplateObject {
+  objectName: string;
+  kind: LbxObjectKind;
+  sampleText?: string;
+  protocol?: string;
+  barcodeIndex?: number;
+  xMm: number;
+  yMm: number;
+  widthMm: number;
+  heightMm: number;
+  angle?: number;
+  fontName?: string;
+  fontSizePt?: number;
+  bold?: boolean;
+  italic?: boolean;
+  alignment?: 'left' | 'center' | 'right';
+  verticalAlignment?: 'top' | 'middle' | 'bottom';
+  tableRow?: number;
+  tableCol?: number;
+  tableGrid?: LbxTableGrid;
+  imageEntryPath?: string;
+  imageDataUrl?: string;
+  strokeWidthMm?: number;
+  strokeColor?: string;
+  fillColor?: string;
+}
+
+export interface LbxFieldMapping {
+  objectName: string;
+  objectKind: LbxObjectKind;
+  binding: MaterialLabelBindingTarget;
+}
+
+export interface MaterialLabelLbxSchema {
   version: number;
-  [key: string]: unknown;
+  paperWidthMm: number;
+  paperHeightMm: number;
+  orientation?: 'landscape' | 'portrait';
+  objects: LbxTemplateObject[];
+  mappings: LbxFieldMapping[];
 }
 
 export interface MaterialLabelTemplate {
@@ -11,7 +71,12 @@ export interface MaterialLabelTemplate {
   description: string | null;
   widthMm: number;
   heightMm: number;
-  design: MaterialLabelTemplateDesign;
+  tapeWidthMm: number | null;
+  lbxStoragePath: string | null;
+  lbxFileName: string | null;
+  lbxFileHash: string | null;
+  lbxFileSize: number | null;
+  lbxSchema: MaterialLabelLbxSchema;
   isDefault: boolean;
   isActive: boolean;
   recommendedAssetTypes?: MaterialAssetType[];
@@ -28,7 +93,12 @@ export interface MaterialLabelTemplateInput {
   description: string;
   widthMm: number;
   heightMm: number;
-  design: MaterialLabelTemplateDesign;
+  tapeWidthMm: number | null;
+  lbxStoragePath: string | null;
+  lbxFileName: string | null;
+  lbxFileHash: string | null;
+  lbxFileSize: number | null;
+  lbxSchema: MaterialLabelLbxSchema;
   isDefault: boolean;
   isActive: boolean;
   recommendedAssetTypes?: MaterialAssetType[];
@@ -64,3 +134,8 @@ export interface MaterialLabelTemplateFilterSummary {
   default: number;
   notDefault: number;
 }
+
+export type LabelCutMode = 'half-cut-chain' | 'auto-cut' | 'chain-only';
+
+export type PrintBatchItemStatus =
+  'pending' | 'printing' | 'printed' | 'failed';

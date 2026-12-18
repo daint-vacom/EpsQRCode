@@ -46,6 +46,9 @@ export const env = {
   supabaseEnabled: Boolean(supabaseUrl && supabaseAnonKey),
   useMock: toBool(import.meta.env.VITE_USE_MOCK, true),
   appName: import.meta.env.VITE_APP_NAME ?? 'Admin Template',
+  printAgentDownloadUrl:
+    getOptionalString(import.meta.env.VITE_PRINT_AGENT_DOWNLOAD_URL) ||
+    '/downloads/Setup_EpsQRCodePrinterPlugin.exe',
 } as const;
 
 export type AppEnv = typeof env;

@@ -52,9 +52,17 @@ export function useMaterialLabelTemplateColumns(
         size: 160,
         enableSorting: false,
         cell: (row) => (
-          <span className="text-sm text-muted-foreground">
-            {row.widthMm} × {row.heightMm} mm
-          </span>
+          <div className="flex flex-col gap-0.5 text-sm">
+            <span className="text-foreground">
+              {row.widthMm} × {row.heightMm} mm
+            </span>
+            <span className="truncate text-xs text-muted-foreground">
+              {row.lbxFileName ??
+                intl.formatMessage({
+                  id: 'project.materialLabels.editor.lbxMissingFile',
+                })}
+            </span>
+          </div>
         ),
       }),
       col.custom({

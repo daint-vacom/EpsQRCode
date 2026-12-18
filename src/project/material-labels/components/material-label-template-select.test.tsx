@@ -6,19 +6,32 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IntlProvider } from 'react-intl';
 import { describe, expect, it, vi } from 'vitest';
+import type { MaterialLabelTemplate } from '../model/material-label-template';
 import { MaterialLabelTemplateSelect } from './material-label-template-select';
 
-const template = {
+const template: MaterialLabelTemplate = {
   id: 'template-1',
   name: 'Tem nhãn thiết bị',
   description: 'Dùng cho thiết bị đang quản lý',
-  widthMm: 30,
-  heightMm: 50,
-  design: { version: 1 },
+  widthMm: 79,
+  heightMm: 24,
+  tapeWidthMm: 24,
+  lbxStoragePath: 'templates/sample.lbx',
+  lbxFileName: 'BROTHER-E560-24mm.lbx',
+  lbxFileHash: 'abc123',
+  lbxFileSize: 4096,
+  lbxSchema: {
+    version: 1,
+    paperWidthMm: 79,
+    paperHeightMm: 24,
+    orientation: 'landscape',
+    objects: [],
+    mappings: [],
+  },
   isDefault: false,
   isActive: true,
-  createdAt: '',
-  updatedAt: '',
+  createdAt: new Date(),
+  updatedAt: new Date(),
 };
 
 function Wrapper({ children }: { children: ReactNode }) {
@@ -52,8 +65,8 @@ describe('MaterialLabelTemplateSelect', () => {
 
     const option = await screen.findByRole('option');
     expect(option).toHaveTextContent(template.name);
-    expect(option).toHaveTextContent(template.description);
-    expect(option).toHaveTextContent('30x50');
+    expect(option).toHaveTextContent(template.description ?? '');
+    expect(option).toHaveTextContent('79x24');
     await user.click(option);
     expect(onChange).toHaveBeenCalledWith(template.id);
     rerender(
@@ -66,8 +79,8 @@ describe('MaterialLabelTemplateSelect', () => {
     );
     expect(screen.getByRole('combobox')).toHaveTextContent(template.name);
     expect(screen.getByRole('combobox')).not.toHaveTextContent(
-      template.description,
+      template.description ?? '',
     );
-    expect(screen.getByRole('combobox')).not.toHaveTextContent('30 × 50 mm');
+    expect(screen.getByRole('combobox')).not.toHaveTextContent('79 × 24 mm');
   });
 });
