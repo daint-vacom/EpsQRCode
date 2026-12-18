@@ -35,6 +35,15 @@ export function useSafetyInspectionListColumns(
     const col = createColumnHelpers<SafetyInspectionListRow>();
 
     return [
+      col.text({
+        id: 'code',
+        header: intl.formatMessage({
+          id: 'project.materials.safetyInspection.list.code',
+        }),
+        get: (row) => row.code,
+        size: 175,
+        enableSorting: false,
+      }),
       col.date({
         id: 'inspectedAt',
         header: intl.formatMessage({

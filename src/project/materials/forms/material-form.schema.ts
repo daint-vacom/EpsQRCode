@@ -21,6 +21,8 @@ export const materialFormSchema = z
     serialNumber: z.string().trim(),
     linkedCodes: linkedCodesSchema,
     placedIntoServiceDate: z.string().trim(),
+    manufacturedDate: z.string().trim().optional().default(''),
+    expiryDate: z.string().trim().optional().default(''),
     capitalSourceId: z
       .string()
       .refine(

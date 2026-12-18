@@ -79,7 +79,7 @@ function SortableCriterionRow({
   groupIndex: number;
   criterion: SafetyInspectionCriterion;
   criterionIndex: number;
-  onChange: (content: string) => void;
+  onChange: (patch: { content?: string; detail?: string }) => void;
   onRemove: () => void;
 }) {
   const intl = useIntl();
@@ -147,7 +147,7 @@ function SortableCriterionRow({
               { group: groupIndex + 1, criterion: criterionIndex + 1 },
             )}
             aria-invalid={isInvalid}
-            onChange={(event) => onChange(event.target.value)}
+            onChange={(event) => onChange({ content: event.target.value })}
             onBlur={() => setTouched(true)}
           />
           {isInvalid && (
@@ -158,6 +158,20 @@ function SortableCriterionRow({
             </p>
           )}
         </div>
+      </TableCell>
+      <TableCell className="border-e border-border px-2 py-1">
+        <Input
+          value={criterion.detail ?? ''}
+          variant="ghost"
+          className="h-9 min-w-0 w-full rounded-none"
+          aria-label={intl.formatMessage(
+            {
+              id: 'project.materials.safetyInspection.checklist.detailNumber',
+            },
+            { group: groupIndex + 1, criterion: criterionIndex + 1 },
+          )}
+          onChange={(event) => onChange({ detail: event.target.value })}
+        />
       </TableCell>
       <TableCell className="w-20 px-1 py-1">
         <div className="flex items-center justify-end">
@@ -202,7 +216,10 @@ function SortableChecklistGroup({
   onChange: (group: SafetyInspectionChecklistGroup) => void;
   onRemove: () => void;
   onAddCriterion: () => void;
-  onChangeCriterion: (criterionId: string, content: string) => void;
+  onChangeCriterion: (
+    criterionId: string,
+    patch: { content?: string; detail?: string },
+  ) => void;
   onRemoveCriterion: (criterionId: string) => void;
 }) {
   const intl = useIntl();
@@ -282,7 +299,7 @@ function SortableChecklistGroup({
             </Button>
           </div>
         </TableCell>
-        <TableCell className="border-e border-border px-2 py-1">
+        <TableCell colSpan={2} className="border-e border-border px-2 py-1">
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0 flex-1">
               <Input
@@ -395,7 +412,7 @@ function SortableChecklistGroup({
               groupIndex={groupIndex}
               criterion={criterion}
               criterionIndex={criterionIndex}
-              onChange={(content) => onChangeCriterion(criterion.id, content)}
+              onChange={(patch) => onChangeCriterion(criterion.id, patch)}
               onRemove={() => onRemoveCriterion(criterion.id)}
             />
           ))}
@@ -483,7 +500,7 @@ export function SafetyInspectionChecklistEditor({
       {
         id,
         name: '',
-        criteria: [{ id: crypto.randomUUID(), content: '' }],
+        criteria: [{ id: crypto.randomUUID(), content: '', detail: '' }],
       },
     ]);
     setCollapsedGroupIds((current) => {
@@ -496,7 +513,10 @@ export function SafetyInspectionChecklistEditor({
   const addCriterion = (groupId: string) => {
     updateGroup(groupId, (group) => ({
       ...group,
-      criteria: [...group.criteria, { id: crypto.randomUUID(), content: '' }],
+      criteria: [
+        ...group.criteria,
+        { id: crypto.randomUUID(), content: '', detail: '' },
+      ],
     }));
   };
 
@@ -589,6 +609,11 @@ export function SafetyInspectionChecklistEditor({
                           id: 'project.materials.safetyInspection.checklist.criterion',
                         })}
                       </TableHead>
+                      <TableHead className="sticky top-0 z-20 border-e border-border bg-background px-3">
+                        {intl.formatMessage({
+                          id: 'project.materials.safetyInspection.checklist.detail',
+                        })}
+                      </TableHead>
                       <TableHead className="sticky top-0 z-20 w-20 bg-background px-1 text-center" />
                     </TableRow>
                   </TableHeader>
@@ -615,12 +640,12 @@ export function SafetyInspectionChecklistEditor({
                       }
                       onRemove={() => removeGroup(group.id)}
                       onAddCriterion={() => addCriterion(group.id)}
-                      onChangeCriterion={(criterionId, content) =>
+                      onChangeCriterion={(criterionId, patch) =>
                         updateGroup(group.id, (item) => ({
                           ...item,
                           criteria: item.criteria.map((criterion) =>
                             criterion.id === criterionId
-                              ? { ...criterion, content }
+                              ? { ...criterion, ...patch }
                               : criterion,
                           ),
                         }))
@@ -638,7 +663,7 @@ export function SafetyInspectionChecklistEditor({
                   <TableFooter className="bg-background">
                     <TableRow hoverable={false}>
                       <TableCell
-                        colSpan={4}
+                        colSpan={5}
                         className="border-t border-border px-2 py-2"
                       >
                         <Button

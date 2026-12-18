@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 export const safetyInspectionCriterionSchema = z.object({
   id: z.string().uuid(),
-  content: z.string().trim().min(1, 'Vui lòng nhập nội dung kiểm định.'),
+  content: z.string().trim().min(1, 'Vui lòng nhập hạng mục kiểm định.'),
+  detail: z.string().trim().optional(),
 });
 
 export const safetyInspectionChecklistGroupSchema = z.object({

@@ -1200,7 +1200,9 @@ export function SafetyInspectionTypeConfigs({
                               options={availableCatalogTypes.map(
                                 (catalogType) => ({
                                   value: catalogType.id,
-                                  label: catalogType.name,
+                                  label: catalogType.code
+                                    ? `${catalogType.name} (${catalogType.code})`
+                                    : catalogType.name,
                                 }),
                               )}
                               value={watchedCatalogTypeId ?? ''}
@@ -1417,7 +1419,9 @@ export function SafetyInspectionTypeConfigs({
                 catalogTypeOptions={(catalogQuery.data ?? []).map(
                   (catalogType) => ({
                     value: catalogType.id,
-                    label: catalogType.name,
+                    label: catalogType.code
+                      ? `${catalogType.name} (${catalogType.code})`
+                      : catalogType.name,
                   }),
                 )}
                 intervalUnitOptions={intervalUnitOptions}
@@ -1438,7 +1442,9 @@ export function SafetyInspectionTypeConfigs({
           .filter((catalogType) => !catalogType.archivedAt)
           .map((catalogType) => ({
             value: catalogType.id,
-            label: catalogType.name,
+            label: catalogType.code
+              ? `${catalogType.name} (${catalogType.code})`
+              : catalogType.name,
           }))}
         onInspectionTypeChange={(value) => {
           if (value) selectCatalogType(value);

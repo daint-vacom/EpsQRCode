@@ -9,12 +9,14 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 import type { PaginationState } from '@tanstack/react-table';
+import { Download, Upload } from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
+import { Button } from '@/components/ui/button';
 import { Card, CardFooter, CardTable } from '@/components/ui/card';
 import { DataGrid } from '@/components/ui/data-grid';
 import { DataGridHeader } from '@/components/ui/data-grid-header';
@@ -26,11 +28,21 @@ import { OptionSelect } from '@/components/ui/option-select';
 import { PageHeader } from '@/components/ui/page-header';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { SafetyInspectionSpreadsheetExportDialog } from '../components/safety-inspection-spreadsheet-export-dialog';
+import { SafetyInspectionSpreadsheetImportDialog } from '../components/safety-inspection-spreadsheet-import-dialog';
+import {
   useSafetyInspectionFilterSummaryQuery,
   useSafetyInspectionListQuery,
 } from '../hooks/use-safety-inspections';
 import type { SafetyInspectionListFilters } from '../model/safety-inspection';
-import { useSafetyInspectionListColumns } from '../table/safety-inspection-list.columns.generated';
+import {
+  SAFETY_INSPECTION_LIST_ROW_COLUMN_PINNING,
+  useSafetyInspectionListColumns,
+} from '../table/safety-inspection-list.columns.generated';
 
 const DEFAULT_PAGE_SIZE = 25;
 
@@ -40,6 +52,9 @@ export function SafetyInspectionsPage() {
   const { hasPermission } = useUser();
   const { isPermissionsPending } = useWorkspace();
   const canView = hasPermission(MATERIAL_PERMISSION_CODES.view);
+  const canManage = hasPermission(MATERIAL_PERMISSION_CODES.manage);
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [inspectionTypeId, setInspectionTypeId] = useState('');
   const [status, setStatus] = useState('');
@@ -129,13 +144,34 @@ export function SafetyInspectionsPage() {
     getPaginationRowModel: getPaginationRowModel(),
     manualPagination: true,
     pageCount: Math.ceil(total / pagination.pageSize),
-    state: { pagination },
+    state: {
+      columnPinning: SAFETY_INSPECTION_LIST_ROW_COLUMN_PINNING,
+      pagination,
+    },
     onPaginationChange: setPagination,
   });
   const setFilter = (setter: (value: string) => void) => (value: string) => {
     setter(value);
     setPagination((current) => ({ ...current, pageIndex: 0 }));
   };
+  const spreadsheetFilters = useMemo<
+    Omit<SafetyInspectionListFilters, 'page' | 'pageSize'>
+  >(
+    () => ({
+      search: filters.search,
+      inspectionTypeId: filters.inspectionTypeId,
+      relationship: filters.relationship,
+      status: filters.status,
+      overallResult: filters.overallResult,
+    }),
+    [filters],
+  );
+  const exportExcelLabel = intl.formatMessage({
+    id: 'project.materials.safetyInspection.spreadsheet.exportAction',
+  });
+  const importExcelLabel = intl.formatMessage({
+    id: 'project.materials.safetyInspection.spreadsheet.importAction',
+  });
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-admin-page-section p-4 lg:p-5">
@@ -144,6 +180,44 @@ export function SafetyInspectionsPage() {
           id: 'project.materials.safetyInspection.list.title',
         })}
         icon={PROJECT_FEATURE_ICONS.safetyInspections}
+        actions={
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {canView ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    mode="icon"
+                    size="md"
+                    aria-label={exportExcelLabel}
+                    onClick={() => setIsExportDialogOpen(true)}
+                  >
+                    <Download aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{exportExcelLabel}</TooltipContent>
+              </Tooltip>
+            ) : null}
+            {canManage ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    mode="icon"
+                    size="md"
+                    aria-label={importExcelLabel}
+                    onClick={() => setIsImportDialogOpen(true)}
+                  >
+                    <Upload aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{importExcelLabel}</TooltipContent>
+              </Tooltip>
+            ) : null}
+          </div>
+        }
       />
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <ProjectFilterModeSwitcher
@@ -344,6 +418,15 @@ export function SafetyInspectionsPage() {
           </CardFooter>
         </Card>
       </DataGrid>
+      <SafetyInspectionSpreadsheetExportDialog
+        open={isExportDialogOpen}
+        onOpenChange={setIsExportDialogOpen}
+        filters={spreadsheetFilters}
+      />
+      <SafetyInspectionSpreadsheetImportDialog
+        open={isImportDialogOpen}
+        onOpenChange={setIsImportDialogOpen}
+      />
     </div>
   );
 }

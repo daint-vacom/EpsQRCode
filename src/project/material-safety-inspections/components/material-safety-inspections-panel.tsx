@@ -172,7 +172,8 @@ export function MaterialSafetyInspectionsPanel({
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="font-medium text-foreground">
-                          {inspection.inspectionTypeName} · {inspectedAt}
+                          {inspection.code} · {inspection.inspectionTypeName} ·{' '}
+                          {inspectedAt}
                         </span>
                         <Badge
                           variant={

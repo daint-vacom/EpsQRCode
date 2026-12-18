@@ -1069,6 +1069,30 @@ function MaterialSummarySidebar({
               tone="muted"
             />
           ) : null}
+          {material.manufacturedDate ? (
+            <DetailFact
+              icon={CalendarDays}
+              label={intl.formatMessage({
+                id: 'project.materials.fields.manufacturedDate',
+              })}
+              value={new Intl.DateTimeFormat(intl.locale).format(
+                new Date(`${material.manufacturedDate}T12:00:00`),
+              )}
+              tone="muted"
+            />
+          ) : null}
+          {material.expiryDate ? (
+            <DetailFact
+              icon={CalendarDays}
+              label={intl.formatMessage({
+                id: 'project.materials.fields.expiryDate',
+              })}
+              value={new Intl.DateTimeFormat(intl.locale).format(
+                new Date(`${material.expiryDate}T12:00:00`),
+              )}
+              tone="muted"
+            />
+          ) : null}
           {material.capitalSourceName ? (
             <DetailFact
               icon={StickyNote}

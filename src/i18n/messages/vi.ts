@@ -666,6 +666,10 @@ export const vi: Record<string, string> = {
   'settings.spreadsheetTemplates.title': 'Biểu mẫu Excel',
   'settings.spreadsheetTemplates.materialsImport': 'Nhập thiết bị',
   'settings.spreadsheetTemplates.materialsExport': 'Xuất thiết bị',
+  'settings.spreadsheetTemplates.safetyInspectionImport':
+    'Nhập phiếu kiểm định',
+  'settings.spreadsheetTemplates.safetyInspectionExport':
+    'Xuất phiếu kiểm định',
   'settings.spreadsheetTemplates.safetyInspectionReport':
     'Báo cáo kiểm định thiết bị an toàn',
   'settings.spreadsheetTemplates.chooseFile': 'Chọn biểu mẫu Excel .xlsx',

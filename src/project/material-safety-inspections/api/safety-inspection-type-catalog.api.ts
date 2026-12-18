@@ -15,7 +15,7 @@ export async function loadSafetyInspectionTypeCatalog(
   return request<Array<Record<string, unknown>>>(
     supabaseApi.get('/material_safety_inspection_types', {
       params: {
-        select: 'id,name,archived_at,is_system',
+        select: 'id,code,name,archived_at,is_system',
         catalog_type_id: 'is.null',
         order: 'name.asc,id.asc',
       },
@@ -24,6 +24,7 @@ export async function loadSafetyInspectionTypeCatalog(
   ).then((rows) =>
     rows.map((row) => ({
       id: String(row.id),
+      code: String(row.code ?? ''),
       name: String(row.name),
       archivedAt: (row.archived_at as Date | null) ?? null,
       isSystem: row.is_system === true,
@@ -35,7 +36,10 @@ export async function saveSafetyInspectionTypeCatalogItem(
   input: SafetyInspectionTypeCatalogInput,
 ): Promise<SafetyInspectionTypeCatalogItem> {
   assertSupabaseConfigured();
-  const payload = { name: input.name.trim() };
+  const payload = {
+    code: input.code.trim(),
+    name: input.name.trim(),
+  };
   const rows = await request<Array<Record<string, unknown>>>(
     input.id
       ? supabaseApi.patch('/material_safety_inspection_types', payload, {
@@ -43,14 +47,14 @@ export async function saveSafetyInspectionTypeCatalogItem(
             id: `eq.${input.id}`,
             catalog_type_id: 'is.null',
             is_system: 'eq.false',
-            select: 'id,name,archived_at,is_system',
+            select: 'id,code,name,archived_at,is_system',
           },
           headers: { Prefer: 'return=representation' },
         })
       : supabaseApi.post('/material_safety_inspection_types', payload, {
           params: {
             catalog_type_id: 'is.null',
-            select: 'id,name,archived_at,is_system',
+            select: 'id,code,name,archived_at,is_system',
           },
           headers: { Prefer: 'return=representation' },
         }),
@@ -65,6 +69,7 @@ export async function saveSafetyInspectionTypeCatalogItem(
   }
   return {
     id: String(row.id),
+    code: String(row.code ?? ''),
     name: String(row.name),
     archivedAt: (row.archived_at as Date | null) ?? null,
     isSystem: row.is_system === true,

@@ -41,6 +41,8 @@ function makeMaterial(
     modelImages: [],
     useModelImages: true,
     placedIntoServiceDate: null,
+    manufacturedDate: null,
+    expiryDate: null,
     capitalSourceId: null,
     capitalSourceName: null,
     unitPriceOverride: null,

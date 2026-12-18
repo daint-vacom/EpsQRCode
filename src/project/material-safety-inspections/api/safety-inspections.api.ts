@@ -26,6 +26,7 @@ export const MATERIAL_SAFETY_INSPECTIONS_BUCKET = 'material-safety-inspections';
 
 interface SafetyInspectionRow {
   id: string;
+  code: string;
   material_id: string;
   inspection_type_id: string;
   inspection_type_name_snapshot: string;
@@ -47,6 +48,7 @@ async function request<T>(promise: Promise<unknown>): Promise<T> {
 function mapSafetyInspection(row: SafetyInspectionRow): SafetyInspection {
   return {
     id: row.id,
+    code: row.code,
     materialId: row.material_id,
     inspectionTypeId: row.inspection_type_id,
     inspectionTypeName: row.inspection_type_name_snapshot,
@@ -63,7 +65,7 @@ function mapSafetyInspection(row: SafetyInspectionRow): SafetyInspection {
 }
 
 const inspectionSelect =
-  'id,material_id,inspection_type_id,inspection_type_name_snapshot,status,inspected_at,inspected_by,inspector_name,checklist_result,overall_note,overall_result,attachments,created_at';
+  'id,code,material_id,inspection_type_id,inspection_type_name_snapshot,status,inspected_at,inspected_by,inspector_name,checklist_result,overall_note,overall_result,attachments,created_at';
 
 export async function loadMaterialSafetyInspections(
   materialId: string,

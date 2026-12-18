@@ -236,6 +236,8 @@ const sample: Material = {
   serialNumber: 'SER-1',
   linkedCodes: [],
   placedIntoServiceDate: null,
+  manufacturedDate: null,
+  expiryDate: null,
   capitalSourceId: null,
   capitalSourceName: null,
   unitPriceOverride: null,

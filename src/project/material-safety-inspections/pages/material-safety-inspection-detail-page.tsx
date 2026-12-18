@@ -5,6 +5,7 @@ import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-pe
 import {
   ArrowDownToLine,
   Check,
+  Download,
   Save,
   Trash2,
   TriangleAlert,
@@ -29,6 +30,7 @@ import {
   SAFETY_INSPECTION_DRAFT_FORM_ID,
   SafetyInspectionDraftForm,
 } from '../components/safety-inspection-draft-form';
+import { SafetyInspectionSpreadsheetExportDialog } from '../components/safety-inspection-spreadsheet-export-dialog';
 import {
   useDeleteMaterialSafetyInspectionDraftMutation,
   useMaterialSafetyInspectionTypesQuery,
@@ -63,6 +65,7 @@ export function MaterialSafetyInspectionDetailPage() {
     !isPermissionsPending && canView && inspection?.status === 'in_progress',
   );
   const [deleteDraftOpen, setDeleteDraftOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const materialPath = buildPath(ROUTES.PROJECT.MATERIAL_DETAIL, { id });
   const returnTo =
     typeof location.state === 'object' &&
@@ -80,6 +83,9 @@ export function MaterialSafetyInspectionDetailPage() {
   const title = intl.formatMessage({
     id: 'project.materials.safetyInspection.page.detailTitle',
   });
+  const canExportInspection = Boolean(
+    canView && material && inspection && inspection.materialId === material.id,
+  );
   const header = useMemo(
     () => ({
       title,
@@ -89,61 +95,80 @@ export function MaterialSafetyInspectionDetailPage() {
         id: 'project.materials.safetyInspection.actions.back',
       }),
       onBack: () => navigate(returnTo),
-      actions: canEditInspection ? (
-        <>
-          <Button
-            type="button"
-            variant="destructive"
-            size="md"
-            onClick={() => setDeleteDraftOpen(true)}
-            disabled={deleteMutation.isPending || saveMutation.isPending}
-          >
-            <Trash2 aria-hidden="true" />
-            {intl.formatMessage({
-              id: 'project.materials.safetyInspection.actions.deleteDraft',
-            })}
-          </Button>
-          <Button
-            type="submit"
-            form={SAFETY_INSPECTION_DRAFT_FORM_ID}
-            name="inspectionAction"
-            value="draft"
-            variant="outline"
-            size="md"
-            loading={saveMutation.isPending}
-            loadingText={intl.formatMessage({
-              id: 'common.state.saving',
-            })}
-            disabled={saveMutation.isPending}
-          >
-            <Save aria-hidden="true" />
-            {intl.formatMessage({
-              id: 'project.materials.safetyInspection.actions.saveDraft',
-            })}
-          </Button>
-          <Button
-            type="submit"
-            form={SAFETY_INSPECTION_DRAFT_FORM_ID}
-            name="inspectionAction"
-            value="complete"
-            variant="success"
-            size="md"
-            loading={saveMutation.isPending}
-            loadingText={intl.formatMessage({
-              id: 'common.state.saving',
-            })}
-            disabled={saveMutation.isPending}
-          >
-            <Check aria-hidden="true" />
-            {intl.formatMessage({
-              id: 'project.materials.safetyInspection.actions.complete',
-            })}
-          </Button>
-        </>
-      ) : undefined,
+      actions:
+        canExportInspection || canEditInspection ? (
+          <>
+            {canExportInspection ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                onClick={() => setExportDialogOpen(true)}
+              >
+                <Download aria-hidden="true" />
+                {intl.formatMessage({
+                  id: 'project.materials.safetyInspection.spreadsheet.exportAction',
+                })}
+              </Button>
+            ) : null}
+            {canEditInspection ? (
+              <>
+                <Button
+                  type="submit"
+                  form={SAFETY_INSPECTION_DRAFT_FORM_ID}
+                  name="inspectionAction"
+                  value="draft"
+                  variant="outline"
+                  size="md"
+                  loading={saveMutation.isPending}
+                  loadingText={intl.formatMessage({
+                    id: 'common.state.saving',
+                  })}
+                  disabled={saveMutation.isPending}
+                >
+                  <Save aria-hidden="true" />
+                  {intl.formatMessage({
+                    id: 'project.materials.safetyInspection.actions.saveDraft',
+                  })}
+                </Button>
+                <Button
+                  type="submit"
+                  form={SAFETY_INSPECTION_DRAFT_FORM_ID}
+                  name="inspectionAction"
+                  value="complete"
+                  variant="success"
+                  size="md"
+                  loading={saveMutation.isPending}
+                  loadingText={intl.formatMessage({
+                    id: 'common.state.saving',
+                  })}
+                  disabled={saveMutation.isPending}
+                >
+                  <Check aria-hidden="true" />
+                  {intl.formatMessage({
+                    id: 'project.materials.safetyInspection.actions.complete',
+                  })}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="md"
+                  onClick={() => setDeleteDraftOpen(true)}
+                  disabled={deleteMutation.isPending || saveMutation.isPending}
+                >
+                  <Trash2 aria-hidden="true" />
+                  {intl.formatMessage({
+                    id: 'project.materials.safetyInspection.actions.deleteDraft',
+                  })}
+                </Button>
+              </>
+            ) : null}
+          </>
+        ) : undefined,
     }),
     [
       canEditInspection,
+      canExportInspection,
       deleteMutation.isPending,
       intl,
       navigate,
@@ -224,6 +249,12 @@ export function MaterialSafetyInspectionDetailPage() {
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
           <Card>
             <CardContent className="grid gap-4 sm:grid-cols-2">
+              <DetailValue
+                label={intl.formatMessage({
+                  id: 'project.materials.safetyInspection.fields.code',
+                })}
+                value={inspection.code}
+              />
               <DetailValue
                 label={intl.formatMessage({
                   id: 'project.materials.safetyInspection.fields.material',
@@ -400,6 +431,13 @@ export function MaterialSafetyInspectionDetailPage() {
         closeOnConfirm={false}
         onConfirm={() => void deleteDraft()}
       />
+      {material && inspection ? (
+        <SafetyInspectionSpreadsheetExportDialog
+          open={exportDialogOpen}
+          onOpenChange={setExportDialogOpen}
+          singleRecord={{ inspection, material }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -421,7 +459,8 @@ function isChecklistSnapshotOutdated(
         if (!savedCriterion) return true;
         return (
           criterion.id !== savedCriterion.id ||
-          criterion.content !== savedCriterion.content
+          criterion.content !== savedCriterion.content ||
+          (criterion.detail ?? '') !== (savedCriterion.detail ?? '')
         );
       })
     );

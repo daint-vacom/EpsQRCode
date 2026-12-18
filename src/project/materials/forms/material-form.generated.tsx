@@ -67,6 +67,8 @@ export const materialDefaultValues: MaterialFormSchemaValues = {
   serialNumber: '',
   linkedCodes: [],
   placedIntoServiceDate: '',
+  manufacturedDate: '',
+  expiryDate: '',
   capitalSourceId: '',
   unitPriceOverride: null,
   isActive: true,
@@ -471,6 +473,66 @@ export function MaterialForm({
                 onChange={field.onChange}
                 onBlur={field.onBlur}
                 calendarLabel="Chọn ngày đưa vào sử dụng"
+                valueMode="iso-date"
+                variant="md"
+                readOnly={readOnly}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={form.control}
+        name="manufacturedDate"
+        render={({ field }) => (
+          <FormItem
+            className="md:col-span-12"
+            layout="horizontal"
+            labelWidth="md"
+          >
+            <FormLabel>
+              {intl.formatMessage({
+                id: 'project.materials.fields.manufacturedDate',
+              })}
+            </FormLabel>
+            <FormControl>
+              <DatePickerInput
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                calendarLabel="Chọn ngày sản xuất"
+                valueMode="iso-date"
+                variant="md"
+                readOnly={readOnly}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={form.control}
+        name="expiryDate"
+        render={({ field }) => (
+          <FormItem
+            className="md:col-span-12"
+            layout="horizontal"
+            labelWidth="md"
+          >
+            <FormLabel>
+              {intl.formatMessage({
+                id: 'project.materials.fields.expiryDate',
+              })}
+            </FormLabel>
+            <FormControl>
+              <DatePickerInput
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                calendarLabel="Chọn hạn sử dụng"
                 valueMode="iso-date"
                 variant="md"
                 readOnly={readOnly}

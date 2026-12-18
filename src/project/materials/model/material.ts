@@ -201,6 +201,8 @@ export interface Material {
   modelImages: MaterialModelImageRecord[];
   useModelImages: boolean;
   placedIntoServiceDate: string | null;
+  manufacturedDate: string | null;
+  expiryDate: string | null;
   capitalSourceId: string | null;
   capitalSourceName: string | null;
   unitPriceOverride: number | null;
@@ -251,6 +253,8 @@ export interface MaterialFormValues {
   serialNumber: string;
   linkedCodes: LinkedCode[];
   placedIntoServiceDate: string;
+  manufacturedDate?: string;
+  expiryDate?: string;
   capitalSourceId: string;
   unitPriceOverride: number | null;
   isActive?: boolean;
@@ -434,7 +438,11 @@ export interface MaterialListResult {
 }
 
 export type MaterialOwnerFilterType =
-  'department' | 'team' | 'person' | 'warehouse' | 'external';
+  | 'department'
+  | 'team'
+  | 'person'
+  | 'warehouse'
+  | 'external';
 
 export interface MaterialOwnerFilter {
   types: MaterialOwnerFilterType[];
@@ -470,7 +478,10 @@ export interface ApplyMaterialModelSyncInput {
 }
 
 export type MaterialHistoryAction =
-  'created' | 'updated' | 'model_synced' | 'handover';
+  | 'created'
+  | 'updated'
+  | 'model_synced'
+  | 'handover';
 export interface MaterialHistoryEntry {
   id: string;
   materialId: string;

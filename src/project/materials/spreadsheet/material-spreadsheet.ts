@@ -205,6 +205,16 @@ export function getMaterialSpreadsheetFields(
       read: (row) => row.placedIntoServiceDate,
     },
     {
+      key: 'material.manufacturedDate',
+      label: translate('project.materials.fields.manufacturedDate'),
+      read: (row) => row.manufacturedDate,
+    },
+    {
+      key: 'material.expiryDate',
+      label: translate('project.materials.fields.expiryDate'),
+      read: (row) => row.expiryDate,
+    },
+    {
       key: 'material.capitalSource.code',
       label: translate('project.materials.fields.capitalSource'),
       read: (row) =>
@@ -862,6 +872,10 @@ export function mapMaterialImportRows(
       placedIntoServiceDate: parseSpreadsheetDate(
         valueOf(row, 'material.placedIntoServiceDate'),
       ),
+      manufacturedDate: parseSpreadsheetDate(
+        valueOf(row, 'material.manufacturedDate'),
+      ),
+      expiryDate: parseSpreadsheetDate(valueOf(row, 'material.expiryDate')),
       capitalSourceId: capitalSource?.id ?? '',
       unitPriceOverride,
       isActive: isActive ?? true,

@@ -49,6 +49,12 @@ export function SpreadsheetTemplatesSettings({
   const templateQueries = {
     materialsImport: useSpreadsheetTemplatesQuery('materialsImport'),
     materialsExport: useSpreadsheetTemplatesQuery('materialsExport'),
+    safetyInspectionImport: useSpreadsheetTemplatesQuery(
+      'safetyInspectionImport',
+    ),
+    safetyInspectionExport: useSpreadsheetTemplatesQuery(
+      'safetyInspectionExport',
+    ),
     safetyInspectionReport: useSpreadsheetTemplatesQuery(
       'safetyInspectionReport',
     ),

@@ -8,6 +8,14 @@ const spec: TableSpec = {
     'src/project/material-safety-inspections/table/safety-inspection-list.table.fixture.ts',
   columns: [
     {
+      kind: 'text',
+      id: 'code',
+      field: 'code',
+      header: 'Mã phiếu',
+      headerMessageId: 'project.materials.safetyInspection.list.code',
+      size: 175,
+    },
+    {
       kind: 'date',
       id: 'inspectedAt',
       field: 'inspectedAt',

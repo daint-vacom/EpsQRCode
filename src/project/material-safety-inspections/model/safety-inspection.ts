@@ -6,6 +6,7 @@ export const safetyInspectionResultSchema = z.enum(['passed', 'failed']);
 export const safetyInspectionCriterionResultSchema = z.object({
   id: z.string().uuid(),
   content: z.string(),
+  detail: z.string().optional(),
   passed: z.boolean().nullable(),
   note: z.string(),
 });
@@ -76,6 +77,7 @@ export interface SafetyInspectionAttachment {
 
 export interface SafetyInspection {
   id: string;
+  code: string;
   materialId: string;
   inspectionTypeId: string;
   inspectionTypeName: string;
@@ -136,6 +138,7 @@ export interface MaterialSafetyInspectionQueueRow {
 
 export interface SafetyInspectionListRow {
   id: string;
+  code: string;
   materialId: string;
   inspectionTypeId: string;
   inspectionTypeName: string;
@@ -260,6 +263,7 @@ export function makeSafetyInspectionFormValues(
       criteria: group.criteria.map((criterion) => ({
         id: criterion.id,
         content: criterion.content,
+        detail: criterion.detail ?? '',
         passed: null,
         note: '',
       })),

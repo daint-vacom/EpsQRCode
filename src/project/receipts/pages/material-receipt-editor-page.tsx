@@ -1669,6 +1669,8 @@ export function MaterialReceiptEditorPage() {
                       serialNumber: '',
                       linkedCodes: [],
                       placedIntoServiceDate: '',
+                      manufacturedDate: '',
+                      expiryDate: '',
                       capitalSourceId: '',
                       unitPriceOverride: null,
                       isActive: true,

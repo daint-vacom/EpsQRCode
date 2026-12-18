@@ -309,6 +309,8 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.linkedCodes.duplicateValue':
     'Giá trị mã liên kết không được trùng.',
   'project.materials.fields.placedIntoServiceDate': 'Ngày đưa vào sử dụng',
+  'project.materials.fields.manufacturedDate': 'Ngày sản xuất',
+  'project.materials.fields.expiryDate': 'Hạn sử dụng',
   'project.materials.fields.capitalSource': 'Nguồn vốn',
   'project.materials.fields.unitPriceOverride': 'Đơn giá',
   'project.materials.fields.unit': 'Đơn vị tính',
@@ -542,6 +544,7 @@ export const materialMessagesVi: Record<string, string> = {
     'Xóa loại kiểm định?',
   'project.materials.safetyInspection.typeCatalog.delete.description':
     'Loại kiểm định “{name}” sẽ được lưu trữ và ẩn khỏi danh mục áp dụng mới. Các mẫu, cấu hình và phiếu kiểm định liên quan vẫn được giữ lại.',
+  'project.materials.safetyInspection.typeCatalog.fields.code': 'Mã kiểm định',
   'project.materials.safetyInspection.typeCatalog.fields.name':
     'Tên loại kiểm định',
   'project.materials.safetyInspection.typeCatalog.count': 'loại kiểm định',
@@ -772,13 +775,16 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.checklist.groupNameRequired':
     'Vui lòng nhập tên nhóm nội dung kiểm định.',
   'project.materials.safetyInspection.checklist.criterion':
-    'Nội dung kiểm định',
+    'Hạng mục kiểm định',
   'project.materials.safetyInspection.checklist.criterionNumber':
-    'Nội dung kiểm định {group}.{criterion}',
+    'Hạng mục kiểm định {group}.{criterion}',
   'project.materials.safetyInspection.checklist.criterionPlaceholder':
-    'Nhập nội dung kiểm định',
+    'Nhập hạng mục kiểm định',
   'project.materials.safetyInspection.checklist.criterionRequired':
-    'Vui lòng nhập nội dung kiểm định.',
+    'Vui lòng nhập hạng mục kiểm định.',
+  'project.materials.safetyInspection.checklist.detail': 'Nội dung chi tiết',
+  'project.materials.safetyInspection.checklist.detailNumber':
+    'Nội dung chi tiết {group}.{criterion}',
   'project.materials.safetyInspection.checklist.removeGroup':
     'Xóa nhóm nội dung kiểm định {group}',
   'project.materials.safetyInspection.checklist.removeCriterion':
@@ -812,6 +818,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.sections.checklist': 'Bảng kiểm định',
   'project.materials.safetyInspection.sections.resultAndAttachments':
     'Nhận xét và tệp đính kèm',
+  'project.materials.safetyInspection.fields.code': 'Mã phiếu',
   'project.materials.safetyInspection.fields.material': 'Thiết bị kiểm định',
   'project.materials.safetyInspection.fields.inspectedAt':
     'Thời gian kiểm định',
@@ -834,6 +841,71 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.actions.complete': 'Hoàn tất phiếu',
   'project.materials.safetyInspection.actions.deleteDraft': 'Xóa phiếu',
   'project.materials.safetyInspection.actions.back': 'Quay lại',
+  'project.materials.safetyInspection.spreadsheet.exportAction': 'Xuất Excel',
+  'project.materials.safetyInspection.spreadsheet.importAction': 'Nhập Excel',
+  'project.materials.safetyInspection.spreadsheet.exportTitle':
+    'Xuất phiếu kiểm định ra Excel',
+  'project.materials.safetyInspection.spreadsheet.exportNow':
+    'Xuất phiếu kiểm định',
+  'project.materials.safetyInspection.spreadsheet.exporting': 'Đang xuất Excel',
+  'project.materials.safetyInspection.spreadsheet.exportSuccess':
+    'Đã xuất phiếu kiểm định ra Excel.',
+  'project.materials.safetyInspection.spreadsheet.exportScope': 'Phạm vi xuất',
+  'project.materials.safetyInspection.spreadsheet.filteredScope':
+    'Theo bộ lọc hiện tại',
+  'project.materials.safetyInspection.spreadsheet.allScope':
+    'Tất cả phiếu kiểm định',
+  'project.materials.safetyInspection.spreadsheet.templateLabel':
+    'Biểu mẫu Excel',
+  'project.materials.safetyInspection.spreadsheet.customTemplate':
+    'Tải lên biểu mẫu tùy chỉnh (.xlsx)',
+  'project.materials.safetyInspection.spreadsheet.chooseTemplateFile':
+    'Chọn tệp biểu mẫu .xlsx',
+  'project.materials.safetyInspection.spreadsheet.embedImages':
+    'Chèn ảnh đính kèm vào mục Hình ảnh thiết bị (nếu có)',
+  'project.materials.safetyInspection.spreadsheet.importTitle':
+    'Nhập Excel để kiểm định nhanh',
+  'project.materials.safetyInspection.spreadsheet.importStepUpload':
+    '1. Chọn biểu mẫu & tải tệp',
+  'project.materials.safetyInspection.spreadsheet.importStepPreview':
+    '2. Xem trước & kiểm tra',
+  'project.materials.safetyInspection.spreadsheet.importStepResult':
+    '3. Kết quả nhập',
+  'project.materials.safetyInspection.spreadsheet.downloadTemplate':
+    'Tải biểu mẫu đang chọn',
+  'project.materials.safetyInspection.spreadsheet.uploadFiles':
+    'Chọn hoặc kéo thả tệp Excel (.xlsx)',
+  'project.materials.safetyInspection.spreadsheet.uploadHint':
+    'Hỗ trợ nhiều tệp và nhiều sheet cùng lúc; các sheet để trống sẽ tự động được bỏ qua.',
+  'project.materials.safetyInspection.spreadsheet.defaultTypeLabel':
+    'Loại kiểm định mặc định (khi sheet không khớp tên)',
+  'project.materials.safetyInspection.spreadsheet.completeModeLabel':
+    'Hoàn tất phiếu ngay sau khi nhập',
+  'project.materials.safetyInspection.spreadsheet.completeModeHelp':
+    'Bật để chốt hoàn tất phiếu nếu đã đánh giá đủ hạng mục và có kết luận. Tắt để lưu nháp (Đang kiểm định).',
+  'project.materials.safetyInspection.spreadsheet.nextPreview':
+    'Tiếp tục xem trước',
+  'project.materials.safetyInspection.spreadsheet.backUpload':
+    'Quay lại chọn tệp',
+  'project.materials.safetyInspection.spreadsheet.importNow':
+    'Nhập {count} phiếu kiểm định',
+  'project.materials.safetyInspection.spreadsheet.importing':
+    'Đang nhập phiếu kiểm định',
+  'project.materials.safetyInspection.spreadsheet.previewFile': 'Tệp / Sheet',
+  'project.materials.safetyInspection.spreadsheet.previewStatus': 'Kiểm tra',
+  'project.materials.safetyInspection.spreadsheet.previewMaterial': 'Thiết bị',
+  'project.materials.safetyInspection.spreadsheet.previewType':
+    'Loại kiểm định',
+  'project.materials.safetyInspection.spreadsheet.previewDate': 'Ngày kiểm tra',
+  'project.materials.safetyInspection.spreadsheet.previewInspector':
+    'Người kiểm tra',
+  'project.materials.safetyInspection.spreadsheet.previewChecklist':
+    'Checklist',
+  'project.materials.safetyInspection.spreadsheet.previewResult': 'Kết luận',
+  'project.materials.safetyInspection.spreadsheet.validCount':
+    'Hợp lệ: {valid}/{total}',
+  'project.materials.safetyInspection.spreadsheet.importSummary':
+    'Đã nhập thành công {success}/{total} phiếu kiểm định.',
   'project.materials.safetyInspection.draft.outdatedTitle':
     'Dữ liệu kiểm định đã cũ',
   'project.materials.safetyInspection.draft.outdatedDescription':
@@ -928,9 +1000,10 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.safetyInspection.list.title': 'Phiếu kiểm định an toàn',
   'project.materials.safetyInspection.list.recordCountLabel': 'phiếu',
   'project.materials.safetyInspection.list.search':
-    'Tìm mã thiết bị, tên thiết bị hoặc người thực hiện',
+    'Tìm mã phiếu, mã thiết bị, tên thiết bị hoặc người thực hiện',
   'project.materials.safetyInspection.list.filterStatus': 'Lọc trạng thái',
   'project.materials.safetyInspection.list.allStatuses': 'Tất cả trạng thái',
+  'project.materials.safetyInspection.list.code': 'Mã phiếu',
   'project.materials.safetyInspection.list.inspectedAt': 'Ngày kiểm định',
   'project.materials.safetyInspection.list.material': 'Thiết bị',
   'project.materials.safetyInspection.list.inspector': 'Người thực hiện',
@@ -1540,6 +1613,8 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.fields.imagePreview': 'Material image preview',
   'project.materials.fields.serialNumber': 'Serial number',
   'project.materials.fields.placedIntoServiceDate': 'Service date',
+  'project.materials.fields.manufacturedDate': 'Manufacture date',
+  'project.materials.fields.expiryDate': 'Expiry date',
   'project.materials.fields.capitalSource': 'Capital source',
   'project.materials.fields.unitPriceOverride': 'Unit price',
   'project.materials.fields.unit': 'Unit of measure',
@@ -1609,6 +1684,8 @@ export const materialMessagesEn: Record<string, string> = {
     'Delete inspection type?',
   'project.materials.safetyInspection.typeCatalog.delete.description':
     'Inspection type “{name}” will be archived and hidden from new configurations. Related templates, configurations, and inspection records will be kept.',
+  'project.materials.safetyInspection.typeCatalog.fields.code':
+    'Inspection type code',
   'project.materials.safetyInspection.typeCatalog.fields.name':
     'Inspection type name',
   'project.materials.safetyInspection.typeCatalog.count': 'inspection types',
@@ -1850,13 +1927,16 @@ export const materialMessagesEn: Record<string, string> = {
     'Enter safety check content group name',
   'project.materials.safetyInspection.checklist.groupNameRequired':
     'Enter a safety check content group name.',
-  'project.materials.safetyInspection.checklist.criterion': 'Check item',
+  'project.materials.safetyInspection.checklist.criterion': 'Inspection item',
   'project.materials.safetyInspection.checklist.criterionNumber':
-    'Check item {group}.{criterion}',
+    'Inspection item {group}.{criterion}',
   'project.materials.safetyInspection.checklist.criterionPlaceholder':
-    'Enter a check item',
+    'Enter an inspection item',
   'project.materials.safetyInspection.checklist.criterionRequired':
-    'Enter a check item.',
+    'Enter an inspection item.',
+  'project.materials.safetyInspection.checklist.detail': 'Details',
+  'project.materials.safetyInspection.checklist.detailNumber':
+    'Details {group}.{criterion}',
   'project.materials.safetyInspection.checklist.removeGroup':
     'Remove safety check content group {group}',
   'project.materials.safetyInspection.checklist.removeCriterion':
@@ -1890,6 +1970,7 @@ export const materialMessagesEn: Record<string, string> = {
     'Inspection checklist',
   'project.materials.safetyInspection.sections.resultAndAttachments':
     'Notes and attachments',
+  'project.materials.safetyInspection.fields.code': 'Inspection code',
   'project.materials.safetyInspection.fields.material': 'Material inspected',
   'project.materials.safetyInspection.fields.inspectedAt':
     'Inspection date and time',
@@ -1912,6 +1993,71 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.safetyInspection.actions.complete': 'Complete inspection',
   'project.materials.safetyInspection.actions.deleteDraft': 'Delete draft',
   'project.materials.safetyInspection.actions.back': 'Back',
+  'project.materials.safetyInspection.spreadsheet.exportAction': 'Export Excel',
+  'project.materials.safetyInspection.spreadsheet.importAction': 'Import Excel',
+  'project.materials.safetyInspection.spreadsheet.exportTitle':
+    'Export safety inspections to Excel',
+  'project.materials.safetyInspection.spreadsheet.exportNow':
+    'Export inspections',
+  'project.materials.safetyInspection.spreadsheet.exporting': 'Exporting Excel',
+  'project.materials.safetyInspection.spreadsheet.exportSuccess':
+    'Exported safety inspections to Excel.',
+  'project.materials.safetyInspection.spreadsheet.exportScope': 'Export scope',
+  'project.materials.safetyInspection.spreadsheet.filteredScope':
+    'Current filter results',
+  'project.materials.safetyInspection.spreadsheet.allScope':
+    'All safety inspections',
+  'project.materials.safetyInspection.spreadsheet.templateLabel':
+    'Excel template',
+  'project.materials.safetyInspection.spreadsheet.customTemplate':
+    'Upload custom template (.xlsx)',
+  'project.materials.safetyInspection.spreadsheet.chooseTemplateFile':
+    'Choose .xlsx template file',
+  'project.materials.safetyInspection.spreadsheet.embedImages':
+    'Embed image attachments into equipment images section (when available)',
+  'project.materials.safetyInspection.spreadsheet.importTitle':
+    'Import Excel for quick safety inspection',
+  'project.materials.safetyInspection.spreadsheet.importStepUpload':
+    '1. Select template & upload files',
+  'project.materials.safetyInspection.spreadsheet.importStepPreview':
+    '2. Preview & validate',
+  'project.materials.safetyInspection.spreadsheet.importStepResult':
+    '3. Import results',
+  'project.materials.safetyInspection.spreadsheet.downloadTemplate':
+    'Download selected template',
+  'project.materials.safetyInspection.spreadsheet.uploadFiles':
+    'Select or drop Excel (.xlsx) files',
+  'project.materials.safetyInspection.spreadsheet.uploadHint':
+    'Supports multiple files and multiple sheets; untouched blank sheets are skipped automatically.',
+  'project.materials.safetyInspection.spreadsheet.defaultTypeLabel':
+    'Default inspection type (fallback when sheet name/type differs)',
+  'project.materials.safetyInspection.spreadsheet.completeModeLabel':
+    'Complete inspections immediately on import',
+  'project.materials.safetyInspection.spreadsheet.completeModeHelp':
+    'Enable to mark inspections completed when all checklist items and result are provided. Disable to save as in-progress drafts.',
+  'project.materials.safetyInspection.spreadsheet.nextPreview':
+    'Continue to preview',
+  'project.materials.safetyInspection.spreadsheet.backUpload': 'Back to upload',
+  'project.materials.safetyInspection.spreadsheet.importNow':
+    'Import {count} inspections',
+  'project.materials.safetyInspection.spreadsheet.importing':
+    'Importing inspections',
+  'project.materials.safetyInspection.spreadsheet.previewFile': 'File / Sheet',
+  'project.materials.safetyInspection.spreadsheet.previewStatus': 'Validation',
+  'project.materials.safetyInspection.spreadsheet.previewMaterial': 'Material',
+  'project.materials.safetyInspection.spreadsheet.previewType':
+    'Inspection type',
+  'project.materials.safetyInspection.spreadsheet.previewDate':
+    'Inspection date',
+  'project.materials.safetyInspection.spreadsheet.previewInspector':
+    'Inspector',
+  'project.materials.safetyInspection.spreadsheet.previewChecklist':
+    'Checklist',
+  'project.materials.safetyInspection.spreadsheet.previewResult': 'Conclusion',
+  'project.materials.safetyInspection.spreadsheet.validCount':
+    'Valid: {valid}/{total}',
+  'project.materials.safetyInspection.spreadsheet.importSummary':
+    'Imported {success}/{total} safety inspections.',
   'project.materials.safetyInspection.draft.outdatedTitle':
     'Inspection data is out of date',
   'project.materials.safetyInspection.draft.outdatedDescription':
@@ -2001,9 +2147,10 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.safetyInspection.list.title': 'Safety inspections',
   'project.materials.safetyInspection.list.recordCountLabel': 'inspections',
   'project.materials.safetyInspection.list.search':
-    'Search material code, material name, or inspector',
+    'Search inspection code, material code, material name, or inspector',
   'project.materials.safetyInspection.list.filterStatus': 'Filter by status',
   'project.materials.safetyInspection.list.allStatuses': 'All statuses',
+  'project.materials.safetyInspection.list.code': 'Inspection code',
   'project.materials.safetyInspection.list.inspectedAt': 'Inspection date',
   'project.materials.safetyInspection.list.material': 'Material',
   'project.materials.safetyInspection.list.inspector': 'Inspector',

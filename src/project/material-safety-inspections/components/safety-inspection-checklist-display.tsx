@@ -26,6 +26,7 @@ type SafetyInspectionChecklistTableGroup = {
   criteria: Array<{
     id: string;
     content: string;
+    detail?: string;
     passed?: boolean | null;
     note?: string;
   }>;
@@ -119,7 +120,7 @@ function SafetyInspectionChecklistTable({
         ) : (
           <div
             className={
-              showResultColumns ? 'min-w-[760px]' : 'min-w-[760px] pb-1 pe-2'
+              showResultColumns ? 'min-w-[920px]' : 'min-w-[820px] pb-1 pe-2'
             }
           >
             <table className="w-full table-fixed border-collapse bg-background text-foreground text-sm">
@@ -135,11 +136,21 @@ function SafetyInspectionChecklistTable({
                       id: 'project.materials.safetyInspection.checklist.criterion',
                     })}
                   </TableHead>
+                  <TableHead className="sticky top-0 z-20 border-e border-border bg-background px-3">
+                    {intl.formatMessage({
+                      id: 'project.materials.safetyInspection.checklist.detail',
+                    })}
+                  </TableHead>
                   {showResultColumns ? (
                     <>
                       <TableHead className="sticky top-0 z-20 w-16 border-e border-border bg-background px-1 text-center">
                         {intl.formatMessage({
                           id: 'project.materials.safetyInspection.results.passed',
+                        })}
+                      </TableHead>
+                      <TableHead className="sticky top-0 z-20 w-24 border-e border-border bg-background px-1 text-center">
+                        {intl.formatMessage({
+                          id: 'project.materials.safetyInspection.results.failed',
                         })}
                       </TableHead>
                       <TableHead className="sticky top-0 z-20 w-56 bg-background px-3">
@@ -167,7 +178,10 @@ function SafetyInspectionChecklistTable({
                           {groupNumber}
                         </span>
                       </TableCell>
-                      <TableCell className="border-e border-border px-2 py-1">
+                      <TableCell
+                        colSpan={2}
+                        className="border-e border-border px-2 py-1"
+                      >
                         <div className="flex min-w-0 items-center gap-3">
                           <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">
                             {group.name}
@@ -204,6 +218,7 @@ function SafetyInspectionChecklistTable({
                       {showResultColumns ? (
                         <>
                           <TableCell className="w-16 border-e border-border px-1 py-1 text-center" />
+                          <TableCell className="w-24 border-e border-border px-1 py-1 text-center" />
                           <TableCell className="w-56 px-2 py-1" />
                         </>
                       ) : (
@@ -224,6 +239,9 @@ function SafetyInspectionChecklistTable({
                         <TableCell className="min-w-0 border-e border-border px-2 py-2 whitespace-normal break-words text-foreground">
                           {criterion.content}
                         </TableCell>
+                        <TableCell className="min-w-0 border-e border-border px-2 py-2 whitespace-normal break-words text-muted-foreground">
+                          {criterion.detail || '—'}
+                        </TableCell>
                         {showResultColumns ? (
                           <>
                             <TableCell className="w-16 border-e border-border px-1 py-1 text-center">
@@ -237,8 +255,10 @@ function SafetyInspectionChecklistTable({
                                     <div className="flex flex-col items-center gap-1">
                                       <Checkbox
                                         checked={field.value === true}
-                                        onCheckedChange={(checked) =>
-                                          field.onChange(checked === true)
+                                        onCheckedChange={() =>
+                                          field.onChange(
+                                            field.value === true ? null : true,
+                                          )
                                         }
                                         disabled={disabled}
                                         aria-label={`${intl.formatMessage({ id: 'project.materials.safetyInspection.results.passed' })}: ${criterion.content}`}
@@ -257,7 +277,42 @@ function SafetyInspectionChecklistTable({
                                 <Checkbox
                                   checked={criterion.passed === true}
                                   disabled
-                                  aria-label={`${intl.formatMessage({ id: 'project.materials.safetyInspection.fields.criteriaResult' })}: ${criterion.content}`}
+                                  aria-label={`${intl.formatMessage({ id: 'project.materials.safetyInspection.results.passed' })}: ${criterion.content}`}
+                                  size="sm"
+                                />
+                              )}
+                            </TableCell>
+                            <TableCell className="w-24 border-e border-border px-1 py-1 text-center">
+                              {form ? (
+                                <Controller
+                                  control={form.control}
+                                  name={
+                                    `checklistResult.${groupIndex}.criteria.${criterionIndex}.passed` as Path<SafetyInspectionFormValues>
+                                  }
+                                  render={({ field, fieldState }) => (
+                                    <div className="flex flex-col items-center gap-1">
+                                      <Checkbox
+                                        checked={field.value === false}
+                                        onCheckedChange={() =>
+                                          field.onChange(
+                                            field.value === false
+                                              ? null
+                                              : false,
+                                          )
+                                        }
+                                        disabled={disabled}
+                                        aria-label={`${intl.formatMessage({ id: 'project.materials.safetyInspection.results.failed' })}: ${criterion.content}`}
+                                        aria-invalid={fieldState.invalid}
+                                        size="sm"
+                                      />
+                                    </div>
+                                  )}
+                                />
+                              ) : (
+                                <Checkbox
+                                  checked={criterion.passed === false}
+                                  disabled
+                                  aria-label={`${intl.formatMessage({ id: 'project.materials.safetyInspection.results.failed' })}: ${criterion.content}`}
                                   size="sm"
                                 />
                               )}

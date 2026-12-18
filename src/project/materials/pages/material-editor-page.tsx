@@ -782,6 +782,8 @@ function mapMaterialToForm(material: Material): MaterialFormSchemaValues {
     serialNumber: material.serialNumber ?? '',
     linkedCodes: material.linkedCodes.map((code) => ({ ...code })),
     placedIntoServiceDate: material.placedIntoServiceDate ?? '',
+    manufacturedDate: material.manufacturedDate ?? '',
+    expiryDate: material.expiryDate ?? '',
     capitalSourceId: material.capitalSourceId ?? '',
     unitPriceOverride: material.unitPriceOverride,
     isActive: material.isActive,

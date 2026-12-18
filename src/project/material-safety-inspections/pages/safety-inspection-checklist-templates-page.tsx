@@ -86,6 +86,7 @@ export function SafetyInspectionChecklistTemplatesPage() {
     useState<SafetyInspectionTypeCatalogItem | null>(null);
   const [deletingType, setDeletingType] =
     useState<SafetyInspectionTypeCatalogItem | null>(null);
+  const [typeCode, setTypeCode] = useState('');
   const [typeName, setTypeName] = useState('');
   const [typeValidationMessage, setTypeValidationMessage] = useState('');
   const [templateName, setTemplateName] = useState('');
@@ -216,6 +217,7 @@ export function SafetyInspectionChecklistTemplatesPage() {
   };
   const openTypeCreate = () => {
     setEditingType(null);
+    setTypeCode('');
     setTypeName('');
     setTypeValidationMessage('');
     setTypeDialogOpen(true);
@@ -223,6 +225,7 @@ export function SafetyInspectionChecklistTemplatesPage() {
   const openTypeEdit = () => {
     if (!selectedType || selectedType.isSystem || !canManage) return;
     setEditingType(selectedType);
+    setTypeCode(selectedType.code);
     setTypeName(selectedType.name);
     setTypeValidationMessage('');
     setTypeDialogOpen(true);
@@ -232,6 +235,7 @@ export function SafetyInspectionChecklistTemplatesPage() {
       return;
     }
     const result = safetyInspectionTypeCatalogFormSchema.safeParse({
+      code: typeCode,
       name: typeName,
     });
     if (!result.success) {
@@ -383,7 +387,7 @@ export function SafetyInspectionChecklistTemplatesPage() {
             },
             ...types.map((type) => ({
               value: type.id,
-              label: type.name,
+              label: type.code ? `${type.name} (${type.code})` : type.name,
               count: allRows.filter((row) => row.inspectionTypeId === type.id)
                 .length,
             })),
@@ -636,6 +640,21 @@ export function SafetyInspectionChecklistTemplatesPage() {
         }
       >
         <div className="space-y-4">
+          <div className="grid gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center">
+            <Label htmlFor="safety-inspection-type-code">
+              {intl.formatMessage({
+                id: 'project.materials.safetyInspection.typeCatalog.fields.code',
+              })}
+              <span className="text-destructive"> *</span>
+            </Label>
+            <Input
+              id="safety-inspection-type-code"
+              value={typeCode}
+              onChange={(event) => setTypeCode(event.target.value)}
+              aria-invalid={Boolean(typeValidationMessage && !typeCode.trim())}
+              disabled={editingType?.isSystem}
+            />
+          </div>
           <div className="grid gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center">
             <Label htmlFor="safety-inspection-type-name">
               {intl.formatMessage({

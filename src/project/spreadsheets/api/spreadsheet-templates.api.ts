@@ -38,6 +38,20 @@ export const SPREADSHEET_TEMPLATE_DEFINITIONS = {
     folderName: 'Xuất thiết bị',
     titleMessageId: 'settings.spreadsheetTemplates.materialsExport',
   },
+  safetyInspectionImport: {
+    key: 'safetyInspectionImport',
+    fileName: 'phieu-kiem-dinh-nhap.xlsx',
+    bundledPath: '/templates/phieu-kiem-dinh-nhap.xlsx',
+    folderName: 'Nhập phiếu kiểm định',
+    titleMessageId: 'settings.spreadsheetTemplates.safetyInspectionImport',
+  },
+  safetyInspectionExport: {
+    key: 'safetyInspectionExport',
+    fileName: 'phieu-kiem-dinh-xuat.xlsx',
+    bundledPath: '/templates/phieu-kiem-dinh-xuat.xlsx',
+    folderName: 'Xuất phiếu kiểm định',
+    titleMessageId: 'settings.spreadsheetTemplates.safetyInspectionExport',
+  },
   safetyInspectionReport: {
     key: 'safetyInspectionReport',
     fileName: 'kiem-dinh-thiet-bi-an-toan.xlsx',
@@ -216,7 +230,7 @@ async function loadBundledTemplateFile(
   key: SpreadsheetTemplateKey,
 ): Promise<SpreadsheetTemplateFile> {
   const definition = SPREADSHEET_TEMPLATE_DEFINITIONS[key];
-  const response = await fetch(definition.bundledPath);
+  const response = await fetch(definition.bundledPath, { cache: 'no-store' });
   if (!response.ok) {
     throw new Error('Không tải được biểu mẫu Excel mặc định.');
   }
@@ -306,16 +320,23 @@ export async function saveSpreadsheetTemplate(input: {
   }
 
   const workbook = await readXlsxFile(file);
-  const buffer = await workbook.xlsx.writeBuffer();
-  if (buffer.byteLength > MAX_SPREADSHEET_FILE_BYTES) {
-    throw new SpreadsheetError('common.spreadsheets.errors.fileSize');
+  const preserveOriginalPackage =
+    key === 'safetyInspectionImport' ||
+    key === 'safetyInspectionExport' ||
+    key === 'safetyInspectionReport';
+  let normalizedFile = file;
+  if (!preserveOriginalPackage) {
+    const buffer = await workbook.xlsx.writeBuffer();
+    if (buffer.byteLength > MAX_SPREADSHEET_FILE_BYTES) {
+      throw new SpreadsheetError('common.spreadsheets.errors.fileSize');
+    }
+    normalizedFile = new File([buffer], file.name, {
+      type: file.type || SPREADSHEET_TEMPLATE_MIME_TYPE,
+      lastModified: file.lastModified,
+    });
   }
 
   const categoryFolder = await ensureTemplateCategoryFolder(key, userId);
-  const normalizedFile = new File([buffer], file.name, {
-    type: file.type || SPREADSHEET_TEMPLATE_MIME_TYPE,
-    lastModified: file.lastModified,
-  });
   const [newFileId] = await uploadFilesToFolder(categoryFolder.id, userId, [
     normalizedFile,
   ]);
