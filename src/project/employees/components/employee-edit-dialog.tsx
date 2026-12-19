@@ -3,6 +3,7 @@ import { ROUTES } from '@/constants/routes';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/errors';
+import { toAbsoluteUrl } from '@/lib/helpers';
 import { useUser } from '@/providers/user-provider';
 import {
   createEmployeeAccount,
@@ -166,7 +167,7 @@ export function EmployeeEditDialog({
 
   function openEmployeeCustomFieldConfiguration() {
     window.open(
-      `${ROUTES.PROJECT.DATA_CONFIGURATION}?entity=employee`,
+      toAbsoluteUrl(`${ROUTES.PROJECT.DATA_CONFIGURATION}?entity=employee`),
       '_blank',
       'noopener,noreferrer',
     );

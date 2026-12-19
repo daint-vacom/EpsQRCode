@@ -46,6 +46,7 @@ import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { toAbsoluteUrl } from '@/lib/helpers';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Button } from '@/components/ui/button';
@@ -223,7 +224,9 @@ export function WarehouseStockPage() {
   );
   const onView = useCallback((material: Material) => {
     window.open(
-      buildPath(ROUTES.PROJECT.MATERIAL_DETAIL, { id: material.id }),
+      toAbsoluteUrl(
+        buildPath(ROUTES.PROJECT.MATERIAL_DETAIL, { id: material.id }),
+      ),
       '_blank',
       'noopener,noreferrer',
     );

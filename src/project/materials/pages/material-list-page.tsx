@@ -51,6 +51,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { toAbsoluteUrl } from '@/lib/helpers';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Badge } from '@/components/ui/badge';
@@ -460,7 +461,9 @@ export function MaterialListPage() {
   );
   const handleView = useCallback((material: Material) => {
     window.open(
-      buildPath(ROUTES.PROJECT.MATERIAL_DETAIL, { id: material.id }),
+      toAbsoluteUrl(
+        buildPath(ROUTES.PROJECT.MATERIAL_DETAIL, { id: material.id }),
+      ),
       '_blank',
       'noopener,noreferrer',
     );

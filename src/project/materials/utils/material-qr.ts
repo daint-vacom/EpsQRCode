@@ -1,9 +1,10 @@
 import { buildPath, ROUTES } from '@/constants/routes';
 import QRCode from 'qrcode';
+import { toAbsoluteUrl } from '@/lib/helpers';
 
 const UUID_REGEX = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const MATERIAL_DETAIL_PATH_REGEX =
-  /^\/vat-tu\/([\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})\/?$/i;
+  /(?:^|\/)vat-tu\/([\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})\/?$/i;
 
 export interface MaterialQrPngSource {
   id: string;
@@ -16,8 +17,7 @@ export type ParsedMaterialQrPayload = {
 };
 
 export type ParsedMaterialScanInput =
-  | ParsedMaterialQrPayload
-  | { kind: 'code'; code: string };
+  ParsedMaterialQrPayload | { kind: 'code'; code: string };
 
 export function parseMaterialQrPayload(
   rawValue: string,
@@ -57,12 +57,19 @@ export function parseMaterialScanInput(
   return { kind: 'code', code: trimmed };
 }
 
+function buildAppUrl(
+  path: string,
+  origin = typeof window === 'undefined' ? '' : window.location.origin,
+): string {
+  return `${origin.replace(/\/$/, '')}${toAbsoluteUrl(path)}`;
+}
+
 export function getHandoverQrScanUrl(
   token: string,
   origin = typeof window === 'undefined' ? '' : window.location.origin,
 ): string {
   const path = buildPath(ROUTES.PROJECT.HANDOVER_QR_SCAN, { token });
-  return `${origin.replace(/\/$/, '')}${path}`;
+  return buildAppUrl(path, origin);
 }
 
 export function getMaterialQrUrl(
@@ -77,7 +84,7 @@ export function getMaterialDetailUrl(
   origin = typeof window === 'undefined' ? '' : window.location.origin,
 ): string {
   const path = buildPath(ROUTES.PROJECT.MATERIAL_DETAIL, { id: materialId });
-  return `${origin.replace(/\/$/, '')}${path}`;
+  return buildAppUrl(path, origin);
 }
 
 export async function copyMaterialQrUrl(materialId: string): Promise<void> {

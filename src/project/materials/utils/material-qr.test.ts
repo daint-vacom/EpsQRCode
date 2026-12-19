@@ -1,11 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getHandoverQrScanUrl,
+  getMaterialDetailUrl,
+  getMaterialQrUrl,
   parseMaterialQrPayload,
   parseMaterialScanInput,
 } from './material-qr';
 
 const SAMPLE_ID = '11111111-2222-4333-8444-555555555555';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('material-qr parsing', () => {
   it('parses full material QR URL with open=scan query', () => {
@@ -14,6 +20,21 @@ describe('material-qr parsing', () => {
         `https://eps.example.com/vat-tu/${SAMPLE_ID}?open=scan`,
       ),
     ).toEqual({
+      kind: 'id',
+      materialId: SAMPLE_ID,
+    });
+  });
+
+  it('parses subpath-deployed material QR URLs such as GitHub Pages', () => {
+    expect(
+      parseMaterialQrPayload(
+        `https://daint-vacom.github.io/EpsQRCode/vat-tu/${SAMPLE_ID}?open=scan`,
+      ),
+    ).toEqual({
+      kind: 'id',
+      materialId: SAMPLE_ID,
+    });
+    expect(parseMaterialQrPayload(`/EpsQRCode/vat-tu/${SAMPLE_ID}`)).toEqual({
       kind: 'id',
       materialId: SAMPLE_ID,
     });
@@ -32,8 +53,16 @@ describe('material-qr parsing', () => {
     });
   });
 
-  it('rejects unrelated URLs or arbitrary text in strict QR parser', () => {
+  it('rejects unrelated URLs or nested material action URLs in strict QR parser', () => {
     expect(parseMaterialQrPayload('https://google.com')).toBeNull();
+    expect(
+      parseMaterialQrPayload(
+        `https://daint-vacom.github.io/EpsQRCode/vat-tu/${SAMPLE_ID}/chinh-sua`,
+      ),
+    ).toBeNull();
+    expect(
+      parseMaterialQrPayload(`https://eps.example.com/not-vat-tu/${SAMPLE_ID}`),
+    ).toBeNull();
     expect(parseMaterialQrPayload('VT-0001')).toBeNull();
     expect(parseMaterialQrPayload('')).toBeNull();
   });
@@ -52,9 +81,33 @@ describe('material-qr parsing', () => {
     expect(parseMaterialScanInput('https://google.com/foo')).toBeNull();
   });
 
-  it('builds companion QR scan session URL', () => {
+  it('builds URLs with root BASE_URL', () => {
+    vi.stubEnv('BASE_URL', '/');
+
+    expect(getMaterialDetailUrl(SAMPLE_ID, 'https://eps.example.com/')).toBe(
+      `https://eps.example.com/vat-tu/${SAMPLE_ID}`,
+    );
+    expect(getMaterialQrUrl(SAMPLE_ID, 'https://eps.example.com/')).toBe(
+      `https://eps.example.com/vat-tu/${SAMPLE_ID}?open=scan`,
+    );
     expect(getHandoverQrScanUrl('abc123', 'https://eps.example.com/')).toBe(
       'https://eps.example.com/phieu-ban-giao/quet/abc123',
+    );
+  });
+
+  it('preserves subpath BASE_URL for GitHub Pages deployments', () => {
+    vi.stubEnv('BASE_URL', '/EpsQRCode/');
+
+    expect(
+      getMaterialDetailUrl(SAMPLE_ID, 'https://daint-vacom.github.io/'),
+    ).toBe(`https://daint-vacom.github.io/EpsQRCode/vat-tu/${SAMPLE_ID}`);
+    expect(getMaterialQrUrl(SAMPLE_ID, 'https://daint-vacom.github.io')).toBe(
+      `https://daint-vacom.github.io/EpsQRCode/vat-tu/${SAMPLE_ID}?open=scan`,
+    );
+    expect(
+      getHandoverQrScanUrl('abc123', 'https://daint-vacom.github.io'),
+    ).toBe(
+      'https://daint-vacom.github.io/EpsQRCode/phieu-ban-giao/quet/abc123',
     );
   });
 });

@@ -25,6 +25,7 @@ import {
 import { useIntl } from 'react-intl';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/errors';
+import { toAbsoluteUrl } from '@/lib/helpers';
 import { useUser } from '@/providers/user-provider';
 import { Button } from '@/components/ui/button';
 import {
@@ -325,7 +326,7 @@ export function EmployeesPage() {
 
   function openEmployeeCustomFieldConfiguration() {
     window.open(
-      `${ROUTES.PROJECT.DATA_CONFIGURATION}?entity=employee`,
+      toAbsoluteUrl(`${ROUTES.PROJECT.DATA_CONFIGURATION}?entity=employee`),
       '_blank',
       'noopener,noreferrer',
     );
