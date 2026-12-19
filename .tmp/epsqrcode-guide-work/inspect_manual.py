@@ -1,8 +1,10 @@
+import sys
+sys.path.insert(0, '.tmp/epsqrcode-guide-work/pydeps')
 from docx import Document
-from pathlib import Path
-import sys, json
-for path in sys.argv[1:]:
- doc=Document(path)
- paras=[p.text.strip() for p in doc.paragraphs if p.text.strip()]
- pics=sum(len(p._element.xpath('.//w:drawing')) for p in doc.paragraphs)
- print(json.dumps({'file':Path(path).name,'bytes':Path(path).stat().st_size,'sections':len(doc.sections),'paragraphs':len(doc.paragraphs),'nonempty':len(paras),'tables':len(doc.tables),'tableRows':sum(len(t.rows) for t in doc.tables),'images':pics,'first':paras[:55]},ensure_ascii=False))
+from docx.shared import Inches
+p='docs/guide/Cam-nang-phan-mem-quan-ly-thiet-bi-QR-Code-ban-xem-truoc-cap-nhat.docx'
+d=Document(p)
+s=d.sections[0]
+print('page',round(s.page_width/Inches(1),2),round(s.page_height/Inches(1),2),'margins',round(s.left_margin/Inches(1),2),round(s.right_margin/Inches(1),2))
+for i,shape in enumerate(d.inline_shapes):
+ print(i,shape.type,round(shape.width/Inches(1),2),round(shape.height/Inches(1),2))
