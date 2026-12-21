@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
+import { formatDateTime } from '@/lib/date';
 import { getApiErrorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -149,10 +150,7 @@ export function MaterialSafetyInspectionsPanel({
                   : inspection.overallResult === 'passed'
                     ? 'bg-admin-success-bg text-admin-success-text'
                     : 'bg-destructive/10 text-destructive';
-              const inspectedAt = new Intl.DateTimeFormat(intl.locale, {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              }).format(inspection.inspectedAt);
+              const inspectedAt = formatDateTime(inspection.inspectedAt);
 
               return (
                 <div

@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { Controller } from 'react-hook-form';
 import type { Path, UseFormReturn } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -118,49 +119,45 @@ function SafetyInspectionChecklistTable({
             {intl.formatMessage({ id: emptyMessageId })}
           </div>
         ) : (
-          <div
-            className={
-              showResultColumns ? 'min-w-[920px]' : 'min-w-[820px] pb-1 pe-2'
-            }
-          >
+          <div className={showResultColumns ? 'w-full' : 'w-full pb-1 pe-2'}>
             <table className="w-full table-fixed border-collapse bg-background text-foreground text-sm">
               <TableHeader>
                 <TableRow hoverable={false}>
-                  <TableHead className="sticky top-0 z-20 w-20 border-e border-border bg-background px-2 text-left">
+                  <TableHead className="sticky top-0 z-20 w-12 border-e border-border bg-background px-2 text-center">
                     {intl.formatMessage({
                       id: 'project.materials.safetyInspection.checklist.rowNumber',
                     })}
                   </TableHead>
-                  <TableHead className="sticky top-0 z-20 border-e border-border bg-background px-3">
+                  <TableHead className="sticky top-0 z-20 w-[26%] border-e border-border bg-background px-3">
                     {intl.formatMessage({
                       id: 'project.materials.safetyInspection.checklist.criterion',
                     })}
                   </TableHead>
-                  <TableHead className="sticky top-0 z-20 border-e border-border bg-background px-3">
+                  <TableHead className="sticky top-0 z-20 w-[28%] border-e border-border bg-background px-3">
                     {intl.formatMessage({
                       id: 'project.materials.safetyInspection.checklist.detail',
                     })}
                   </TableHead>
                   {showResultColumns ? (
                     <>
-                      <TableHead className="sticky top-0 z-20 w-16 border-e border-border bg-background px-1 text-center">
+                      <TableHead className="sticky top-0 z-20 w-14 border-e border-border bg-background px-1 text-center">
                         {intl.formatMessage({
                           id: 'project.materials.safetyInspection.results.passed',
                         })}
                       </TableHead>
-                      <TableHead className="sticky top-0 z-20 w-24 border-e border-border bg-background px-1 text-center">
+                      <TableHead className="sticky top-0 z-20 w-22 border-e border-border bg-background px-1 text-center">
                         {intl.formatMessage({
                           id: 'project.materials.safetyInspection.results.failed',
                         })}
                       </TableHead>
-                      <TableHead className="sticky top-0 z-20 w-56 bg-background px-3">
+                      <TableHead className="sticky top-0 z-20 bg-background px-3">
                         {intl.formatMessage({
                           id: 'project.materials.safetyInspection.checklist.note',
                         })}
                       </TableHead>
                     </>
                   ) : (
-                    <TableHead className="sticky top-0 z-20 w-20 bg-background px-1 text-center" />
+                    <TableHead className="sticky top-0 z-20 w-16 bg-background px-1 text-center" />
                   )}
                 </TableRow>
               </TableHeader>
@@ -173,7 +170,7 @@ function SafetyInspectionChecklistTable({
                     className="[&_tr:last-child]:!border-b"
                   >
                     <TableRow hoverable={false} className="bg-background">
-                      <TableCell className="w-20 border-e border-border px-2 py-2 text-left">
+                      <TableCell className="w-12 border-e border-border px-2 py-2 text-center">
                         <span className="text-xs font-semibold tabular-nums text-foreground">
                           {groupNumber}
                         </span>
@@ -217,12 +214,12 @@ function SafetyInspectionChecklistTable({
                       </TableCell>
                       {showResultColumns ? (
                         <>
-                          <TableCell className="w-16 border-e border-border px-1 py-1 text-center" />
-                          <TableCell className="w-24 border-e border-border px-1 py-1 text-center" />
-                          <TableCell className="w-56 px-2 py-1" />
+                          <TableCell className="w-14 border-e border-border px-1 py-1 text-center" />
+                          <TableCell className="w-22 border-e border-border px-1 py-1 text-center" />
+                          <TableCell className="px-2 py-1" />
                         </>
                       ) : (
-                        <TableCell className="w-20 px-1 py-1 text-center" />
+                        <TableCell className="w-16 px-1 py-1 text-center" />
                       )}
                     </TableRow>
                     {group.criteria.map((criterion, criterionIndex) => (
@@ -231,7 +228,7 @@ function SafetyInspectionChecklistTable({
                         hoverable={false}
                         className="bg-background"
                       >
-                        <TableCell className="w-20 border-e border-border px-2 py-2 text-left">
+                        <TableCell className="w-12 border-e border-border px-2 py-2 text-center">
                           <span className="text-sm tabular-nums text-foreground">
                             {`${groupNumber}.${criterionIndex + 1}`}
                           </span>
@@ -239,12 +236,14 @@ function SafetyInspectionChecklistTable({
                         <TableCell className="min-w-0 border-e border-border px-2 py-2 whitespace-normal break-words text-foreground">
                           {criterion.content}
                         </TableCell>
-                        <TableCell className="min-w-0 border-e border-border px-2 py-2 whitespace-normal break-words text-muted-foreground">
-                          {criterion.detail || '—'}
+                        <TableCell className="min-w-0 border-e border-border px-2 py-2 whitespace-normal break-words text-foreground">
+                          {criterion.detail || (
+                            <span className="text-muted-foreground">—</span>
+                          )}
                         </TableCell>
                         {showResultColumns ? (
                           <>
-                            <TableCell className="w-16 border-e border-border px-1 py-1 text-center">
+                            <TableCell className="w-14 border-e border-border px-1 py-1 text-center">
                               {form ? (
                                 <Controller
                                   control={form.control}
@@ -273,16 +272,20 @@ function SafetyInspectionChecklistTable({
                                     </div>
                                   )}
                                 />
-                              ) : (
-                                <Checkbox
-                                  checked={criterion.passed === true}
-                                  disabled
+                              ) : criterion.passed === true ? (
+                                <span
+                                  className="inline-flex items-center justify-center text-admin-success-text"
+                                  role="img"
                                   aria-label={`${intl.formatMessage({ id: 'project.materials.safetyInspection.results.passed' })}: ${criterion.content}`}
-                                  size="sm"
-                                />
-                              )}
+                                >
+                                  <Check
+                                    className="size-4"
+                                    aria-hidden="true"
+                                  />
+                                </span>
+                              ) : null}
                             </TableCell>
-                            <TableCell className="w-24 border-e border-border px-1 py-1 text-center">
+                            <TableCell className="w-22 border-e border-border px-1 py-1 text-center">
                               {form ? (
                                 <Controller
                                   control={form.control}
@@ -308,16 +311,20 @@ function SafetyInspectionChecklistTable({
                                     </div>
                                   )}
                                 />
-                              ) : (
-                                <Checkbox
-                                  checked={criterion.passed === false}
-                                  disabled
+                              ) : criterion.passed === false ? (
+                                <span
+                                  className="inline-flex items-center justify-center text-destructive"
+                                  role="img"
                                   aria-label={`${intl.formatMessage({ id: 'project.materials.safetyInspection.results.failed' })}: ${criterion.content}`}
-                                  size="sm"
-                                />
-                              )}
+                                >
+                                  <Check
+                                    className="size-4"
+                                    aria-hidden="true"
+                                  />
+                                </span>
+                              ) : null}
                             </TableCell>
-                            <TableCell className="w-56 px-2 py-1">
+                            <TableCell className="px-2 py-1">
                               {form ? (
                                 <Controller
                                   control={form.control}
@@ -350,7 +357,7 @@ function SafetyInspectionChecklistTable({
                             </TableCell>
                           </>
                         ) : (
-                          <TableCell className="w-20 px-1 py-1" />
+                          <TableCell className="w-16 px-1 py-1" />
                         )}
                       </TableRow>
                     ))}

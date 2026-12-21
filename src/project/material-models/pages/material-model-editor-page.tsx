@@ -18,6 +18,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Badge } from '@/components/ui/badge';
@@ -33,6 +34,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { useDetailEntryLayoutHeader } from '@/components/layouts/detail-entry-layout';
 import {
   mapMaterialModelToFormValues,
@@ -239,6 +241,7 @@ export function MaterialModelEditorPage() {
             );
             setInspectionConfigs([]);
             setInspectionConfigVersion((current) => current + 1);
+            form.reset(form.getValues());
           },
           onError: (error) => toast.error(getApiErrorMessage(error)),
         },
@@ -285,6 +288,15 @@ export function MaterialModelEditorPage() {
   const isLoading =
     isPermissionsPending || (isEdit && canView && query.isPending);
   const isSaving = createMutation.isPending || updateMutation.isPending;
+  const hasUnsavedChanges =
+    canManage &&
+    !isLoading &&
+    (!isEdit || Boolean(editingModel)) &&
+    (form.formState.isDirty || inspectionConfigs.length > 0);
+  const { requestNavigation, unsavedDialogProps } = useUnsavedChangesGuard({
+    hasUnsavedChanges,
+    isBusy: isSaving,
+  });
   const title = intl.formatMessage({
     id: isEdit
       ? 'materialModels.dialogs.editTitle'
@@ -296,7 +308,7 @@ export function MaterialModelEditorPage() {
       icon: PROJECT_FEATURE_ICONS.materialModels,
       showBackButton: true,
       backLabel: intl.formatMessage({ id: 'materialModels.actions.back' }),
-      onBack: () => navigate(ROUTES.PROJECT.MATERIAL_MODELS),
+      onBack: () => requestNavigation(ROUTES.PROJECT.MATERIAL_MODELS),
       actions:
         canManage && (!isEdit || editingModel) ? (
           <Button
@@ -312,7 +324,7 @@ export function MaterialModelEditorPage() {
           </Button>
         ) : null,
     }),
-    [canManage, editingModel, intl, isEdit, isSaving, navigate, title],
+    [canManage, editingModel, intl, isEdit, isSaving, requestNavigation, title],
   );
   useDetailEntryLayoutHeader(header);
 
@@ -546,6 +558,7 @@ export function MaterialModelEditorPage() {
           </Tabs>
         </form>
       )}
+      <UnsavedChangesDialog {...unsavedDialogProps} />
     </div>
   );
 }

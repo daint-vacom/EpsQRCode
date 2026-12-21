@@ -11,9 +11,9 @@ export function SidebarHeader({ collapsed = false }: { collapsed?: boolean }) {
     <Link
       to={shell.homePath}
       className={cn(
-        'flex shrink-0 items-center justify-center border-b transition-colors duration-200',
+        'flex shrink-0 items-center justify-center transition-colors duration-200',
         collapsed
-          ? 'h-(--header-height-mobile) px-0 lg:h-(--header-height)'
+          ? 'h-(--header-height-mobile) border-b px-0 lg:h-(--header-height)'
           : 'h-20 px-3',
         isDark
           ? 'border-admin-shell-border/80 bg-admin-shell-deep'

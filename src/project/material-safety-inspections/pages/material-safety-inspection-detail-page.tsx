@@ -14,6 +14,7 @@ import { useIntl } from 'react-intl';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
+import { formatDateTime } from '@/lib/date';
 import { getApiErrorMessage } from '@/lib/errors';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -271,10 +272,7 @@ export function MaterialSafetyInspectionDetailPage() {
                 label={intl.formatMessage({
                   id: 'project.materials.safetyInspection.fields.inspectedAt',
                 })}
-                value={new Intl.DateTimeFormat(intl.locale, {
-                  dateStyle: 'long',
-                  timeStyle: 'short',
-                }).format(inspection.inspectedAt)}
+                value={formatDateTime(inspection.inspectedAt)}
               />
               <DetailValue
                 label={intl.formatMessage({

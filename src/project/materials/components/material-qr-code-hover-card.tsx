@@ -11,6 +11,7 @@ interface MaterialQrCodeHoverCardProps {
   materialCode: string;
   size?: number;
   previewSize?: number;
+  onClick?: () => void;
 }
 
 export function MaterialQrCodeHoverCard({
@@ -18,6 +19,7 @@ export function MaterialQrCodeHoverCard({
   materialCode,
   size = 40,
   previewSize = 240,
+  onClick,
 }: MaterialQrCodeHoverCardProps) {
   const intl = useIntl();
   const label = intl.formatMessage(
@@ -31,7 +33,10 @@ export function MaterialQrCodeHoverCard({
         <button
           type="button"
           aria-label={label}
-          className="mx-auto flex w-fit cursor-zoom-in items-center justify-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={onClick}
+          className={`mx-auto flex w-fit items-center justify-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            onClick ? 'cursor-pointer' : 'cursor-zoom-in'
+          }`}
         >
           <MaterialQrCode
             materialId={materialId}

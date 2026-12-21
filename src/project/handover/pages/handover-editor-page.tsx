@@ -45,12 +45,12 @@ import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { formatDateTime } from '@/lib/date';
 import { getApiErrorMessage } from '@/lib/errors';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorState } from '@/components/ui/error-state';
 import {
   Form,
@@ -74,6 +74,7 @@ import {
   StepperTrigger,
 } from '@/components/ui/stepper';
 import { Textarea } from '@/components/ui/textarea';
+import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { useDetailEntryLayoutHeader } from '@/components/layouts/detail-entry-layout';
 import { loadHandover } from '../api/handovers.api';
 import {
@@ -340,85 +341,10 @@ export function HandoverEditorPage() {
   const hasUnsavedChanges =
     !isReadOnly &&
     (form.formState.isDirty || pendingAttachmentFiles.length > 0);
-  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
-  const [pendingNavigation, setPendingNavigation] = useState<string | null>(
-    null,
-  );
-  const requestNavigation = useCallback(
-    (href: string) => {
-      if (hasUnsavedChanges) {
-        setPendingNavigation(href);
-        setLeaveConfirmOpen(true);
-        return;
-      }
-      navigate(href);
-    },
-    [hasUnsavedChanges, navigate],
-  );
-  const confirmLeave = useCallback(() => {
-    if (!pendingNavigation) {
-      setLeaveConfirmOpen(false);
-      return;
-    }
-    const destination = new URL(pendingNavigation, window.location.href);
-    setPendingNavigation(null);
-    setLeaveConfirmOpen(false);
-    if (destination.origin === window.location.origin) {
-      navigate(
-        `${destination.pathname}${destination.search}${destination.hash}`,
-      );
-      return;
-    }
-    window.location.assign(destination.href);
-  }, [navigate, pendingNavigation]);
-  useEffect(() => {
-    if (!hasUnsavedChanges) return;
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [hasUnsavedChanges]);
-  useEffect(() => {
-    if (!hasUnsavedChanges) return;
-    const handleLinkNavigation = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return;
-      }
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const link = target.closest('a[href]');
-      if (
-        !(link instanceof HTMLAnchorElement) ||
-        (link.target && link.target !== '_self') ||
-        link.hasAttribute('download')
-      ) {
-        return;
-      }
-      const destination = new URL(link.href, window.location.href);
-      if (
-        destination.href === window.location.href ||
-        (destination.origin === window.location.origin &&
-          destination.pathname === location.pathname)
-      ) {
-        return;
-      }
-      event.preventDefault();
-      setPendingNavigation(destination.href);
-      setLeaveConfirmOpen(true);
-    };
-    window.document.addEventListener('click', handleLinkNavigation, true);
-    return () =>
-      window.document.removeEventListener('click', handleLinkNavigation, true);
-  }, [hasUnsavedChanges, location.pathname]);
+  const { requestNavigation, unsavedDialogProps } = useUnsavedChangesGuard({
+    hasUnsavedChanges,
+    isBusy: isSavingAny || isUploading,
+  });
   const requestedStep = searchParams.get('step');
   const [activeStep, setActiveStep] = useState(
     requestedStep === '3' ? 3 : requestedStep === '2' ? 2 : 1,
@@ -1971,28 +1897,7 @@ export function HandoverEditorPage() {
           mode="view"
         />
       )}
-      <ConfirmDialog
-        open={leaveConfirmOpen}
-        onOpenChange={(open) => {
-          setLeaveConfirmOpen(open);
-          if (!open) setPendingNavigation(null);
-        }}
-        title={intl.formatMessage({
-          id: 'project.handover.dialogs.unsavedLeaveTitle',
-        })}
-        description={intl.formatMessage({
-          id: 'project.handover.dialogs.unsavedLeaveDescription',
-        })}
-        confirmLabel={intl.formatMessage({
-          id: 'project.handover.dialogs.unsavedLeaveConfirm',
-        })}
-        cancelLabel={intl.formatMessage({
-          id: 'project.handover.dialogs.unsavedLeaveCancel',
-        })}
-        confirmVariant="destructive"
-        isConfirming={isSavingAny || isUploading}
-        onConfirm={confirmLeave}
-      />
+      <UnsavedChangesDialog {...unsavedDialogProps} />
     </div>
   );
 }

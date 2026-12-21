@@ -50,7 +50,7 @@ export function useSafetyInspectionListColumns(
           id: 'project.materials.safetyInspection.list.inspectedAt',
         }),
         get: (row) => row.inspectedAt,
-        mode: 'date',
+        mode: 'datetime',
         size: 190,
         enableSorting: false,
       }),

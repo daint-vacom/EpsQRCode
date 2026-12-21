@@ -26,6 +26,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Label } from '@/components/ui/label';
 import { PageLoading } from '@/components/ui/loading';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { useDetailEntryLayoutHeader } from '@/components/layouts/detail-entry-layout';
 import { MATERIAL_IMAGES_BUCKET } from '../api/materials.api';
 import { MaterialOwnerCard } from '../components/material-owner-card';
@@ -111,6 +113,7 @@ export function MaterialEditorPage() {
   const hydratedMaterialRef = useRef<{ id: string; version: number } | null>(
     null,
   );
+  const initialLocalStateRef = useRef<string>('');
   const currentModel = modelsQuery.data?.find(
     (model) =>
       model.id === (isEdit ? editingMaterial?.modelId : selectedModelId),
@@ -172,24 +175,29 @@ export function MaterialEditorPage() {
         id: editingMaterial.id,
         version: editingMaterial.version,
       };
+      const nextPublicDisplaySettings =
+        editingMaterial.publicDisplaySettings ??
+        DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS;
+      const nextPublicSpecificationSettings = mapPublicSpecificationSettings(
+        [
+          ...editingMaterial.modelSnapshot.specifications,
+          ...(editingMaterial.modelSnapshot.customSpecifications ?? []),
+        ],
+        editingMaterial.publicSpecificationSettings,
+      );
+      const nextHiddenSpecificationIds =
+        editingMaterial.modelSnapshot.hiddenSpecificationIds ?? [];
       form.reset(mapMaterialToForm(editingMaterial));
       setGalleryImages(editingMaterial.images);
-      setPublicDisplaySettings(
-        editingMaterial.publicDisplaySettings ??
-          DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
-      );
-      setPublicSpecificationSettings(
-        mapPublicSpecificationSettings(
-          [
-            ...editingMaterial.modelSnapshot.specifications,
-            ...(editingMaterial.modelSnapshot.customSpecifications ?? []),
-          ],
-          editingMaterial.publicSpecificationSettings,
-        ),
-      );
-      setHiddenSpecificationIds(
-        editingMaterial.modelSnapshot.hiddenSpecificationIds ?? [],
-      );
+      setPublicDisplaySettings(nextPublicDisplaySettings);
+      setPublicSpecificationSettings(nextPublicSpecificationSettings);
+      setHiddenSpecificationIds(nextHiddenSpecificationIds);
+      initialLocalStateRef.current = JSON.stringify({
+        galleryImages: editingMaterial.images,
+        publicDisplaySettings: nextPublicDisplaySettings,
+        publicSpecificationSettings: nextPublicSpecificationSettings,
+        hiddenSpecificationIds: nextHiddenSpecificationIds,
+      });
       previousModelId.current = editingMaterial.modelId;
     } else if (!isEdit) {
       hydratedMaterialRef.current = null;
@@ -198,6 +206,12 @@ export function MaterialEditorPage() {
       setPublicDisplaySettings(DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS);
       setPublicSpecificationSettings({});
       setHiddenSpecificationIds([]);
+      initialLocalStateRef.current = JSON.stringify({
+        galleryImages: [],
+        publicDisplaySettings: DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
+        publicSpecificationSettings: {},
+        hiddenSpecificationIds: [],
+      });
       previousModelId.current = '';
       hydratedModelId.current = '';
     }
@@ -296,15 +310,55 @@ export function MaterialEditorPage() {
         custodiansQuery.isPending ||
         capitalSourcesQuery.isPending));
   const isSaving = saveMutation.isPending;
+  const currentLocalStateSnapshot = useMemo(
+    () =>
+      JSON.stringify({
+        galleryImages,
+        publicDisplaySettings,
+        publicSpecificationSettings,
+        hiddenSpecificationIds,
+      }),
+    [
+      galleryImages,
+      hiddenSpecificationIds,
+      publicDisplaySettings,
+      publicSpecificationSettings,
+    ],
+  );
+  const hasUnsavedChanges =
+    canManage &&
+    !isLoading &&
+    (!isEdit || Boolean(editingMaterial)) &&
+    (form.formState.isDirty ||
+      inspectionConfigs.length > 0 ||
+      (initialLocalStateRef.current !== '' &&
+        currentLocalStateSnapshot !== initialLocalStateRef.current));
+  const { requestNavigation, unsavedDialogProps } = useUnsavedChangesGuard({
+    hasUnsavedChanges,
+    isBusy: isSaving,
+  });
   const title = intl.formatMessage({
     id: isEdit
       ? 'project.materials.page.editTitle'
       : 'project.materials.page.createTitle',
   });
   const back = useCallback(
-    () => navigate(ROUTES.PROJECT.MATERIALS),
-    [navigate],
+    () => requestNavigation(ROUTES.PROJECT.MATERIALS),
+    [requestNavigation],
   );
+
+  const showViewAction = Boolean(
+    isEdit && !isLoading && editingMaterial && canView,
+  );
+  const showSaveAction = Boolean(
+    canManage && !isLoading && (!isEdit || editingMaterial),
+  );
+  const viewDetail = useCallback(() => {
+    if (!editingMaterial) return;
+    requestNavigation(
+      buildPath(ROUTES.PROJECT.MATERIAL_DETAIL, { id: editingMaterial.id }),
+    );
+  }, [editingMaterial, requestNavigation]);
 
   const header = useMemo(
     () => ({
@@ -314,32 +368,47 @@ export function MaterialEditorPage() {
       backLabel: intl.formatMessage({ id: 'project.materials.actions.back' }),
       onBack: back,
       actions:
-        canManage && !isLoading && (!isEdit || editingMaterial) ? (
-          <Button
-            type="submit"
-            form={FORM_ID}
-            variant="primary"
-            size="md"
-            loading={isSaving}
-            disabled={Boolean(editingMaterial?.reservedHandoverId)}
-            loadingText={intl.formatMessage({
-              id: 'project.materials.actions.saving',
-            })}
-          >
-            <Save />
-            {intl.formatMessage({ id: 'project.materials.actions.save' })}
-          </Button>
+        showViewAction || showSaveAction ? (
+          <div className="flex items-center gap-2">
+            {showViewAction ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                onClick={viewDetail}
+              >
+                <Eye />
+                {intl.formatMessage({ id: 'project.materials.actions.view' })}
+              </Button>
+            ) : null}
+            {showSaveAction ? (
+              <Button
+                type="submit"
+                form={FORM_ID}
+                variant="primary"
+                size="md"
+                loading={isSaving}
+                disabled={Boolean(editingMaterial?.reservedHandoverId)}
+                loadingText={intl.formatMessage({
+                  id: 'project.materials.actions.saving',
+                })}
+              >
+                <Save />
+                {intl.formatMessage({ id: 'project.materials.actions.save' })}
+              </Button>
+            ) : null}
+          </div>
         ) : null,
     }),
     [
       back,
-      canManage,
       editingMaterial,
       intl,
-      isEdit,
-      isLoading,
       isSaving,
+      showSaveAction,
+      showViewAction,
       title,
+      viewDetail,
     ],
   );
   useDetailEntryLayoutHeader(header);
@@ -448,6 +517,8 @@ export function MaterialEditorPage() {
           );
           setInspectionConfigs([]);
           setInspectionConfigVersion((current) => current + 1);
+          form.reset(form.getValues());
+          initialLocalStateRef.current = currentLocalStateSnapshot;
           if (!isEdit) {
             navigate(
               buildPath(ROUTES.PROJECT.MATERIAL_EDIT, {
@@ -764,6 +835,7 @@ export function MaterialEditorPage() {
           </Tabs>
         </form>
       )}
+      <UnsavedChangesDialog {...unsavedDialogProps} />
     </div>
   );
 }

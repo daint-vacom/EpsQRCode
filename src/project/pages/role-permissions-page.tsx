@@ -1,17 +1,13 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Eye,
+  Minus,
   Pencil,
   Plus,
   RotateCcw,
@@ -26,6 +22,7 @@ import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { queryClient } from '@/lib/query-client';
 import { cn } from '@/lib/utils';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useUser } from '@/providers/user-provider';
 import {
   AlertDialog,
@@ -59,6 +56,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import {
   createRole,
   deleteRole,
@@ -236,61 +234,10 @@ export function RolePermissionsPage() {
     [modules, savedModules],
   );
   const hasUnsavedChanges = changeCount > 0;
-  const confirmLeave = useCallback(
-    (message: string) => !hasUnsavedChanges || window.confirm(message),
-    [hasUnsavedChanges],
-  );
-
-  useEffect(() => {
-    if (!hasUnsavedChanges) return;
-
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-
-    const handleInternalNavigation = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0) return;
-
-      const target = event.target as Element | null;
-      const link = target?.closest('a[href]');
-      if (
-        !link ||
-        link.getAttribute('target') === '_blank' ||
-        link.hasAttribute('download') ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return;
-      }
-
-      const href = link.getAttribute('href');
-      if (!href || href.startsWith('#') || href === window.location.pathname) {
-        return;
-      }
-
-      if (
-        !confirmLeave(
-          intl.formatMessage({
-            id: 'permissions.roles.leaveWithUnsavedChanges',
-          }),
-        )
-      ) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    document.addEventListener('click', handleInternalNavigation, true);
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      document.removeEventListener('click', handleInternalNavigation, true);
-    };
-  }, [confirmLeave, hasUnsavedChanges, intl]);
+  const { requestNavigation, unsavedDialogProps } = useUnsavedChangesGuard({
+    hasUnsavedChanges,
+    isBusy: savePermissionsMutation.isPending,
+  });
 
   const totalPermissions = useMemo(
     () => countAllPermissions(modules),
@@ -581,16 +528,8 @@ export function RolePermissionsPage() {
                     : 'border-border bg-background hover:bg-field',
                 )}
                 onClick={() => {
-                  if (
-                    role.id === activeRoleId ||
-                    confirmLeave(
-                      intl.formatMessage({
-                        id: 'permissions.roles.switchWithUnsavedChanges',
-                      }),
-                    )
-                  ) {
-                    setSelectedRoleId(role.id);
-                  }
+                  if (role.id === activeRoleId) return;
+                  requestNavigation(() => setSelectedRoleId(role.id));
                 }}
               >
                 <span className="flex min-w-0 items-center gap-2">
@@ -791,6 +730,8 @@ export function RolePermissionsPage() {
           if (deletingRole) deleteRoleMutation.mutate(deletingRole);
         }}
       />
+
+      <UnsavedChangesDialog {...unsavedDialogProps} />
     </div>
   );
 }
@@ -962,17 +903,30 @@ function SummaryStatus({
     );
   }
 
+  if (state === 'none') {
+    return (
+      <span
+        className="inline-flex size-4.5 items-center justify-center text-muted-foreground/50"
+        aria-hidden="true"
+      >
+        —
+      </span>
+    );
+  }
+
+  const StateIcon = state === 'partial' ? Minus : Check;
+
   return (
-    <Checkbox
-      disabled
-      checked={state === 'partial' ? 'indeterminate' : state === 'all'}
-      size="sm"
+    <span
       className={cn(
-        'disabled:cursor-default disabled:opacity-100',
-        state === 'none' && 'opacity-50 disabled:opacity-50',
-        state !== 'none' && meta.className,
+        'inline-flex size-4.5 shrink-0 items-center justify-center rounded-md border',
+        meta.className,
       )}
-    />
+      aria-label={intl.formatMessage({ id: meta.messageId })}
+      role="img"
+    >
+      <StateIcon className="size-3" aria-hidden="true" />
+    </span>
   );
 }
 

@@ -54,6 +54,7 @@ import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
 import { toAbsoluteUrl } from '@/lib/helpers';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Badge } from '@/components/ui/badge';
@@ -105,6 +106,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { useDetailEntryLayoutHeader } from '@/components/layouts/detail-entry-layout';
 import { MaterialReceiptAllocationChart } from '../charts/receipt-allocation.chart.generated';
 import { MaterialReceiptLineMaterialDrawer } from '../components/material-receipt-line-material-drawer';
@@ -592,6 +594,10 @@ export function MaterialReceiptEditorPage() {
     excelImportMutation.isPending ||
     inlinePreviewMutation.isPending ||
     inlineApplyMutation.isPending;
+  const { requestNavigation, unsavedDialogProps } = useUnsavedChangesGuard({
+    hasUnsavedChanges: !readOnly && hasUnsavedChanges,
+    isBusy: saveBusy,
+  });
   const previewPending = inlinePreviewMutation.isPending;
   const previewDialogProcessing =
     previewPending || (inlineApplyMutation.isPending && preview === null);
@@ -736,8 +742,8 @@ export function MaterialReceiptEditorPage() {
   const pageReady =
     !isPermissionsPending && (!id || (!query.isPending && Boolean(receipt)));
   const navigateBack = useCallback(
-    () => navigate(ROUTES.PROJECT.RECEIPTS),
-    [navigate],
+    () => requestNavigation(ROUTES.PROJECT.RECEIPTS),
+    [requestNavigation],
   );
   const navigateToAllocationHandover = useCallback(
     (recipientPartyId?: string) => {
@@ -2406,6 +2412,7 @@ export function MaterialReceiptEditorPage() {
         closeOnConfirm={false}
         onConfirm={confirmSaveAndContinue}
       />
+      <UnsavedChangesDialog {...unsavedDialogProps} />
     </div>
   );
 }

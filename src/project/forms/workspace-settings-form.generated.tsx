@@ -11,6 +11,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import type { UseFormProps, UseFormReturn } from 'react-hook-form';
+import { useIntl } from 'react-intl';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
@@ -353,6 +354,7 @@ export function WorkspaceSettingsFormDialog({
   onLogoUrlFileChange,
 }: WorkspaceSettingsFormDialogProps) {
   const [confirmCloseOpen, setConfirmCloseOpen] = useState(false);
+  const intl = useIntl();
   const handleDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (isSaving || !(event.ctrlKey || event.metaKey)) return;
 
@@ -433,9 +435,13 @@ export function WorkspaceSettingsFormDialog({
       <ConfirmDialog
         open={confirmCloseOpen}
         onOpenChange={setConfirmCloseOpen}
-        title="Đóng chỉnh sửa?"
-        description="Bạn có thay đổi chưa lưu. Nếu đóng, các thay đổi hiện tại sẽ bị mất."
-        confirmLabel="Đóng"
+        title={intl.formatMessage({
+          id: 'common.dialogs.closeWithUnsavedTitle',
+        })}
+        description={intl.formatMessage({
+          id: 'common.dialogs.closeWithUnsavedDescription',
+        })}
+        confirmLabel={intl.formatMessage({ id: 'common.actions.close' })}
         confirmVariant="destructive"
         onConfirm={confirmClose}
       />

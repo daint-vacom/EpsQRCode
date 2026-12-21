@@ -13,6 +13,7 @@ import {
   Maximize2,
   MessageSquareWarning,
   PackageX,
+  Pencil,
   Printer,
   QrCode,
   ShieldCheck,
@@ -30,6 +31,10 @@ import 'yet-another-react-lightbox/styles.css';
 import { buildPath, ROUTES } from '@/constants/routes';
 import { useMaterialGroupsQuery } from '@/project/material-groups/hooks/use-material-groups';
 import { useMaterialLabelPrintSnapshotQuery } from '@/project/material-labels/hooks/use-material-label-templates';
+import {
+  MATERIAL_LABEL_SELECTION_STATE_KEY,
+  storeMaterialLabelSelection,
+} from '@/project/material-labels/utils/material-label-print-selection';
 import { MATERIAL_MODEL_IMAGES_BUCKET } from '@/project/material-models/api/material-models.api';
 import { MaterialSafetyInspectionSchedules } from '@/project/material-safety-inspections/components/material-safety-inspection-schedules';
 import { MaterialSafetyInspectionsPanel } from '@/project/material-safety-inspections/components/material-safety-inspections-panel';
@@ -59,6 +64,7 @@ import {
   MaterialPublicSafetyInspectionHistoryTab,
   MaterialPublicSafetyInspectionScheduleTab,
 } from '../components/material-public-safety-inspection';
+import { MaterialQrCodeDialog } from '../components/material-qr-code-dialog';
 import { MaterialQrCodeHoverCard } from '../components/material-qr-code-hover-card';
 import { MaterialAssetTypeBadge } from '../components/material-value-badges';
 import { useRecordMaterialQrScanMutation } from '../hooks/use-material-qr-tracking';
@@ -125,6 +131,7 @@ export function MaterialDetailPage({
   const materialQuery = useMaterialQuery(id, queryEnabled);
   const publicDetailQuery = usePublicMaterialDetailQuery(id, publicMode);
   const material = publicMode ? undefined : materialQuery.data;
+  const [qrDialogOpen, setQrDialogOpen] = useState(false);
   const publicDetail = publicMode ? publicDetailQuery.data : undefined;
   const hasPublicDetail = Boolean(
     publicDetail &&
@@ -283,6 +290,7 @@ export function MaterialDetailPage({
                     )
                   }
                 >
+                  <Pencil />
                   {intl.formatMessage({ id: 'project.materials.actions.edit' })}
                 </Button>
               ) : null}
@@ -418,6 +426,11 @@ export function MaterialDetailPage({
                           }
                           ownerLoading={false}
                           ownerError={false}
+                          onOpenQrDialog={
+                            !publicMode && material
+                              ? () => setQrDialogOpen(true)
+                              : undefined
+                          }
                         />
                       </div>
                     )}
@@ -463,6 +476,19 @@ export function MaterialDetailPage({
           </DetailShell>
         </main>
       </Tabs>
+      {!publicMode ? (
+        <MaterialQrCodeDialog
+          material={qrDialogOpen ? (material ?? null) : null}
+          onOpenChange={(open) => setQrDialogOpen(open)}
+          onPrint={(target) => {
+            setQrDialogOpen(false);
+            const selectionKey = storeMaterialLabelSelection([target.id]);
+            navigate(ROUTES.PROJECT.MATERIAL_LABEL_PRINT, {
+              state: { [MATERIAL_LABEL_SELECTION_STATE_KEY]: selectionKey },
+            });
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -852,6 +878,7 @@ function MaterialSummarySidebar({
   ownerLoading,
   ownerError,
   onRetryOwner,
+  onOpenQrDialog,
 }: {
   material?: Material;
   materialId: string;
@@ -866,6 +893,7 @@ function MaterialSummarySidebar({
   ownerLoading: boolean;
   ownerError: boolean;
   onRetryOwner?: () => void;
+  onOpenQrDialog?: () => void;
 }) {
   const intl = useIntl();
   if (publicMode) {
@@ -1027,6 +1055,7 @@ function MaterialSummarySidebar({
                 materialCode={material.code}
                 size={56}
                 previewSize={240}
+                onClick={onOpenQrDialog}
               />
             </span>
           </div>

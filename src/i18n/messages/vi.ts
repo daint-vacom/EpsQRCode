@@ -395,6 +395,11 @@ export const vi: Record<string, string> = {
   'common.dialogs.closeWithUnsavedTitle': 'Đóng chỉnh sửa?',
   'common.dialogs.closeWithUnsavedDescription':
     'Bạn có thay đổi chưa lưu. Nếu đóng, các thay đổi hiện tại sẽ bị mất.',
+  'common.dialogs.unsavedLeaveTitle': 'Rời khỏi trang?',
+  'common.dialogs.unsavedLeaveDescription':
+    'Bạn có thay đổi chưa lưu. Nếu rời trang, các thay đổi hiện tại sẽ bị mất.',
+  'common.dialogs.unsavedLeaveConfirm': 'Rời trang',
+  'common.dialogs.unsavedLeaveCancel': 'Ở lại',
   'employees.fields.employee': 'Nhân viên',
   'employees.fields.avatar': 'Ảnh nhân viên',
   'employees.fields.employeeCode': 'Mã nhân viên',

@@ -8,12 +8,13 @@ import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_ENTITY_ORDER } from '@/config/project-menu.config';
 import { getApiErrorMessage } from '@/lib/errors';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useUser } from '@/providers/user-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { PageLoading } from '@/components/ui/loading';
 import { PageHeader } from '@/components/ui/page-header';
+import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import {
   loadCustomFields,
   saveCustomFields,
@@ -212,6 +213,12 @@ export function DataConfigurationPage() {
     closeOptionsDialog();
   };
 
+  const hasUnsavedChanges = editorForm.formState.isDirty;
+  const { requestNavigation, unsavedDialogProps } = useUnsavedChangesGuard({
+    hasUnsavedChanges,
+    isBusy: saveMutation.isPending,
+  });
+
   if (!canView) {
     return (
       <div className="flex h-full items-center justify-center p-4 lg:p-5">
@@ -241,7 +248,6 @@ export function DataConfigurationPage() {
     );
   }
 
-  const hasUnsavedChanges = editorForm.formState.isDirty;
   const canEditTable = canCreate || canUpdate;
 
   return (
@@ -273,23 +279,18 @@ export function DataConfigurationPage() {
                       : 'border-border bg-background hover:bg-field'
                   }`}
                   onClick={() => {
-                    if (hasUnsavedChanges) {
-                      toast.warning(
-                        intl.formatMessage({
-                          id: 'dataConfiguration.page.unsavedBeforeSubjectChange',
-                        }),
+                    if (isSelected) return;
+                    requestNavigation(() => {
+                      setSelectedEntity(entityType);
+                      setSearchParams(
+                        (currentParams) => {
+                          const nextParams = new URLSearchParams(currentParams);
+                          nextParams.set('entity', entityType);
+                          return nextParams;
+                        },
+                        { replace: true },
                       );
-                      return;
-                    }
-                    setSelectedEntity(entityType);
-                    setSearchParams(
-                      (currentParams) => {
-                        const nextParams = new URLSearchParams(currentParams);
-                        nextParams.set('entity', entityType);
-                        return nextParams;
-                      },
-                      { replace: true },
-                    );
+                    });
                   }}
                 >
                   <Icon className="size-4 shrink-0 text-muted-foreground" />
@@ -450,6 +451,7 @@ export function DataConfigurationPage() {
           </Button>
         </div>
       </CustomFieldOptionsDialogShell>
+      <UnsavedChangesDialog {...unsavedDialogProps} />
     </div>
   );
 }

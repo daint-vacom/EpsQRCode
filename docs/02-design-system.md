@@ -128,6 +128,11 @@ Concrete APIs: [`components/data-grid.md`](./components/data-grid.md).
   trên nền trang, trừ khi nội dung đó cần một container có cấu trúc riêng.
 - Required state and Vietnamese validation messages are explicit.
 - Ở chế độ xem, các giá trị trong form phải giữ được khả năng focus/chọn và sao chép: dùng `readOnly` cho input, textarea, số và ngày; với selector, checkbox hoặc switch thì hiển thị giá trị tĩnh tương đương. Không dùng `disabled` chỉ để khóa form khi xem, vì trạng thái này làm mờ control và cản thao tác chọn/sao chép. Chỉ dùng `disabled` khi thao tác thực sự không khả dụng, chẳng hạn đang lưu hoặc thiếu điều kiện để thực hiện.
+  - Quy định riêng cho **checkbox ở chế độ xem / bảng kết quả / cột tổng hợp**:
+    - Không render `<Checkbox disabled />` (kể cả khi tự ghi đè class `disabled:opacity-100`).
+    - Hiển thị **icon tĩnh** rõ nét (`Check`, `Minus`, hoặc `X`) với màu ngữ nghĩa tương ứng (ví dụ `text-admin-success-text` cho **Đạt**, `text-destructive` cho **Không đạt**), ô không chọn để trống hoặc `—`.
+    - Bọc icon trong phần tử có `role="img"` và `aria-label` rõ nghĩa (đặt `aria-hidden="true"` trên icon SVG) để đảm bảo khả năng truy cập.
+    - Chỉ giữ `<Checkbox disabled />` cho form/cài đặt đang ở chế độ chỉnh sửa nhưng ô đó tạm thời bị khóa do thiếu quyền, mục cha chưa bật, bản ghi ngừng hoạt động, hoặc đang lưu.
 - Every form field uses the horizontal label-and-control layout. Keep labels in a consistent left column and controls on the right; prefer the shared `md` label-width preset unless the content needs a different shared preset.
 - Default to a compact two-column desktop grid and one column on narrow screens.
 - Place destructive actions away from the primary submit action.

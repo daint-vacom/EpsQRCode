@@ -16,6 +16,14 @@ export const en: Record<string, string> = {
   'settings.appearance.density.medium': 'Medium',
   'settings.appearance.density.large': 'Spacious',
   'common.actions.retry': 'Retry',
+  'common.dialogs.closeWithUnsavedTitle': 'Close editor?',
+  'common.dialogs.closeWithUnsavedDescription':
+    'You have unsaved changes. If you close now, your current changes will be lost.',
+  'common.dialogs.unsavedLeaveTitle': 'Leave this page?',
+  'common.dialogs.unsavedLeaveDescription':
+    'You have unsaved changes. If you leave this page, your current changes will be lost.',
+  'common.dialogs.unsavedLeaveConfirm': 'Leave page',
+  'common.dialogs.unsavedLeaveCancel': 'Stay',
   'common.spreadsheets.errors.fileType':
     'Choose an Excel file in .xlsx format.',
   'common.spreadsheets.errors.unavailable':

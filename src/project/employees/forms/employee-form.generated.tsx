@@ -17,6 +17,7 @@ import type {
   UseFormProps,
   UseFormReturn,
 } from 'react-hook-form';
+import { useIntl } from 'react-intl';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -593,6 +594,7 @@ export function EmployeeFormDialog({
   employeeHasLinkedAccount = false,
 }: EmployeeFormDialogProps) {
   const [confirmCloseOpen, setConfirmCloseOpen] = useState(false);
+  const intl = useIntl();
 
   async function validateAccountFields() {
     const values = form.getValues();
@@ -749,9 +751,13 @@ export function EmployeeFormDialog({
       <ConfirmDialog
         open={confirmCloseOpen}
         onOpenChange={setConfirmCloseOpen}
-        title="Đóng chỉnh sửa?"
-        description="Bạn có thay đổi chưa lưu. Nếu đóng, các thay đổi hiện tại sẽ bị mất."
-        confirmLabel="Đóng"
+        title={intl.formatMessage({
+          id: 'common.dialogs.closeWithUnsavedTitle',
+        })}
+        description={intl.formatMessage({
+          id: 'common.dialogs.closeWithUnsavedDescription',
+        })}
+        confirmLabel={intl.formatMessage({ id: 'common.actions.close' })}
         confirmVariant="destructive"
         onConfirm={() => {
           setConfirmCloseOpen(false);
