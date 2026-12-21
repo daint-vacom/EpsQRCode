@@ -9,7 +9,6 @@ import {
   MATERIAL_ASSET_TYPES,
   type MaterialAssetType,
 } from '@/project/materials/model/material-asset-type';
-import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { Download, FileCode2, FileUp, Printer, Save } from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -53,10 +52,11 @@ import {
   useMaterialLabelTemplatesQuery,
   useSaveMaterialLabelTemplateMutation,
 } from '../hooks/use-material-label-templates';
-import type {
-  LbxFieldMapping,
-  MaterialLabelBindingTarget,
-  MaterialLabelLbxSchema,
+import {
+  MATERIAL_LABEL_TEMPLATE_MANAGE_PERMISSIONS,
+  type LbxFieldMapping,
+  type MaterialLabelBindingTarget,
+  type MaterialLabelLbxSchema,
 } from '../model/material-label-template';
 import { parseLbxArchive } from '../utils/lbx-parser';
 import { renderLbxSchemaToSvg } from '../utils/lbx-preview-svg';
@@ -130,7 +130,8 @@ export function MaterialLabelTemplateEditorPage() {
   const isEditing = Boolean(templateId);
   const { hasPermission } = useUser();
   const { isPermissionsPending } = useWorkspace();
-  const canManage = hasPermission(MATERIAL_PERMISSION_CODES.manage);
+  const canManage =
+    MATERIAL_LABEL_TEMPLATE_MANAGE_PERMISSIONS.some(hasPermission);
 
   const templatesQuery = useMaterialLabelTemplatesQuery(
     !isPermissionsPending && canManage && isEditing,

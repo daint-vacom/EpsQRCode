@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
   EpsTeamSelect,
   EpsUnitSelect,
@@ -65,9 +65,12 @@ export function MaterialOwnerCard({
   const intl = useIntl();
   const ownerPartyId = form.watch('ownerPartyId');
   const snapshot = form.watch('ownerSnapshot') ?? emptySnapshot;
+  const availableParties = readOnly
+    ? parties
+    : parties.filter((party) => party.canManageMaterial !== false);
   const selectedParty = parties.find((party) => party.id === ownerPartyId);
   const kind = selectedParty ? kindForParty(selectedParty) : snapshot.kind;
-  const departments = parties.filter(
+  const departments = availableParties.filter(
     (party) => party.type === 'department' && party.isActive,
   );
   const selectedDepartmentId =
@@ -75,7 +78,7 @@ export function MaterialOwnerCard({
     (selectedParty?.type === 'department'
       ? selectedParty.id
       : (selectedParty?.parentId ?? ''));
-  const teams = parties.filter(
+  const teams = availableParties.filter(
     (party) =>
       party.type === 'team' &&
       party.isActive &&
@@ -90,12 +93,25 @@ export function MaterialOwnerCard({
           teams.some((team) => team.id === selectedParty.parentId)
         ? selectedParty.parentId
         : '');
-  const externalParties = parties.filter(
+  const externalParties = availableParties.filter(
     (party) => party.type === 'external' && party.isActive,
   );
-  const warehouses = parties.filter(
+  const warehouses = availableParties.filter(
     (party) => party.type === 'warehouse' && party.isActive,
   );
+  const availableKinds: MaterialOwnerKind[] = readOnly
+    ? ['eps', 'external', 'warehouse', 'other']
+    : (['eps', 'external', 'warehouse', 'other'] as const).filter((option) => {
+        if (option === 'eps' || option === 'other') {
+          return departments.length > 0;
+        }
+        if (option === 'external') return externalParties.length > 0;
+        return warehouses.length > 0;
+      });
+  const displayedKinds: MaterialOwnerKind[] =
+    availableKinds.length > 0
+      ? availableKinds
+      : ['eps', 'external', 'warehouse', 'other'];
   const warehouseOptions: WarehouseSelectItem[] = warehouses.map((party) => ({
     id: party.id,
     code: party.code,
@@ -174,6 +190,25 @@ export function MaterialOwnerCard({
       { shouldDirty: true, shouldValidate: true },
     );
   };
+
+  useEffect(() => {
+    if (readOnly || availableKinds.length === 0) return;
+    if (!availableKinds.includes(kind)) {
+      clearParty(availableKinds[0]);
+      return;
+    }
+    if (!ownerPartyId && kind === 'eps' && departments.length === 1) {
+      applyParty(departments[0], 'eps');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    readOnly,
+    kind,
+    ownerPartyId,
+    departments.length,
+    externalParties.length,
+    warehouses.length,
+  ]);
 
   const field = (
     name: keyof MaterialOwnerSnapshotDraft,
@@ -322,23 +357,21 @@ export function MaterialOwnerCard({
                       }
                       className="grid gap-2 sm:grid-cols-4"
                     >
-                      {(['eps', 'external', 'warehouse', 'other'] as const).map(
-                        (option) => (
-                          <label
-                            key={option}
-                            htmlFor={`material-owner-kind-${option}`}
-                            className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"
-                          >
-                            <RadioGroupItem
-                              id={`material-owner-kind-${option}`}
-                              value={option}
-                            />
-                            {intl.formatMessage({
-                              id: `project.handover.partyDialog.kind.${option}`,
-                            })}
-                          </label>
-                        ),
-                      )}
+                      {displayedKinds.map((option) => (
+                        <label
+                          key={option}
+                          htmlFor={`material-owner-kind-${option}`}
+                          className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"
+                        >
+                          <RadioGroupItem
+                            id={`material-owner-kind-${option}`}
+                            value={option}
+                          />
+                          {intl.formatMessage({
+                            id: `project.handover.partyDialog.kind.${option}`,
+                          })}
+                        </label>
+                      ))}
                     </RadioGroup>
                   </FormControl>
                 </FormItem>
@@ -355,7 +388,7 @@ export function MaterialOwnerCard({
                       <FormControl>
                         <EpsUnitSelect
                           sourceMode="options"
-                          parties={parties}
+                          parties={availableParties}
                           value={selectedDepartmentId}
                           onChange={(value) => {
                             const party = departments.find(
@@ -385,7 +418,7 @@ export function MaterialOwnerCard({
                       <FormControl>
                         <EpsTeamSelect
                           sourceMode="options"
-                          parties={parties}
+                          parties={availableParties}
                           departmentId={selectedDepartmentId}
                           value={selectedTeamId}
                           onChange={(value) => {
@@ -517,7 +550,7 @@ export function MaterialOwnerCard({
                       ) : (
                         <ExternalOrganizationSelect
                           sourceMode="options"
-                          parties={parties}
+                          parties={availableParties}
                           value={ownerPartyId}
                           onChange={(value) => {
                             const externalParty = externalParties.find(

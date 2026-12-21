@@ -1,5 +1,10 @@
 import type { MaterialAssetType } from '@/project/materials/model/material-asset-type';
 
+export const MATERIAL_LABEL_TEMPLATE_MANAGE_PERMISSIONS = [
+  'material_catalog:material_group:manage',
+  'material_catalog:material_model:manage',
+] as const;
+
 export type LbxObjectKind = 'text' | 'qrcode' | 'barcode' | 'image' | 'shape';
 
 export type MaterialLabelBindingTarget =

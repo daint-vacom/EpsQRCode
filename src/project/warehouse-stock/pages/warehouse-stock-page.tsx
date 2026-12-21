@@ -36,6 +36,7 @@ import { MATERIAL_RECEIPT_PERMISSION_CODES } from '@/project/receipts/model/mate
 import type { MaterialReceiptSelectOption } from '@/project/receipts/model/material-receipt';
 import { FilterCountChips } from '@/project/shared/filter-count-chips';
 import { ProjectFilterModeSwitcher } from '@/project/shared/project-filter-mode.generated';
+import { WAREHOUSE_PERMISSION_CODES } from '@/project/warehouses/model/warehouse';
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -82,8 +83,10 @@ export function WarehouseStockPage() {
   const navigate = useNavigate();
   const { hasPermission } = useUser();
   const { isPermissionsPending } = useWorkspace();
-  const canView = hasPermission(MATERIAL_PERMISSION_CODES.view);
   const canViewReceipts = hasPermission(MATERIAL_RECEIPT_PERMISSION_CODES.view);
+  const canView =
+    hasPermission(MATERIAL_PERMISSION_CODES.view) &&
+    (hasPermission(WAREHOUSE_PERMISSION_CODES.view) || canViewReceipts);
   const [search, setSearch] = useState('');
   const [warehouseId, setWarehouseId] = useState('');
   const filterModes = [

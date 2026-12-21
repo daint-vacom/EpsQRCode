@@ -10,6 +10,7 @@ import type {
   FileFolder,
   FileManagerItem,
 } from '@/project/files/model/file-manager';
+import { toAbsoluteUrl } from '@/lib/helpers';
 import {
   MAX_SPREADSHEET_FILE_BYTES,
   readXlsxFile,
@@ -211,10 +212,37 @@ async function listSharedTemplateItems(
   );
 }
 
+function isPermissionError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as {
+    status?: number;
+    code?: string;
+    message?: string;
+    response?: { status?: number; data?: { code?: string; message?: string } };
+  };
+  const status = candidate.status ?? candidate.response?.status;
+  const code = candidate.code ?? candidate.response?.data?.code;
+  const message = String(
+    candidate.message ?? candidate.response?.data?.message ?? '',
+  ).toLowerCase();
+  return (
+    status === 401 ||
+    status === 403 ||
+    code === '42501' ||
+    message.includes('permission denied') ||
+    message.includes('row-level security')
+  );
+}
+
 export async function listSpreadsheetTemplates(
   key: SpreadsheetTemplateKey,
 ): Promise<SpreadsheetTemplateSummary[]> {
-  const sharedItems = await listSharedTemplateItems(key);
+  let sharedItems: FileManagerItem[] = [];
+  try {
+    sharedItems = await listSharedTemplateItems(key);
+  } catch (error) {
+    if (!isPermissionError(error)) throw error;
+  }
   const sharedTemplates = sharedItems.map((item) => ({
     id: item.id,
     key,
@@ -230,7 +258,9 @@ async function loadBundledTemplateFile(
   key: SpreadsheetTemplateKey,
 ): Promise<SpreadsheetTemplateFile> {
   const definition = SPREADSHEET_TEMPLATE_DEFINITIONS[key];
-  const response = await fetch(definition.bundledPath, { cache: 'no-store' });
+  const response = await fetch(toAbsoluteUrl(definition.bundledPath), {
+    cache: 'no-store',
+  });
   if (!response.ok) {
     throw new Error('Không tải được biểu mẫu Excel mặc định.');
   }
@@ -245,6 +275,9 @@ async function loadSpreadsheetTemplateFile(
   key: SpreadsheetTemplateKey,
   templateId?: string,
 ): Promise<SpreadsheetTemplateFile> {
+  if (templateId === bundledTemplateId(key)) {
+    return loadBundledTemplateFile(key);
+  }
   const templates = await listSpreadsheetTemplates(key);
   const template = templateId
     ? templates.find((item) => item.id === templateId)

@@ -33,7 +33,10 @@ import {
   useMaterialLabelTemplatesQuery,
   useSaveMaterialLabelTemplateMutation,
 } from '../hooks/use-material-label-templates';
-import type { MaterialLabelTemplate } from '../model/material-label-template';
+import {
+  MATERIAL_LABEL_TEMPLATE_MANAGE_PERMISSIONS,
+  type MaterialLabelTemplate,
+} from '../model/material-label-template';
 import {
   MATERIAL_LABEL_TEMPLATE_COLUMN_PINNING,
   useMaterialLabelTemplateColumns,
@@ -47,7 +50,8 @@ export function MaterialLabelTemplatesPage() {
   const { hasPermission } = useUser();
   const { isPermissionsPending } = useWorkspace();
   const canView = hasPermission(MATERIAL_PERMISSION_CODES.view);
-  const canManage = hasPermission(MATERIAL_PERMISSION_CODES.manage);
+  const canManage =
+    MATERIAL_LABEL_TEMPLATE_MANAGE_PERMISSIONS.some(hasPermission);
   const query = useMaterialLabelTemplatesQuery(
     !isPermissionsPending && canView,
   );

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { SPREADSHEET_TEMPLATE_DEFINITIONS } from '@/project/spreadsheets/api/spreadsheet-templates.api';
 import {
   useSpreadsheetTemplateQuery,
   useSpreadsheetTemplatesQuery,
@@ -109,21 +110,23 @@ export function useMaterialSpreadsheetExport({
     templates.find((template) => template.id === templateSource) ??
     templates[0] ??
     null;
+  const effectiveTemplateSource =
+    templateSource === 'custom'
+      ? 'custom'
+      : canLoadSharedTemplate
+        ? (selectedTemplate?.id ?? 'bundled:materialsExport')
+        : 'bundled:materialsExport';
   const selectedTemplateQuery = useSpreadsheetTemplateQuery(
     'materialsExport',
-    templateSource === 'custom' ? null : (selectedTemplate?.id ?? null),
-    open && canLoadSharedTemplate,
+    effectiveTemplateSource === 'custom' ? null : effectiveTemplateSource,
+    open,
   );
-  const effectiveTemplateSource =
-    templateSource === 'custom' ? 'custom' : (selectedTemplate?.id ?? 'system');
   const sharedTemplate = selectedTemplateQuery.data ?? null;
   const sharedTemplateLoading =
-    canLoadSharedTemplate &&
-    (templatesQuery.isPending ||
-      (selectedTemplate !== null && selectedTemplateQuery.isPending));
+    (canLoadSharedTemplate && templatesQuery.isPending) ||
+    (effectiveTemplateSource !== 'custom' && selectedTemplateQuery.isPending);
   const sharedTemplateError =
-    !canLoadSharedTemplate ||
-    templatesQuery.isError ||
+    (canLoadSharedTemplate && templatesQuery.isError) ||
     selectedTemplateQuery.isError;
 
   const scopeOptions: SelectOption[] = [
@@ -151,10 +154,8 @@ export function useMaterialSpreadsheetExport({
       ? sharedTemplateOptions
       : [
           {
-            value: 'system',
-            label: intl.formatMessage({
-              id: 'project.materials.spreadsheet.exportTemplateSystem',
-            }),
+            value: 'bundled:materialsExport',
+            label: `${SPREADSHEET_TEMPLATE_DEFINITIONS.materialsExport.fileName} · ${intl.formatMessage({ id: 'settings.spreadsheetTemplates.defaultTemplate' })}`,
           },
         ]),
     {

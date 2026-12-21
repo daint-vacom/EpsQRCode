@@ -101,6 +101,20 @@ export async function copyMaterialQrUrls(
   await navigator.clipboard.writeText(urls);
 }
 
+function dataUrlToBlob(dataUrl: string): Blob {
+  const commaIndex = dataUrl.indexOf(',');
+  const header = commaIndex >= 0 ? dataUrl.slice(0, commaIndex) : '';
+  const body = commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : dataUrl;
+  const mimeMatch = /data:([^;]+)/i.exec(header);
+  const mimeType = mimeMatch?.[1] ?? 'image/png';
+  const binary = atob(body);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mimeType });
+}
+
 export async function downloadMaterialQrPngs(
   materials: readonly MaterialQrPngSource[],
 ): Promise<void> {
@@ -117,9 +131,13 @@ export async function downloadMaterialQrPngs(
   );
 
   for (const file of files) {
+    const objectUrl = URL.createObjectURL(dataUrlToBlob(file.imageUrl));
     const download = document.createElement('a');
-    download.href = file.imageUrl;
+    download.href = objectUrl;
     download.download = file.filename;
+    document.body.appendChild(download);
     download.click();
+    download.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }
 }

@@ -29,3 +29,8 @@ supabase/.temp/
 
 # Graphify
 graphify-out/
+
+# Handbook temporary artifacts
+.tmp/epsqrcode-guide-work/pydeps/
+.tmp/epsqrcode-guide-work/backup/
+.tmp/epsqrcode-guide-work/screenshots-01-26.zip

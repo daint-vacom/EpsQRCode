@@ -46,14 +46,21 @@ import { ExternalOrganizationsPage } from '@/project/accounts/pages/external-org
 import { EpsOrganizationsPage } from '@/project/custodians/pages/eps-organizations-page';
 import { ProjectDashboardPage } from '@/project/dashboard/pages/project-dashboard-page';
 import { FileManagerPage } from '@/project/files/pages/file-manager-page';
+import { HANDOVER_PERMISSION_CODES } from '@/project/handover/model/handover-permissions';
 import { HandoverEditorPage } from '@/project/handover/pages/handover-editor-page';
 import { HandoverQrScanPage } from '@/project/handover/pages/handover-qr-scan-page';
 import { HandoversPage } from '@/project/handover/pages/handovers-page';
-import { ProjectMainLayout } from '@/project/layout/project-main-layout';
+import {
+  MENU_VIEW_PERMISSIONS,
+  ProjectMainLayout,
+} from '@/project/layout/project-main-layout';
+import { MATERIAL_GROUP_PERMISSION_CODES } from '@/project/material-groups/model/material-group-permissions';
 import { MaterialGroupsPage } from '@/project/material-groups/pages/material-groups-page';
+import { MATERIAL_LABEL_TEMPLATE_MANAGE_PERMISSIONS } from '@/project/material-labels/model/material-label-template';
 import { MaterialLabelPrintPage } from '@/project/material-labels/pages/material-label-print-page';
 import { MaterialLabelTemplateEditorPage } from '@/project/material-labels/pages/material-label-template-editor-page';
 import { MaterialLabelTemplatesPage } from '@/project/material-labels/pages/material-label-templates-page';
+import { MATERIAL_MODEL_PERMISSION_CODES } from '@/project/material-models/model/material-model-permissions';
 import { MaterialModelEditorPage } from '@/project/material-models/pages/material-model-editor-page';
 import { MaterialModelsPage } from '@/project/material-models/pages/material-models-page';
 import { MaterialSafetyInspectionCreatePage } from '@/project/material-safety-inspections/pages/material-safety-inspection-create-page';
@@ -62,6 +69,7 @@ import { MaterialsRequiringSafetyInspectionPage } from '@/project/material-safet
 import { SafetyInspectionChecklistTemplatesPage } from '@/project/material-safety-inspections/pages/safety-inspection-checklist-templates-page';
 import { SafetyInspectionsPage } from '@/project/material-safety-inspections/pages/safety-inspections-page';
 import { MaterialSpecificationsPage } from '@/project/material-specifications/pages/material-specifications-page';
+import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { MaterialEditorPage } from '@/project/materials/pages/material-editor-page';
 import { MaterialListPage } from '@/project/materials/pages/material-list-page';
 import { MaterialPublicAccessPage } from '@/project/materials/pages/material-public-detail-page';
@@ -70,6 +78,7 @@ import { DataConfigurationPage } from '@/project/pages/data-configuration-page';
 import { RolePermissionsPage } from '@/project/pages/role-permissions-page';
 import { ProjectSettingsPage } from '@/project/pages/settings-page';
 import { TagsPage } from '@/project/pages/tags-page';
+import { MATERIAL_RECEIPT_PERMISSION_CODES } from '@/project/receipts/model/material-receipt';
 import { MaterialReceiptEditorPage } from '@/project/receipts/pages/material-receipt-editor-page';
 import { MaterialReceiptsPage } from '@/project/receipts/pages/material-receipts-page';
 import { ReportsPage } from '@/project/reports/pages/reports-page';
@@ -117,6 +126,7 @@ import { Layout37 } from '@/components/layouts/layout-37';
 import { Layout38 } from '@/components/layouts/layout-38';
 import { Layout39 } from '@/components/layouts/layout-39';
 import { ProtectedRoute } from './protected-route';
+import { RequireRoutePermission } from './require-route-permission';
 
 export function AppRoutingSetup() {
   return (
@@ -248,41 +258,129 @@ export function AppRoutingSetup() {
         <Route element={<ProjectMainLayout />}>
           <Route
             path={ROUTES.PROJECT.MATERIALS}
-            element={<MaterialListPage />}
+            element={
+              <RequireRoutePermission
+                permissions={MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.MATERIALS]}
+              >
+                <MaterialListPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.WAREHOUSE_STOCK}
-            element={<WarehouseStockPage />}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.WAREHOUSE_STOCK]
+                }
+              >
+                <WarehouseStockPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIALS_REQUIRING_INSPECTION}
-            element={<MaterialsRequiringSafetyInspectionPage />}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[
+                    ROUTES.PROJECT.MATERIALS_REQUIRING_INSPECTION
+                  ]
+                }
+              >
+                <MaterialsRequiringSafetyInspectionPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.SAFETY_INSPECTIONS}
-            element={<SafetyInspectionsPage />}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.SAFETY_INSPECTIONS]
+                }
+              >
+                <SafetyInspectionsPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.SAFETY_INSPECTION_CATALOG}
-            element={<SafetyInspectionChecklistTemplatesPage />}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[
+                    ROUTES.PROJECT.SAFETY_INSPECTION_CATALOG
+                  ]
+                }
+              >
+                <SafetyInspectionChecklistTemplatesPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_QR_TRACKING}
-            element={<MaterialQrTrackingPage />}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.MATERIAL_QR_TRACKING]
+                }
+              >
+                <MaterialQrTrackingPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES}
-            element={<MaterialLabelTemplatesPage />}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES]
+                }
+              >
+                <MaterialLabelTemplatesPage />
+              </RequireRoutePermission>
+            }
           />
-          <Route path={ROUTES.PROJECT.HANDOVERS} element={<HandoversPage />} />
-          <Route path={ROUTES.PROJECT.REPORTS} element={<ReportsPage />} />
+          <Route
+            path={ROUTES.PROJECT.HANDOVERS}
+            element={
+              <RequireRoutePermission
+                permissions={MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.HANDOVERS]}
+              >
+                <HandoversPage />
+              </RequireRoutePermission>
+            }
+          />
+          <Route
+            path={ROUTES.PROJECT.REPORTS}
+            element={
+              <RequireRoutePermission
+                permissions={MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.REPORTS]}
+              >
+                <ReportsPage />
+              </RequireRoutePermission>
+            }
+          />
           <Route
             path={ROUTES.PROJECT.WAREHOUSES}
-            element={<WarehousesPage />}
+            element={
+              <RequireRoutePermission
+                permissions={MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.WAREHOUSES]}
+              >
+                <WarehousesPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.RECEIPTS}
-            element={<MaterialReceiptsPage />}
+            element={
+              <RequireRoutePermission
+                permissions={MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.RECEIPTS]}
+              >
+                <MaterialReceiptsPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.CUSTODIANS}
@@ -290,36 +388,130 @@ export function AppRoutingSetup() {
           />
           <Route
             path={ROUTES.PROJECT.EPS_ORGANIZATIONS}
-            element={<EpsOrganizationsPage />}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.EPS_ORGANIZATIONS]
+                }
+              >
+                <EpsOrganizationsPage />
+              </RequireRoutePermission>
+            }
           />
-          <Route path={ROUTES.HOME} element={<ProjectDashboardPage />} />
-          <Route path={ROUTES.PROJECT.ACCOUNTS} element={<AccountsPage />} />
+          <Route
+            path={ROUTES.HOME}
+            element={
+              <RequireRoutePermission
+                permissions={MENU_VIEW_PERMISSIONS[ROUTES.HOME]}
+              >
+                <ProjectDashboardPage />
+              </RequireRoutePermission>
+            }
+          />
+          <Route
+            path={ROUTES.PROJECT.ACCOUNTS}
+            element={
+              <RequireRoutePermission
+                permissions={MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.ACCOUNTS]}
+              >
+                <AccountsPage />
+              </RequireRoutePermission>
+            }
+          />
           <Route
             path={ROUTES.PROJECT.EXTERNAL_ORGANIZATIONS}
-            element={<ExternalOrganizationsPage />}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.EXTERNAL_ORGANIZATIONS]
+                }
+              >
+                <ExternalOrganizationsPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_GROUPS}
-            element={<MaterialGroupsPage />}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.MATERIAL_GROUPS]
+                }
+              >
+                <MaterialGroupsPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_MODELS}
-            element={<MaterialModelsPage />}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.MATERIAL_MODELS]
+                }
+              >
+                <MaterialModelsPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_SPECIFICATIONS}
-            element={<MaterialSpecificationsPage />}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.MATERIAL_SPECIFICATIONS]
+                }
+              >
+                <MaterialSpecificationsPage />
+              </RequireRoutePermission>
+            }
           />
-          <Route path={ROUTES.PROJECT.FILES} element={<FileManagerPage />} />
+          <Route
+            path={ROUTES.PROJECT.FILES}
+            element={
+              <RequireRoutePermission
+                permissions={MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.FILES]}
+              >
+                <FileManagerPage />
+              </RequireRoutePermission>
+            }
+          />
           <Route
             path={ROUTES.PROJECT.ROLE_PERMISSIONS}
-            element={<RolePermissionsPage />}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.ROLE_PERMISSIONS]
+                }
+              >
+                <RolePermissionsPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.DATA_CONFIGURATION}
-            element={<DataConfigurationPage />}
+            element={
+              <RequireRoutePermission
+                permissions={['organization:custom-field:view']}
+              >
+                <DataConfigurationPage />
+              </RequireRoutePermission>
+            }
           />
-          <Route path={ROUTES.PROJECT.TAGS} element={<TagsPage />} />
+          <Route
+            path={ROUTES.PROJECT.TAGS}
+            element={
+              <RequireRoutePermission
+                permissions={[
+                  'system:tag:create',
+                  'system:tag:update',
+                  'system:tag:delete',
+                ]}
+              >
+                <TagsPage />
+              </RequireRoutePermission>
+            }
+          />
           <Route
             path={ROUTES.PROJECT.SETTINGS}
             element={<ProjectSettingsPage />}
@@ -328,67 +520,169 @@ export function AppRoutingSetup() {
         <Route element={<DetailEntryLayout />}>
           <Route
             path={ROUTES.PROJECT.MATERIAL_LABEL_PRINT}
-            element={<MaterialLabelPrintPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[MATERIAL_PERMISSION_CODES.view]}
+              >
+                <MaterialLabelPrintPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATE_CREATE}
-            element={<MaterialLabelTemplateEditorPage />}
+            element={
+              <RequireRoutePermission
+                permissions={MATERIAL_LABEL_TEMPLATE_MANAGE_PERMISSIONS}
+              >
+                <MaterialLabelTemplateEditorPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATE_EDIT}
-            element={<MaterialLabelTemplateEditorPage />}
+            element={
+              <RequireRoutePermission
+                permissions={MATERIAL_LABEL_TEMPLATE_MANAGE_PERMISSIONS}
+              >
+                <MaterialLabelTemplateEditorPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.HANDOVER_CREATE}
-            element={<HandoverEditorPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[HANDOVER_PERMISSION_CODES.manage]}
+              >
+                <HandoverEditorPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.HANDOVER_EDIT}
-            element={<HandoverEditorPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[HANDOVER_PERMISSION_CODES.manage]}
+              >
+                <HandoverEditorPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.HANDOVER_QR_SCAN}
-            element={<HandoverQrScanPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[HANDOVER_PERMISSION_CODES.manage]}
+              >
+                <HandoverQrScanPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.HANDOVER_DETAIL}
-            element={<HandoverEditorPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[HANDOVER_PERMISSION_CODES.view]}
+              >
+                <HandoverEditorPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_CREATE}
-            element={<MaterialEditorPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[MATERIAL_PERMISSION_CODES.manage]}
+              >
+                <MaterialEditorPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_EDIT}
-            element={<MaterialEditorPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[MATERIAL_PERMISSION_CODES.manage]}
+              >
+                <MaterialEditorPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_SAFETY_INSPECTION_CREATE}
-            element={<MaterialSafetyInspectionCreatePage />}
+            element={
+              <RequireRoutePermission
+                permissions={[MATERIAL_PERMISSION_CODES.manage]}
+              >
+                <MaterialSafetyInspectionCreatePage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_SAFETY_INSPECTION_DETAIL}
-            element={<MaterialSafetyInspectionDetailPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[MATERIAL_PERMISSION_CODES.view]}
+              >
+                <MaterialSafetyInspectionDetailPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_MODEL_CREATE}
-            element={<MaterialModelEditorPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[
+                  MATERIAL_MODEL_PERMISSION_CODES.manage,
+                  MATERIAL_GROUP_PERMISSION_CODES.manage,
+                ]}
+              >
+                <MaterialModelEditorPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.MATERIAL_MODEL_EDIT}
-            element={<MaterialModelEditorPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[
+                  MATERIAL_MODEL_PERMISSION_CODES.manage,
+                  MATERIAL_GROUP_PERMISSION_CODES.manage,
+                ]}
+              >
+                <MaterialModelEditorPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.RECEIPT_CREATE}
-            element={<MaterialReceiptEditorPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[MATERIAL_RECEIPT_PERMISSION_CODES.manage]}
+              >
+                <MaterialReceiptEditorPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.RECEIPT_EDIT}
-            element={<MaterialReceiptEditorPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[MATERIAL_RECEIPT_PERMISSION_CODES.manage]}
+              >
+                <MaterialReceiptEditorPage />
+              </RequireRoutePermission>
+            }
           />
           <Route
             path={ROUTES.PROJECT.RECEIPT_DETAIL}
-            element={<MaterialReceiptEditorPage />}
+            element={
+              <RequireRoutePermission
+                permissions={[MATERIAL_RECEIPT_PERMISSION_CODES.view]}
+              >
+                <MaterialReceiptEditorPage />
+              </RequireRoutePermission>
+            }
           />
         </Route>
       </Route>
