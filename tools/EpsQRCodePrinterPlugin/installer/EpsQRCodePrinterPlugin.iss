@@ -3,7 +3,7 @@
 ; Brother b-PAC Client 32-bit silently when redist\bPAC3Client32.msi is present.
 
 #define AppName "EPS QRCode Printer Plugin"
-#define AppVersion "1.0.0"
+#define AppVersion "1.0.4"
 #define AppPublisher "EPS"
 #define AppExeName "EpsQRCodePrinterPlugin.exe"
 #define PublishExe "..\bin\Release\net9.0-windows\win-x86\publish\EpsQRCodePrinterPlugin.exe"

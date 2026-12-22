@@ -48,6 +48,7 @@ export interface PrintAgentTemplatePayload {
 export interface PrintAgentBatchRequest {
   printerName: string;
   cutMode: LabelCutMode;
+  cutAtEnd: boolean;
   expectedTapeWidthMm: number | null;
   template: PrintAgentTemplatePayload;
   items: PrintAgentBatchItemInput[];

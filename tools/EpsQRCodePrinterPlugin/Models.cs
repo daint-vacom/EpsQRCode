@@ -47,7 +47,8 @@ public sealed record BatchPrintRequest(
     string CutMode,
     double? ExpectedTapeWidthMm,
     TemplatePayload Template,
-    List<BatchPrintItem> Items
+    List<BatchPrintItem> Items,
+    bool CutAtEnd = true
 );
 
 public sealed record PreviewRequest(

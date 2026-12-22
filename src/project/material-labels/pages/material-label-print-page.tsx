@@ -38,6 +38,7 @@ import {
   CardFooter,
   CardHeader,
 } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
 import { NumericInput } from '@/components/ui/inputs/numeric-input';
@@ -155,9 +156,12 @@ export function MaterialLabelPrintPage() {
     height: 0,
     cardHeight: 0,
   });
-  const previewListRef = useRef<HTMLDivElement>(null);
-  const previewGridRef = useRef<HTMLDivElement>(null);
-  const previewCardRef = useRef<HTMLDivElement>(null);
+  const [previewListElement, setPreviewListElement] =
+    useState<HTMLDivElement | null>(null);
+  const [previewGridElement, setPreviewGridElement] =
+    useState<HTMLDivElement | null>(null);
+  const [previewCardElement, setPreviewCardElement] =
+    useState<HTMLDivElement | null>(null);
   const [isRendering, setIsRendering] = useState(false);
   const [renderError, setRenderError] = useState<unknown>(null);
   const [renderNonce, setRenderNonce] = useState(0);
@@ -169,6 +173,7 @@ export function MaterialLabelPrintPage() {
   const [agentPrinters, setAgentPrinters] = useState<PrintAgentPrinter[]>([]);
   const [selectedPrinterName, setSelectedPrinterName] = useState('');
   const [cutMode, setCutMode] = useState<LabelCutMode>('half-cut-chain');
+  const [cutAtEnd, setCutAtEnd] = useState(true);
   const [isPrintingBatch, setIsPrintingBatch] = useState(false);
   const [batchSnapshot, setBatchSnapshot] =
     useState<PrintAgentJobSnapshot | null>(null);
@@ -314,13 +319,13 @@ export function MaterialLabelPrintPage() {
   const firstVisibleMaterialId = visibleMaterials[0]?.id;
 
   useEffect(() => {
-    const viewport = previewListRef.current;
+    const viewport = previewListElement;
     if (!viewport) return;
     const measure = () => {
       const next = {
         width: viewport.clientWidth,
         height: viewport.clientHeight,
-        cardHeight: previewCardRef.current?.getBoundingClientRect().height ?? 0,
+        cardHeight: previewCardElement?.getBoundingClientRect().height ?? 0,
       };
       setPreviewListSize((current) =>
         current.width === next.width &&
@@ -332,11 +337,18 @@ export function MaterialLabelPrintPage() {
     };
     const observer = new ResizeObserver(measure);
     observer.observe(viewport);
-    if (previewGridRef.current) observer.observe(previewGridRef.current);
-    if (previewCardRef.current) observer.observe(previewCardRef.current);
+    if (previewGridElement) observer.observe(previewGridElement);
+    if (previewCardElement) observer.observe(previewCardElement);
     measure();
     return () => observer.disconnect();
-  }, [firstVisibleMaterialId, hasLabelNoteInput, selectedTemplate?.id]);
+  }, [
+    firstVisibleMaterialId,
+    hasLabelNoteInput,
+    previewCardElement,
+    previewGridElement,
+    previewListElement,
+    selectedTemplate?.id,
+  ]);
 
   useEffect(() => {
     setMaterialIds(readMaterialLabelSelection(materialSelectionKey));
@@ -524,6 +536,7 @@ export function MaterialLabelPrintPage() {
         const requestPayload = {
           printerName: selectedPrinterName,
           cutMode,
+          cutAtEnd: cutMode === 'auto-cut' ? true : cutAtEnd,
           expectedTapeWidthMm,
           template: {
             id: selectedTemplate.id,
@@ -606,6 +619,7 @@ export function MaterialLabelPrintPage() {
     },
     [
       copiesByMaterialId,
+      cutAtEnd,
       cutMode,
       defaultCopiesPerMaterial,
       expectedTapeWidthMm,
@@ -1063,6 +1077,27 @@ export function MaterialLabelPrintPage() {
                           </SelectContent>
                         </Select>
                       </div>
+
+                      <div className="grid gap-2 sm:grid-cols-[8.75rem_minmax(0,1fr)] sm:items-center">
+                        <Label
+                          htmlFor="material-label-print-cut-at-end"
+                          className="cursor-pointer"
+                        >
+                          {intl.formatMessage({
+                            id: 'project.materialLabels.print.cutAtEnd',
+                          })}
+                        </Label>
+                        <div className="flex items-center">
+                          <Checkbox
+                            id="material-label-print-cut-at-end"
+                            checked={cutMode === 'auto-cut' ? true : cutAtEnd}
+                            disabled={isPrintingBatch || cutMode === 'auto-cut'}
+                            onCheckedChange={(checked) =>
+                              setCutAtEnd(checked === true)
+                            }
+                          />
+                        </div>
+                      </div>
                     </>
                   ) : null}
                 </div>
@@ -1177,12 +1212,12 @@ export function MaterialLabelPrintPage() {
                 </span>
               </CardHeader>
               <CardContent
-                ref={previewListRef}
+                ref={setPreviewListElement}
                 className="min-h-0 flex-1 overflow-auto p-4"
               >
                 {visibleMaterials.length > 0 ? (
                   <div
-                    ref={previewGridRef}
+                    ref={setPreviewGridElement}
                     className="grid gap-3"
                     style={{
                       gridTemplateColumns: `repeat(${materialCardColumns}, minmax(0, 1fr))`,
@@ -1203,7 +1238,7 @@ export function MaterialLabelPrintPage() {
                       return (
                         <Card
                           key={material.id}
-                          ref={index === 0 ? previewCardRef : undefined}
+                          ref={index === 0 ? setPreviewCardElement : undefined}
                           className="min-w-0 overflow-hidden"
                         >
                           <CardHeader className="pb-2">

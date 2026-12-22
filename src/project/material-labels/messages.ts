@@ -85,6 +85,7 @@ export const materialLabelMessagesVi: Record<string, string> = {
   'project.materialLabels.print.cutModeAutoCut': 'Cắt đứt từng nhãn (Full Cut)',
   'project.materialLabels.print.cutModeChainOnly':
     'In liên tiếp không cắt giữa',
+  'project.materialLabels.print.cutAtEnd': 'Cắt rời hoàn toàn ở nhãn cuối',
   'project.materialLabels.print.progressTitle': 'Tiến độ in hàng loạt',
   'project.materialLabels.print.progressSummary':
     'Đã in {printed}/{total} nhãn{failed, plural, =0 {} other { · # lỗi}}',
@@ -294,6 +295,7 @@ export const materialLabelMessagesEn: Record<string, string> = {
     'Half-Cut + Chain Print (Saves tape)',
   'project.materialLabels.print.cutModeAutoCut': 'Full cut every label',
   'project.materialLabels.print.cutModeChainOnly': 'Continuous without cut',
+  'project.materialLabels.print.cutAtEnd': 'Full cut at end of last label',
   'project.materialLabels.print.progressTitle': 'Batch print progress',
   'project.materialLabels.print.progressSummary':
     'Printed {printed}/{total} labels{failed, plural, =0 {} other { · # failed}}',

@@ -1069,6 +1069,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.form.publicDisplay.safetyInspection': 'Kiểm định an toàn',
   'project.materials.safetyInspection.schedule.notScheduled': 'Chưa có lịch',
   'project.materials.publicDetail.title': 'Thông tin thiết bị',
+  'project.materials.publicDetail.actions.login': 'Đăng nhập',
   'project.materials.publicDetail.basicInfo': 'Thông tin cơ bản',
   'project.materials.publicDetail.specifications': 'Thông số kỹ thuật',
   'project.materials.publicDetail.emptySpecifications':
@@ -2223,6 +2224,7 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.form.publicDisplay.safetyInspection': 'Safety inspection',
   'project.materials.safetyInspection.schedule.notScheduled': 'Not scheduled',
   'project.materials.publicDetail.title': 'Material information',
+  'project.materials.publicDetail.actions.login': 'Sign in',
   'project.materials.publicDetail.basicInfo': 'Basic information',
   'project.materials.publicDetail.specifications': 'Technical specifications',
   'project.materials.publicDetail.emptySpecifications':

@@ -8,9 +8,10 @@ public sealed class BpacEngine
 {
     // Official Brother b-PAC PrintOptionConstants flags
     private const int BpoAutoCut = 0x00000001;
-    private const int BpoCutAtEnd = 0x04000000;
+    private const int BpoNoCut = 0x00000002;
     private const int BpoHalfCut = 0x00000200;
     private const int BpoChainPrint = 0x00000400;
+    private const int BpoHighResolution = 0x02000000;
 
     // ExportType.bexBMP = 4
     private const int ExportTypeBmp = 4;
@@ -286,7 +287,8 @@ public sealed class BpacEngine
                 doc.SetPrinter(request.PrinterName, true);
             }
 
-            var startOptions = ResolveStartPrintOptions(request.CutMode);
+            var normalizedMode = request.CutMode?.Trim().ToLowerInvariant() ?? "half-cut-chain";
+            var startOptions = ResolveStartPrintOptions(normalizedMode, request.CutAtEnd) | BpoHighResolution;
             printStarted = (bool)doc.StartPrint($"EPS-Batch-{DateTime.Now:HHmmss}", startOptions);
             if (!printStarted)
             {
@@ -297,7 +299,6 @@ public sealed class BpacEngine
             for (int i = 0; i < request.Items.Count; i++)
             {
                 var item = request.Items[i];
-                var isLast = i == request.Items.Count - 1;
                 onItemStatusChanged(item.ItemId, "printing", null);
 
                 try
@@ -305,8 +306,7 @@ public sealed class BpacEngine
                     ApplyFields(doc, item.TextFields, item.BarcodeFields);
 
                     var copies = Math.Clamp(item.Copies, 1, 99);
-                    var itemOptions = ResolveItemPrintOptions(request.CutMode, isLast);
-                    bool printed = (bool)doc.PrintOut(copies, itemOptions);
+                    bool printed = (bool)doc.PrintOut(copies, 0);
                     if (!printed)
                     {
                         throw new InvalidOperationException(
@@ -389,23 +389,23 @@ public sealed class BpacEngine
         }
     }
 
-    private static int ResolveStartPrintOptions(string cutMode)
+    private static int ResolveStartPrintOptions(string cutMode, bool cutAtEnd)
     {
         return cutMode switch
         {
-            // Full cut after every label
+            // Full cut after every label ([x] Auto Cut)
             "auto-cut" => BpoAutoCut,
-            // Chain print: keep trailing end uncut for subsequent print jobs
-            "chain-only" => BpoHalfCut | BpoChainPrint,
-            // Default: half-cut between labels and full cut automatically at the end of the batch
-            _ => BpoHalfCut | BpoCutAtEnd
+            // No cut between labels; cut at end when cutAtEnd is true, otherwise keep end uncut for chaining
+            "chain-only" => cutAtEnd
+                ? BpoNoCut
+                : (BpoNoCut | BpoChainPrint),
+            // Exact match to Brother PT-E560BT P-touch Editor / Printing Preferences:
+            // [ ] Auto Cut, [x] Half Cut, [ ] Chain Printing -> half-cut between labels + full cut at the end.
+            // Unchecking cutAtEnd adds BpoChainPrint to keep the trailing end uncut for chaining.
+            _ => cutAtEnd
+                ? BpoHalfCut
+                : (BpoHalfCut | BpoChainPrint)
         };
-    }
-
-    private static int ResolveItemPrintOptions(string cutMode, bool isLastItem)
-    {
-        // StartPrint options govern cutting across the entire batch; pass bpoDefault (0) to PrintOut.
-        return 0;
     }
 
     private static double? ParseTapeWidthFromMediaName(string mediaName)

@@ -10,6 +10,7 @@ import {
   History,
   Info,
   LockKeyhole,
+  LogIn,
   Maximize2,
   MessageSquareWarning,
   PackageX,
@@ -277,7 +278,24 @@ export function MaterialDetailPage({
                   {modelName}
                 </h1>
               </div>
-              {material && canManage && !publicMode ? (
+              {publicMode ? (
+                <Button
+                  type="button"
+                  size="md"
+                  variant="primary"
+                  className="shrink-0"
+                  onClick={() =>
+                    navigate(
+                      `/login?redirect=${encodeURIComponent(`${pathname}${search}${hash}`)}`,
+                    )
+                  }
+                >
+                  <LogIn />
+                  {intl.formatMessage({
+                    id: 'project.materials.publicDetail.actions.login',
+                  })}
+                </Button>
+              ) : material && canManage ? (
                 <Button
                   type="button"
                   size="md"

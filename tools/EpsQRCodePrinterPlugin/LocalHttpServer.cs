@@ -8,7 +8,7 @@ namespace EpsQRCodePrinterPlugin;
 public sealed class LocalHttpServer : IDisposable
 {
     public const int DefaultPort = 17890;
-    public const string PluginVersion = "1.0.0";
+    public const string PluginVersion = "1.0.4";
 
     private readonly HttpListener _listener = new();
     private readonly BpacEngine _engine;
