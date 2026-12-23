@@ -109,7 +109,7 @@ export async function createMaterialImportReport(
   }
   return {
     blob: await zip.generateAsync({ type: 'blob' }),
-    fileName: onlyErrors ? 'vat-tu-ket-qua-loi.zip' : 'vat-tu-ket-qua.zip',
+    fileName: onlyErrors ? 'thiet-bi-ket-qua-loi.zip' : 'thiet-bi-ket-qua.zip',
   };
 }
 

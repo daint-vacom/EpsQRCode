@@ -15,6 +15,7 @@ import {
   Settings,
   ShieldCheck,
   SlidersHorizontal,
+  TableProperties,
   Users,
   Warehouse,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ import {
 export const PROJECT_FEATURE_ICONS = {
   overview: LayoutDashboard,
   reports: BarChart3,
+  pivotReports: TableProperties,
   materials: Package,
   materialQrTracking: ScanLine,
   materialsRequiringInspection: ClipboardCheck,

@@ -26,6 +26,14 @@ import {
   MATERIAL_LABEL_SELECTION_STATE_KEY,
   storeMaterialLabelSelection,
 } from '@/project/material-labels/utils/material-label-print-selection';
+import { NotionFilterBuilder } from '@/project/reports/components/notion-filter-builder';
+import { useReportCatalogQuery } from '@/project/reports/hooks/use-pivot-report';
+import {
+  countFilterLeafRules,
+  createEmptyFilterGroup,
+  sanitizeFilterGroupForQuery,
+  type ReportFilterGroup,
+} from '@/project/reports/model/pivot-report';
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -76,17 +84,12 @@ import { SearchInput } from '@/components/ui/inputs/search-input';
 import { OptionSelect } from '@/components/ui/option-select';
 import { PageHeader } from '@/components/ui/page-header';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import {
-  EMPTY_MATERIAL_ADVANCED_FILTERS,
-  MaterialAdvancedFilterBuilder,
-  toMaterialAdvancedFilters,
-  type MaterialAdvancedFilterRule,
-} from '../components/material-advanced-filter-builder';
 import {
   MATERIAL_FILTER_MODES,
   MaterialFilterRow,
@@ -203,9 +206,9 @@ export function MaterialListPage() {
   const canManage = hasPermission(MATERIAL_PERMISSION_CODES.manage);
   const [search, setSearch] = useState('');
   const [groupId, setGroupId] = useState('');
-  const [advancedFilterRules, setAdvancedFilterRules] = useState<
-    MaterialAdvancedFilterRule[]
-  >(EMPTY_MATERIAL_ADVANCED_FILTERS);
+  const [reportFilter, setReportFilter] = useState<ReportFilterGroup>(() =>
+    createEmptyFilterGroup('and'),
+  );
   const [isAdvancedFiltersOpen, setIsAdvancedFiltersOpen] = useState(false);
   const [selectedFilterMode, setFilterMode] = useState<MaterialFilterMode>();
   const filterMode = selectedFilterMode ?? MATERIAL_FILTER_MODES[0];
@@ -249,7 +252,7 @@ export function MaterialListPage() {
   const groupedFilterSignature = JSON.stringify({
     search: search.trim(),
     groupId,
-    advancedFilterRules,
+    reportFilter,
     isActive,
     condition,
     ownerType,
@@ -273,6 +276,11 @@ export function MaterialListPage() {
     );
   }, []);
   const queryEnabled = isPermissionsPending || canView;
+  const catalogQuery = useReportCatalogQuery(
+    'materials',
+    queryEnabled && !isPermissionsPending && isAdvancedFiltersOpen,
+  );
+  const materialsDataset = catalogQuery.data?.datasets[0] ?? null;
   const groupsQuery = useMaterialGroupsQuery(
     queryEnabled && !isPermissionsPending,
   );
@@ -309,26 +317,20 @@ export function MaterialListPage() {
       groupId ? [...getMaterialGroupDescendantIds(groups, groupId)] : undefined,
     [groupId, groups],
   );
-  const advancedFilters = useMemo(
-    () => toMaterialAdvancedFilters(advancedFilterRules, groups),
-    [advancedFilterRules, groups],
+  const sanitizedReportFilter = useMemo(
+    () => sanitizeFilterGroupForQuery(reportFilter),
+    [reportFilter],
   );
-  const advancedGroupIds = advancedFilters.groupIds;
-  const advancedScalarFilters = useMemo(() => {
-    const scalarFilters = { ...advancedFilters };
-    delete scalarFilters.groupIds;
-    return scalarFilters;
-  }, [advancedFilters]);
-  const effectiveGroupIds = useMemo(() => {
-    if (!groupIds) return advancedGroupIds;
-    if (!advancedGroupIds) return groupIds;
-    return groupIds.filter((id) => advancedGroupIds.includes(id));
-  }, [advancedGroupIds, groupIds]);
+  const activeReportFilterCount = useMemo(
+    () => countFilterLeafRules(reportFilter),
+    [reportFilter],
+  );
+  const hasReportFilter = sanitizedReportFilter.rules.length > 0;
   const filters = useMemo<MaterialListFilters>(
     () => ({
       search: search.trim() || undefined,
-      groupIds: effectiveGroupIds,
-      ...advancedScalarFilters,
+      groupIds: groupIds,
+      ...(hasReportFilter ? { reportFilter: sanitizedReportFilter } : {}),
       isActive,
       condition,
       ownerPartyId: ownerPartyId || undefined,
@@ -341,12 +343,13 @@ export function MaterialListPage() {
     [
       condition,
       drillDownGroupKey,
-      advancedScalarFilters,
-      effectiveGroupIds,
+      groupIds,
+      hasReportFilter,
       isActive,
       ownerPartyId,
       pagination.pageIndex,
       pagination.pageSize,
+      sanitizedReportFilter,
       search,
       groupingConfig,
     ],
@@ -354,36 +357,34 @@ export function MaterialListPage() {
   const spreadsheetFilters = useMemo(
     () => ({
       search: search.trim() || undefined,
-      groupIds: effectiveGroupIds,
-      ...advancedScalarFilters,
+      groupIds: groupIds,
+      ...(hasReportFilter ? { reportFilter: sanitizedReportFilter } : {}),
       isActive,
       condition,
       ownerPartyId: ownerPartyId || undefined,
     }),
     [
-      advancedScalarFilters,
       condition,
-      effectiveGroupIds,
+      groupIds,
+      hasReportFilter,
       isActive,
       ownerPartyId,
+      sanitizedReportFilter,
       search,
     ],
   );
   const filterSummaryFilters = useMemo(
     () => ({
       search: search.trim() || undefined,
-      groupIds: effectiveGroupIds,
-      ...advancedScalarFilters,
+      groupIds: groupIds,
+      ...(hasReportFilter ? { reportFilter: sanitizedReportFilter } : {}),
     }),
-    [advancedScalarFilters, effectiveGroupIds, search],
-  );
-  const hasAdvancedFilters = Object.values(advancedFilters).some((value) =>
-    Array.isArray(value) ? value.length > 0 : Boolean(value),
+    [groupIds, hasReportFilter, sanitizedReportFilter, search],
   );
   const hasActiveFilters = Boolean(
     search.trim() ||
     groupId ||
-    hasAdvancedFilters ||
+    hasReportFilter ||
     isActive !== undefined ||
     condition ||
     ownerPartyId,
@@ -401,8 +402,8 @@ export function MaterialListPage() {
   const groupedQuery = useGroupedMaterialsQuery(
     {
       search: search.trim() || undefined,
-      groupIds: effectiveGroupIds,
-      ...advancedScalarFilters,
+      groupIds: groupIds,
+      ...(hasReportFilter ? { reportFilter: sanitizedReportFilter } : {}),
       isActive,
       condition,
       ownerPartyId: ownerPartyId || undefined,
@@ -790,6 +791,11 @@ export function MaterialListPage() {
                 {intl.formatMessage({
                   id: 'project.materials.filters.advanced',
                 })}
+                {activeReportFilterCount > 0 ? (
+                  <Badge variant="primary" appearance="light" size="sm">
+                    {activeReportFilterCount}
+                  </Badge>
+                ) : null}
                 {isAdvancedFiltersOpen ? (
                   <ChevronUp aria-hidden="true" />
                 ) : (
@@ -850,22 +856,30 @@ export function MaterialListPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <MaterialAdvancedFilterBuilder
-                    rules={advancedFilterRules}
-                    groups={groups}
-                    groupsLoading={groupsQuery.isPending}
-                    groupsError={groupsQuery.error}
-                    onRetryGroups={() => void groupsQuery.refetch()}
-                    enabled={isAdvancedFiltersOpen}
-                    disabled={isPermissionsPending || !canView}
-                    onChange={(rules) => {
-                      setAdvancedFilterRules(rules);
-                      setPagination((current) => ({
-                        ...current,
-                        pageIndex: 0,
-                      }));
-                    }}
-                  />
+                  {catalogQuery.isPending ? (
+                    <Skeleton className="h-10 w-full rounded-md" />
+                  ) : catalogQuery.isError ? (
+                    <ErrorState
+                      title={intl.formatMessage({
+                        id: 'reports.pivot.errors.catalogTitle',
+                      })}
+                      description={getApiErrorMessage(catalogQuery.error)}
+                      onRetry={() => void catalogQuery.refetch()}
+                    />
+                  ) : materialsDataset ? (
+                    <NotionFilterBuilder
+                      dataset={materialsDataset}
+                      value={reportFilter}
+                      disabled={isPermissionsPending || !canView}
+                      onChange={(nextFilter) => {
+                        setReportFilter(nextFilter);
+                        setPagination((current) => ({
+                          ...current,
+                          pageIndex: 0,
+                        }));
+                      }}
+                    />
+                  ) : null}
                 </CardContent>
               </Card>
             </div>

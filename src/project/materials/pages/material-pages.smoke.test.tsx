@@ -378,7 +378,7 @@ describe('production material pages', () => {
       container.querySelector('svg[aria-label="QR MAT-001"]'),
     ).toHaveAttribute(
       'data-qr-value',
-      `${window.location.origin}/vat-tu/material-1?open=scan`,
+      `${window.location.origin}/thiet-bi/material-1?open=scan`,
     );
   });
 

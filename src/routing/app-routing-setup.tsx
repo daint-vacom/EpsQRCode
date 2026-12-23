@@ -81,10 +81,11 @@ import { TagsPage } from '@/project/pages/tags-page';
 import { MATERIAL_RECEIPT_PERMISSION_CODES } from '@/project/receipts/model/material-receipt';
 import { MaterialReceiptEditorPage } from '@/project/receipts/pages/material-receipt-editor-page';
 import { MaterialReceiptsPage } from '@/project/receipts/pages/material-receipts-page';
+import { PivotReportPage } from '@/project/reports/pages/pivot-report-page';
 import { ReportsPage } from '@/project/reports/pages/reports-page';
 import { WarehouseStockPage } from '@/project/warehouse-stock/pages/warehouse-stock-page';
 import { WarehousesPage } from '@/project/warehouses/pages/warehouses-page';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { DetailEntryLayout } from '@/components/layouts/detail-entry-layout';
 import { Layout1 } from '@/components/layouts/layout-1';
 import { Layout2 } from '@/components/layouts/layout-2';
@@ -128,10 +129,18 @@ import { Layout39 } from '@/components/layouts/layout-39';
 import { ProtectedRoute } from './protected-route';
 import { RequireRoutePermission } from './require-route-permission';
 
+function LegacyMaterialRouteRedirect() {
+  const { pathname, search, hash } = useLocation();
+  const nextPath = pathname.replace(/^\/vat-tu(?=\/|$)/, '/thiet-bi');
+  return <Navigate to={`${nextPath}${search}${hash}`} replace />;
+}
+
 export function AppRoutingSetup() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/vat-tu" element={<LegacyMaterialRouteRedirect />} />
+      <Route path="/vat-tu/*" element={<LegacyMaterialRouteRedirect />} />
       <Route
         path={ROUTES.PROJECT.MATERIAL_DETAIL}
         element={<MaterialPublicAccessPage />}
@@ -359,6 +368,18 @@ export function AppRoutingSetup() {
                 permissions={MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.REPORTS]}
               >
                 <ReportsPage />
+              </RequireRoutePermission>
+            }
+          />
+          <Route
+            path={ROUTES.PROJECT.PIVOT_REPORTS}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[ROUTES.PROJECT.PIVOT_REPORTS]
+                }
+              >
+                <PivotReportPage />
               </RequireRoutePermission>
             }
           />

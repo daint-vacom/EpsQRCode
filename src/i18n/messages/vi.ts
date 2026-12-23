@@ -62,6 +62,7 @@ export const vi: Record<string, string> = {
   'project.navigation.safetyChecklistTemplates': 'Danh mục kiểm định',
   'project.navigation.comingSoon': 'Sắp có',
   'project.navigation.reports': 'Báo cáo',
+  'project.navigation.pivotReports': 'Báo cáo đa chiều',
   'project.navigation.handovers': 'Phiếu bàn giao',
   'project.navigation.warehouses': 'Kho',
   'project.navigation.receipts': 'Nhập thiết bị',

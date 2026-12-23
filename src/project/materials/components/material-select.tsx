@@ -142,7 +142,9 @@ function normalizeMaterialSearch(value: string) {
   try {
     const parsed = new URL(value);
     const segments = parsed.pathname.split('/').filter(Boolean);
-    const materialIndex = segments.findIndex((segment) => segment === 'vat-tu');
+    const materialIndex = segments.findIndex(
+      (segment) => segment === 'thiet-bi' || segment === 'vat-tu',
+    );
     if (materialIndex >= 0 && segments[materialIndex + 1])
       return segments[materialIndex + 1];
   } catch {

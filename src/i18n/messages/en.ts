@@ -111,6 +111,7 @@ export const en: Record<string, string> = {
   'project.navigation.safetyChecklistTemplates': 'Inspection catalog',
   'project.navigation.comingSoon': 'Coming soon',
   'project.navigation.reports': 'Reports',
+  'project.navigation.pivotReports': 'Pivot reports',
   'project.navigation.warehouseStock': 'Warehouse stock',
   'project.navigation.handovers': 'Material handovers',
   'project.navigation.warehouses': 'Warehouses',

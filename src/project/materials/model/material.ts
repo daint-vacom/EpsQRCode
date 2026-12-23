@@ -347,6 +347,11 @@ export interface MaterialListFilters {
   pageSize?: number;
   updatedFrom?: string;
   updatedTo?: string;
+  /** Notion-style multi-row filter tree evaluated via the shared analytics compiler. */
+  reportFilter?: {
+    conjunction: 'and' | 'or';
+    rules: unknown[];
+  };
   /** Opaque group identity used only by the grouped materials read model. */
   groupKey?: string;
   groupBy?: { owner: boolean; condition: boolean };
@@ -438,11 +443,7 @@ export interface MaterialListResult {
 }
 
 export type MaterialOwnerFilterType =
-  | 'department'
-  | 'team'
-  | 'person'
-  | 'warehouse'
-  | 'external';
+  'department' | 'team' | 'person' | 'warehouse' | 'external';
 
 export interface MaterialOwnerFilter {
   types: MaterialOwnerFilterType[];
@@ -478,10 +479,7 @@ export interface ApplyMaterialModelSyncInput {
 }
 
 export type MaterialHistoryAction =
-  | 'created'
-  | 'updated'
-  | 'model_synced'
-  | 'handover';
+  'created' | 'updated' | 'model_synced' | 'handover';
 export interface MaterialHistoryEntry {
   id: string;
   materialId: string;

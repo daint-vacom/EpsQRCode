@@ -85,10 +85,10 @@ describe('material-qr parsing', () => {
     vi.stubEnv('BASE_URL', '/');
 
     expect(getMaterialDetailUrl(SAMPLE_ID, 'https://eps.example.com/')).toBe(
-      `https://eps.example.com/vat-tu/${SAMPLE_ID}`,
+      `https://eps.example.com/thiet-bi/${SAMPLE_ID}`,
     );
     expect(getMaterialQrUrl(SAMPLE_ID, 'https://eps.example.com/')).toBe(
-      `https://eps.example.com/vat-tu/${SAMPLE_ID}?open=scan`,
+      `https://eps.example.com/thiet-bi/${SAMPLE_ID}?open=scan`,
     );
     expect(getHandoverQrScanUrl('abc123', 'https://eps.example.com/')).toBe(
       'https://eps.example.com/phieu-ban-giao/quet/abc123',
@@ -100,9 +100,9 @@ describe('material-qr parsing', () => {
 
     expect(
       getMaterialDetailUrl(SAMPLE_ID, 'https://daint-vacom.github.io/'),
-    ).toBe(`https://daint-vacom.github.io/EpsQRCode/vat-tu/${SAMPLE_ID}`);
+    ).toBe(`https://daint-vacom.github.io/EpsQRCode/thiet-bi/${SAMPLE_ID}`);
     expect(getMaterialQrUrl(SAMPLE_ID, 'https://daint-vacom.github.io')).toBe(
-      `https://daint-vacom.github.io/EpsQRCode/vat-tu/${SAMPLE_ID}?open=scan`,
+      `https://daint-vacom.github.io/EpsQRCode/thiet-bi/${SAMPLE_ID}?open=scan`,
     );
     expect(
       getHandoverQrScanUrl('abc123', 'https://daint-vacom.github.io'),

@@ -338,7 +338,7 @@ export function useMaterialSpreadsheetExport({
         records: recordsForExport,
         fileName: templateName
           ? `${templateName.replace(/\.xlsx$/i, '')}_export.xlsx`
-          : 'vat-tu.xlsx',
+          : 'thiet-bi.xlsx',
         workbook,
         mapping: exportMapping,
       });

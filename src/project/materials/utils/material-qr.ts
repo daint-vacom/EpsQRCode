@@ -4,7 +4,7 @@ import { toAbsoluteUrl } from '@/lib/helpers';
 
 const UUID_REGEX = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const MATERIAL_DETAIL_PATH_REGEX =
-  /(?:^|\/)vat-tu\/([\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})\/?$/i;
+  /(?:^|\/)(?:thiet-bi|vat-tu)\/([\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})\/?$/i;
 
 export interface MaterialQrPngSource {
   id: string;
