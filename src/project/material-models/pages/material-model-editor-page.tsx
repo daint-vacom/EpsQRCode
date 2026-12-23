@@ -18,6 +18,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { navigateBackOrFallback } from '@/lib/navigation';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -308,7 +309,10 @@ export function MaterialModelEditorPage() {
       icon: PROJECT_FEATURE_ICONS.materialModels,
       showBackButton: true,
       backLabel: intl.formatMessage({ id: 'materialModels.actions.back' }),
-      onBack: () => requestNavigation(ROUTES.PROJECT.MATERIAL_MODELS),
+      onBack: () =>
+        requestNavigation(() =>
+          navigateBackOrFallback(navigate, ROUTES.PROJECT.MATERIAL_MODELS),
+        ),
       actions:
         canManage && (!isEdit || editingModel) ? (
           <Button
@@ -324,7 +328,16 @@ export function MaterialModelEditorPage() {
           </Button>
         ) : null,
     }),
-    [canManage, editingModel, intl, isEdit, isSaving, requestNavigation, title],
+    [
+      canManage,
+      editingModel,
+      intl,
+      isEdit,
+      isSaving,
+      navigate,
+      requestNavigation,
+      title,
+    ],
   );
   useDetailEntryLayoutHeader(header);
 

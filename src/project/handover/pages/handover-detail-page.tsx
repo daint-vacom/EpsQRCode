@@ -20,6 +20,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { navigateBackOrFallback } from '@/lib/navigation';
 import { createSignedStorageUrl } from '@/lib/storage';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -28,6 +29,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -871,7 +873,7 @@ export function HandoverDetailPage({
       icon: PROJECT_FEATURE_ICONS.handovers,
       showBackButton: true,
       backLabel: intl.formatMessage({ id: 'project.handover.actions.back' }),
-      onBack: () => navigate(ROUTES.PROJECT.HANDOVERS),
+      onBack: () => navigateBackOrFallback(navigate, ROUTES.PROJECT.HANDOVERS),
       actions: headerActions,
     }),
     [document?.code, headerActions, intl, navigate],
@@ -1323,8 +1325,8 @@ export function HandoverDetailPage({
             !open && !isActionPending && setReasonAction(null)
           }
         >
-          <DialogContent>
-            <DialogHeader>
+          <DialogContent className="flex max-w-lg flex-col gap-0 overflow-hidden p-0">
+            <DialogHeader className="shrink-0 space-y-1.5 px-6 py-5 pe-14 text-start">
               <DialogTitle>
                 {intl.formatMessage({
                   id:
@@ -1334,15 +1336,17 @@ export function HandoverDetailPage({
                 })}
               </DialogTitle>
             </DialogHeader>
-            <Textarea
-              aria-label={intl.formatMessage({
-                id: 'project.handover.fields.reason',
-              })}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              rows={4}
-            />
-            <DialogFooter>
+            <DialogBody className="min-h-0 flex-1 overflow-y-auto px-6 pb-2">
+              <Textarea
+                aria-label={intl.formatMessage({
+                  id: 'project.handover.fields.reason',
+                })}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                rows={4}
+              />
+            </DialogBody>
+            <DialogFooter className="shrink-0 px-6 py-4">
               <Button
                 type="button"
                 variant="secondary"
@@ -1379,99 +1383,101 @@ export function HandoverDetailPage({
             !open && !isActionPending && setConfirmOpen(false)
           }
         >
-          <DialogContent className="max-w-3xl">
-            <DialogHeader>
+          <DialogContent className="flex max-w-3xl flex-col gap-0 overflow-hidden p-0">
+            <DialogHeader className="shrink-0 space-y-1.5 px-6 py-5 pe-14 text-start">
               <DialogTitle>
                 {intl.formatMessage({
                   id: 'project.handover.dialogs.confirmTitle',
                 })}
               </DialogTitle>
             </DialogHeader>
-            {actionsOnly && recipientReviewTarget ? (
-              <p className="text-sm text-muted-foreground">
-                {intl.formatMessage(
-                  { id: 'project.handover.review.confirmDescription' },
-                  { code: document.code },
-                )}
-              </p>
-            ) : (
-              <div className="max-h-[55vh] overflow-y-auto">
-                <HandoverRecipientReview
-                  items={items}
-                  results={reviewResults}
-                  editable={!isActionPending}
-                  warehouse={isWarehouseHandover}
-                  type={document.type}
-                  originalRecipientPartyId={document.recipientParty.id}
-                  originalRecipientLabel={document.recipientParty.name}
-                  modelImageUrlsByMaterialId={modelImageUrlsByMaterialId}
-                  materialImageUrlsById={materialImageUrlsById}
-                  verifiedMaterialIds={verifiedMaterialIds}
-                  onScanQr={() => setReceiverQrOpen(true)}
-                  onScanWithPhone={receiverRemoteSession.openRemoteScan}
-                  remoteScanActive={receiverRemoteSession.isSessionActive}
-                  remoteScanCount={receiverRemoteSession.acceptedCount}
-                  onEndRemoteScan={receiverRemoteSession.endRemoteScan}
-                  recipientOptions={(onwardOptionsQuery.data ?? []).map(
-                    (party) => ({
-                      id: party.id,
-                      label: party.name,
-                    }),
+            <DialogBody className="min-h-0 flex-1 overflow-y-auto px-6 pb-2">
+              {actionsOnly && recipientReviewTarget ? (
+                <p className="text-sm text-muted-foreground">
+                  {intl.formatMessage(
+                    { id: 'project.handover.review.confirmDescription' },
+                    { code: document.code },
                   )}
-                  onChange={updateReviewResult}
-                />
+                </p>
+              ) : (
+                <div className="max-h-[55vh] overflow-y-auto">
+                  <HandoverRecipientReview
+                    items={items}
+                    results={reviewResults}
+                    editable={!isActionPending}
+                    warehouse={isWarehouseHandover}
+                    type={document.type}
+                    originalRecipientPartyId={document.recipientParty.id}
+                    originalRecipientLabel={document.recipientParty.name}
+                    modelImageUrlsByMaterialId={modelImageUrlsByMaterialId}
+                    materialImageUrlsById={materialImageUrlsById}
+                    verifiedMaterialIds={verifiedMaterialIds}
+                    onScanQr={() => setReceiverQrOpen(true)}
+                    onScanWithPhone={receiverRemoteSession.openRemoteScan}
+                    remoteScanActive={receiverRemoteSession.isSessionActive}
+                    remoteScanCount={receiverRemoteSession.acceptedCount}
+                    onEndRemoteScan={receiverRemoteSession.endRemoteScan}
+                    recipientOptions={(onwardOptionsQuery.data ?? []).map(
+                      (party) => ({
+                        id: party.id,
+                        label: party.name,
+                      }),
+                    )}
+                    onChange={updateReviewResult}
+                  />
+                </div>
+              )}
+              <div className="space-y-1 rounded-md border border-border px-3 py-2 text-sm">
+                <p>
+                  {intl.formatMessage(
+                    { id: 'project.handover.review.confirmSummary' },
+                    {
+                      keptCount: intl.formatNumber(
+                        effectiveReviewResults.filter(
+                          (result) =>
+                            result.received &&
+                            (!result.onwardRecipientPartyId ||
+                              result.onwardRecipientPartyId ===
+                                document.recipientParty.id),
+                        ).length,
+                      ),
+                      notReceivedCount: intl.formatNumber(
+                        effectiveReviewResults.filter(
+                          (result) => !result.received,
+                        ).length,
+                      ),
+                    },
+                  )}
+                </p>
+                {[...onwardSummary.entries()].map(([recipientId, group]) => (
+                  <p key={recipientId}>
+                    {intl.formatMessage(
+                      { id: 'project.handover.review.onwardSummary' },
+                      {
+                        count: intl.formatNumber(group.count),
+                        recipient: group.recipient,
+                      },
+                    )}
+                  </p>
+                ))}
+                {verifiedMaterialIds.size > 0 &&
+                items.some(
+                  (item) => !verifiedMaterialIds.has(item.materialId),
+                ) ? (
+                  <p className="text-amber-700 dark:text-amber-300">
+                    {intl.formatMessage(
+                      { id: 'project.handover.qr.review.unverifiedNotice' },
+                      {
+                        count: items.filter(
+                          (item) => !verifiedMaterialIds.has(item.materialId),
+                        ).length,
+                      },
+                    )}
+                  </p>
+                ) : null}
               </div>
-            )}
-            <div className="space-y-1 rounded-md border border-border px-3 py-2 text-sm">
-              <p>
-                {intl.formatMessage(
-                  { id: 'project.handover.review.confirmSummary' },
-                  {
-                    keptCount: intl.formatNumber(
-                      effectiveReviewResults.filter(
-                        (result) =>
-                          result.received &&
-                          (!result.onwardRecipientPartyId ||
-                            result.onwardRecipientPartyId ===
-                              document.recipientParty.id),
-                      ).length,
-                    ),
-                    notReceivedCount: intl.formatNumber(
-                      effectiveReviewResults.filter(
-                        (result) => !result.received,
-                      ).length,
-                    ),
-                  },
-                )}
-              </p>
-              {[...onwardSummary.entries()].map(([recipientId, group]) => (
-                <p key={recipientId}>
-                  {intl.formatMessage(
-                    { id: 'project.handover.review.onwardSummary' },
-                    {
-                      count: intl.formatNumber(group.count),
-                      recipient: group.recipient,
-                    },
-                  )}
-                </p>
-              ))}
-              {verifiedMaterialIds.size > 0 &&
-              items.some(
-                (item) => !verifiedMaterialIds.has(item.materialId),
-              ) ? (
-                <p className="text-amber-700 dark:text-amber-300">
-                  {intl.formatMessage(
-                    { id: 'project.handover.qr.review.unverifiedNotice' },
-                    {
-                      count: items.filter(
-                        (item) => !verifiedMaterialIds.has(item.materialId),
-                      ).length,
-                    },
-                  )}
-                </p>
-              ) : null}
-            </div>
-            <DialogFooter>
+            </DialogBody>
+            <DialogFooter className="shrink-0 px-6 py-4">
               <Button
                 type="button"
                 variant="secondary"

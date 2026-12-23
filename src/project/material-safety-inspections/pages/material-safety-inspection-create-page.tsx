@@ -10,6 +10,7 @@ import {
 } from 'react-router-dom';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { navigateBackOrFallback } from '@/lib/navigation';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Button } from '@/components/ui/button';
@@ -123,7 +124,7 @@ export function MaterialSafetyInspectionCreatePage() {
       backLabel: intl.formatMessage({
         id: 'project.materials.safetyInspection.actions.back',
       }),
-      onBack: () => navigate(returnTo),
+      onBack: () => navigateBackOrFallback(navigate, returnTo),
     }),
     [intl, navigate, returnTo, title],
   );

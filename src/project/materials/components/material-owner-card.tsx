@@ -47,6 +47,16 @@ const emptySnapshot: MaterialOwnerSnapshotDraft = {
   email: '',
 };
 
+function formatCodeName(
+  code: string | null | undefined,
+  name: string | null | undefined,
+) {
+  const trimmedName = name?.trim() ?? '';
+  if (!trimmedName) return '';
+  const trimmedCode = code?.trim();
+  return trimmedCode ? `${trimmedCode} - ${trimmedName}` : trimmedName;
+}
+
 function kindForParty(party?: Custodian): MaterialOwnerKind {
   if (party?.type === 'external') return 'external';
   if (party?.type === 'warehouse') return 'warehouse';
@@ -284,27 +294,34 @@ export function MaterialOwnerCard({
               {kind === 'eps' && snapshot.departmentName
                 ? readOnlyField(
                     'project.materials.fields.epsUnit',
-                    snapshot.departmentName,
+                    formatCodeName(
+                      snapshot.departmentCode,
+                      snapshot.departmentName,
+                    ),
                   )
                 : null}
               {kind === 'eps' && snapshot.teamName
                 ? readOnlyField(
                     'project.handover.partyDialog.epsTeam',
-                    snapshot.teamName,
+                    formatCodeName(snapshot.teamCode, snapshot.teamName),
                   )
                 : null}
-              {readOnlyField(
-                kind === 'warehouse'
-                  ? 'receipts.columns.warehouse'
-                  : kind === 'external'
-                    ? 'project.handover.partyDialog.catalogParty'
-                    : 'project.handover.custodians.fields.name',
-                snapshot.name || selectedParty?.name,
-              )}
-              {readOnlyField(
-                'project.handover.custodians.fields.code',
-                snapshot.code || selectedParty?.code,
-              )}
+              {kind !== 'eps' ? (
+                <>
+                  {readOnlyField(
+                    kind === 'warehouse'
+                      ? 'receipts.columns.warehouse'
+                      : kind === 'external'
+                        ? 'project.handover.partyDialog.catalogParty'
+                        : 'project.handover.custodians.fields.name',
+                    snapshot.name || selectedParty?.name,
+                  )}
+                  {readOnlyField(
+                    'project.handover.custodians.fields.code',
+                    snapshot.code || selectedParty?.code,
+                  )}
+                </>
+              ) : null}
               {readOnlyField(
                 'project.handover.fields.representative',
                 snapshot.representativeName,
@@ -401,7 +418,10 @@ export function MaterialOwnerCard({
                             selectedDepartmentId && snapshot.departmentName
                               ? {
                                   value: selectedDepartmentId,
-                                  label: snapshot.departmentName,
+                                  label: formatCodeName(
+                                    snapshot.departmentCode,
+                                    snapshot.departmentName,
+                                  ),
                                 }
                               : undefined
                           }
@@ -437,7 +457,10 @@ export function MaterialOwnerCard({
                             selectedTeamId && snapshot.teamName
                               ? {
                                   value: selectedTeamId,
-                                  label: snapshot.teamName,
+                                  label: formatCodeName(
+                                    snapshot.teamCode,
+                                    snapshot.teamName,
+                                  ),
                                 }
                               : undefined
                           }

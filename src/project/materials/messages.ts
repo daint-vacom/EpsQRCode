@@ -1054,6 +1054,9 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.sections.specifications': 'Thông số kỹ thuật',
   'project.materials.sections.currentState': 'Tình trạng hiện tại',
   'project.materials.sections.materialInfo': 'Thông tin thiết bị',
+  'project.materials.sections.description': 'Mô tả thiết bị',
+  'project.materials.sections.operationalNote': 'Ghi chú vận hành',
+  'project.materials.fields.nextInspectionDue': 'Kiểm định tiếp',
   'project.materials.sections.qr': 'Mã QR thiết bị',
   'project.materials.sections.printedQrLabel': 'Nhãn QR thiết bị đã in',
   'project.materials.form.chooseModelHint':
@@ -2208,6 +2211,9 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.sections.specifications': 'Specifications',
   'project.materials.sections.currentState': 'Current state',
   'project.materials.sections.materialInfo': 'Material information',
+  'project.materials.sections.description': 'Description',
+  'project.materials.sections.operationalNote': 'Operational note',
+  'project.materials.fields.nextInspectionDue': 'Next inspection',
   'project.materials.sections.qr': 'Material QR code',
   'project.materials.sections.printedQrLabel': 'Printed material QR label',
   'project.materials.form.chooseModelHint':

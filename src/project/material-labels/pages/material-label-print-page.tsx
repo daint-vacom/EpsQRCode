@@ -28,6 +28,7 @@ import { toast } from 'sonner';
 import { env } from '@/config/env';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { navigateBackOrFallback } from '@/lib/navigation';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Badge } from '@/components/ui/badge';
@@ -104,6 +105,13 @@ export function MaterialLabelPrintPage() {
   const { isPermissionsPending } = useWorkspace();
   const canView = hasPermission(MATERIAL_PERMISSION_CODES.view);
   const materialSelectionKey = getMaterialLabelSelectionKey(location.state);
+  const requestedTemplateId =
+    location.state &&
+    typeof location.state === 'object' &&
+    'templateId' in location.state &&
+    typeof (location.state as { templateId?: unknown }).templateId === 'string'
+      ? (location.state as { templateId: string }).templateId
+      : '';
   const [materialIds, setMaterialIds] = useState(() =>
     readMaterialLabelSelection(materialSelectionKey),
   );
@@ -411,12 +419,20 @@ export function MaterialLabelPrintPage() {
     ) {
       return;
     }
+    if (
+      requestedTemplateId &&
+      activeTemplates.some((item) => item.id === requestedTemplateId)
+    ) {
+      setSelectedTemplateId(requestedTemplateId);
+      return;
+    }
     setSelectedTemplateId(labelRecommendation.defaultTemplateId);
   }, [
     activeTemplates,
     groupsQuery.isPending,
     labelRecommendation.defaultTemplateId,
     preferencesQuery.isPending,
+    requestedTemplateId,
     selectedTemplateId,
   ]);
 
@@ -642,7 +658,7 @@ export function MaterialLabelPrintPage() {
       backLabel: intl.formatMessage({
         id: 'project.materials.actions.back',
       }),
-      onBack: () => navigate(ROUTES.PROJECT.MATERIALS),
+      onBack: () => navigateBackOrFallback(navigate, ROUTES.PROJECT.MATERIALS),
       actions: (
         <Button asChild variant="outline" size="md">
           <a

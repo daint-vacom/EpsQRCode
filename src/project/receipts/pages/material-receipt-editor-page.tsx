@@ -54,6 +54,7 @@ import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
 import { toAbsoluteUrl } from '@/lib/helpers';
+import { navigateBackOrFallback } from '@/lib/navigation';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -742,8 +743,11 @@ export function MaterialReceiptEditorPage() {
   const pageReady =
     !isPermissionsPending && (!id || (!query.isPending && Boolean(receipt)));
   const navigateBack = useCallback(
-    () => requestNavigation(ROUTES.PROJECT.RECEIPTS),
-    [requestNavigation],
+    () =>
+      requestNavigation(() =>
+        navigateBackOrFallback(navigate, ROUTES.PROJECT.RECEIPTS),
+      ),
+    [navigate, requestNavigation],
   );
   const navigateToAllocationHandover = useCallback(
     (recipientPartyId?: string) => {
@@ -2313,8 +2317,8 @@ export function MaterialReceiptEditorPage() {
           !open && !actionMutation.isPending && setActionDialog(null)
         }
       >
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="flex max-w-lg flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="shrink-0 space-y-1.5 px-6 py-5 pe-14 text-start">
             <DialogTitle>
               {intl.formatMessage({
                 id: actionDialog
@@ -2323,37 +2327,42 @@ export function MaterialReceiptEditorPage() {
               })}
             </DialogTitle>
           </DialogHeader>
-          {actionDialog === 'complete' ? (
-            <p className="text-sm text-muted-foreground">
-              {intl.formatMessage(
-                { id: 'receipts.confirm.completeWarning' },
-                { count: receipt?.pendingAllocationItems ?? 0 },
+          {actionDialog === 'complete' ||
+          actionDialog === 'cancel' ||
+          actionDialog === 'reopen' ? (
+            <DialogBody className="min-h-0 flex-1 overflow-y-auto px-6 pb-2">
+              {actionDialog === 'complete' ? (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {intl.formatMessage(
+                    { id: 'receipts.confirm.completeWarning' },
+                    { count: receipt?.pendingAllocationItems ?? 0 },
+                  )}
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  <label
+                    htmlFor="receipt-action-reason"
+                    className="text-sm font-medium"
+                  >
+                    {intl.formatMessage({
+                      id:
+                        actionDialog === 'reopen'
+                          ? 'receipts.confirm.reopenReason'
+                          : 'receipts.confirm.cancelReason',
+                    })}
+                    <span className="ml-1 text-destructive">*</span>
+                  </label>
+                  <Textarea
+                    id="receipt-action-reason"
+                    value={actionReason}
+                    onChange={(event) => setActionReason(event.target.value)}
+                    rows={3}
+                  />
+                </div>
               )}
-            </p>
+            </DialogBody>
           ) : null}
-          {actionDialog === 'cancel' || actionDialog === 'reopen' ? (
-            <div className="space-y-2">
-              <label
-                htmlFor="receipt-action-reason"
-                className="text-sm font-medium"
-              >
-                {intl.formatMessage({
-                  id:
-                    actionDialog === 'reopen'
-                      ? 'receipts.confirm.reopenReason'
-                      : 'receipts.confirm.cancelReason',
-                })}
-                <span className="ml-1 text-destructive">*</span>
-              </label>
-              <Textarea
-                id="receipt-action-reason"
-                value={actionReason}
-                onChange={(event) => setActionReason(event.target.value)}
-                rows={3}
-              />
-            </div>
-          ) : null}
-          <DialogFooter>
+          <DialogFooter className="shrink-0 px-6 py-4">
             <Button
               type="button"
               variant="outline"

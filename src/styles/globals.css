@@ -192,8 +192,8 @@ html[data-app-density='large']:has([data-admin-density-scope]) {
   --muted: var(--color-zinc-900);
   --muted-foreground: var(--color-zinc-500);
   --field: var(--color-zinc-900);
-  --accent: var(--admin-primary-darker);
-  --accent-foreground: var(--admin-neutral-50);
+  --accent: var(--admin-primary-bg);
+  --accent-foreground: var(--color-zinc-50);
   --destructive: var(--admin-red-primary);
   --destructive-foreground: var(--color-white);
   --chart-1: var(--color-blue-500);

@@ -23,6 +23,11 @@ export type WarehouseSelectProps = Omit<
   selectedOption?: SelectOption<{ warehouse: WarehouseSelectItem }>;
 };
 
+function formatCodeLabel(code: string | null | undefined, name: string) {
+  const trimmedCode = code?.trim();
+  return trimmedCode ? `${trimmedCode} - ${name}` : name;
+}
+
 export function WarehouseSelect({
   value = '',
   placeholder,
@@ -42,7 +47,7 @@ export function WarehouseSelect({
       (sourceMode === 'options' ? (warehouses ?? []) : (query.data ?? [])).map(
         (warehouse) => ({
           value: warehouse.id,
-          label: warehouse.name,
+          label: formatCodeLabel(warehouse.code, warehouse.name),
           searchableText: `${warehouse.code} ${warehouse.name} ${warehouse.address}`,
           data: { warehouse },
         }),
@@ -80,8 +85,10 @@ export function WarehouseSelect({
       renderOption={(option) =>
         option.data ? (
           <SelectOptionContent
-            title={option.data.warehouse.name}
-            description={option.data.warehouse.code}
+            title={formatCodeLabel(
+              option.data.warehouse.code,
+              option.data.warehouse.name,
+            )}
             leading={
               <Building2 className="size-4 shrink-0 text-muted-foreground" />
             }

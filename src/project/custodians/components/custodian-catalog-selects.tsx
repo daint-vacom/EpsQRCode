@@ -34,6 +34,11 @@ interface InternalCustodianSelectProps extends CustodianCatalogSelectProps {
   departmentId?: string;
 }
 
+function formatCodeLabel(code: string | null | undefined, name: string) {
+  const trimmedCode = code?.trim();
+  return trimmedCode ? `${trimmedCode} - ${name}` : name;
+}
+
 function CustodianCatalogSelect({
   kind,
   departmentId,
@@ -71,12 +76,15 @@ function CustodianCatalogSelect({
           );
         return party.type === 'external';
       })
-      .map((party) => ({
-        value: party.id,
-        label: party.name,
-        searchableText: `${party.name} ${party.code}`,
-        data: party,
-      }));
+      .map((party) => {
+        const label = formatCodeLabel(party.code, party.name);
+        return {
+          value: party.id,
+          label,
+          searchableText: `${party.code} ${party.name}`,
+          data: party,
+        };
+      });
   }, [departmentId, kind, parties, query.data, sourceMode]);
   const placeholderId =
     kind === 'department'
@@ -118,8 +126,7 @@ function CustodianCatalogSelect({
       renderOption={(option) =>
         option.data ? (
           <SelectOptionContent
-            title={option.data.name}
-            description={option.data.code}
+            title={formatCodeLabel(option.data.code, option.data.name)}
           />
         ) : (
           option.label

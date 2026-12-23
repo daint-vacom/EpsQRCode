@@ -35,13 +35,18 @@ type EpsEmployeeSelectProps = Omit<
   enabled?: boolean;
 };
 
+function formatCodeLabel(code: string | null | undefined, name: string) {
+  const trimmedCode = code?.trim();
+  return trimmedCode ? `${trimmedCode} - ${name}` : name;
+}
+
 function toOption(
   employee: EpsEmployeeCatalogEntry,
 ): SelectOption<EpsEmployeeCatalogEntry> {
   return {
     value: employee.id,
-    label: employee.name,
-    searchableText: `${employee.name} ${employee.code} ${employee.departmentName} ${employee.teamName ?? ''}`,
+    label: formatCodeLabel(employee.code, employee.name),
+    searchableText: `${employee.code} ${employee.name} ${employee.departmentName} ${employee.teamName ?? ''}`,
     data: employee,
   };
 }
@@ -77,8 +82,7 @@ export function EpsEmployeeSelect({
   const renderOption = (option: SelectOption<EpsEmployeeCatalogEntry>) =>
     option.data ? (
       <SelectOptionContent
-        title={option.data.name}
-        description={option.data.code}
+        title={formatCodeLabel(option.data.code, option.data.name)}
       />
     ) : (
       option.label

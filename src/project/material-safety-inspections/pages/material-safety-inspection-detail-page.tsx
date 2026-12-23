@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { formatDateTime } from '@/lib/date';
 import { getApiErrorMessage } from '@/lib/errors';
+import { navigateBackOrFallback } from '@/lib/navigation';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Alert, AlertDescription, AlertIcon } from '@/components/ui/alert';
@@ -95,7 +96,7 @@ export function MaterialSafetyInspectionDetailPage() {
       backLabel: intl.formatMessage({
         id: 'project.materials.safetyInspection.actions.back',
       }),
-      onBack: () => navigate(returnTo),
+      onBack: () => navigateBackOrFallback(navigate, returnTo),
       actions:
         canExportInspection || canEditInspection ? (
           <>

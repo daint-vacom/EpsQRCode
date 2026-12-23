@@ -26,6 +26,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { navigateBackOrFallback } from '@/lib/navigation';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -343,8 +344,11 @@ export function MaterialEditorPage() {
       : 'project.materials.page.createTitle',
   });
   const back = useCallback(
-    () => requestNavigation(ROUTES.PROJECT.MATERIALS),
-    [requestNavigation],
+    () =>
+      requestNavigation(() =>
+        navigateBackOrFallback(navigate, ROUTES.PROJECT.MATERIALS),
+      ),
+    [navigate, requestNavigation],
   );
 
   const showViewAction = Boolean(

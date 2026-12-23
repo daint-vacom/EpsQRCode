@@ -45,6 +45,7 @@ import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { formatDateTime } from '@/lib/date';
 import { getApiErrorMessage } from '@/lib/errors';
+import { navigateBackOrFallback } from '@/lib/navigation';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -1028,10 +1029,13 @@ export function HandoverEditorPage() {
       showBackButton: true,
       backLabel: intl.formatMessage({ id: 'project.handover.actions.back' }),
       onBack: () =>
-        requestNavigation(
-          receiptId
-            ? ROUTES.PROJECT.RECEIPT_DETAIL.replace(':id', receiptId)
-            : ROUTES.PROJECT.HANDOVERS,
+        requestNavigation(() =>
+          navigateBackOrFallback(
+            navigate,
+            receiptId
+              ? ROUTES.PROJECT.RECEIPT_DETAIL.replace(':id', receiptId)
+              : ROUTES.PROJECT.HANDOVERS,
+          ),
         ),
       actions:
         canManage &&
@@ -1066,6 +1070,7 @@ export function HandoverEditorPage() {
       isSavingAny,
       isUploading,
       form,
+      navigate,
       onSave,
       receiptId,
     ],

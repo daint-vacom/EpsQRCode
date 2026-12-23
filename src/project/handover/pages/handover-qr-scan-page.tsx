@@ -6,6 +6,7 @@ import { useIntl } from 'react-intl';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { navigateBackOrFallback } from '@/lib/navigation';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Badge } from '@/components/ui/badge';
@@ -56,7 +57,7 @@ export function HandoverQrScanPage() {
       icon: PROJECT_FEATURE_ICONS.handovers,
       showBackButton: true,
       backLabel: intl.formatMessage({ id: 'project.handover.actions.back' }),
-      onBack: () => navigate(ROUTES.PROJECT.HANDOVERS),
+      onBack: () => navigateBackOrFallback(navigate, ROUTES.PROJECT.HANDOVERS),
     }),
     [intl, navigate, session?.handoverCode],
   );

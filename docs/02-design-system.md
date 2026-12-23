@@ -137,6 +137,8 @@ Concrete APIs: [`components/data-grid.md`](./components/data-grid.md).
 - Default to a compact two-column desktop grid and one column on narrow screens.
 - Place destructive actions away from the primary submit action.
 - Disable duplicate submit while pending and keep user input on recoverable failure.
+- **Điều hướng nút quay lại (Back) trên page header:** Mặc định phải quay lại trang trước theo đúng lịch sử trình duyệt (dùng helper `navigateBackOrFallback(navigate, fallbackPath)` từ `@/lib/navigation` — gọi `navigate(-1)` khi `window.history.state.idx > 0`, chỉ fallback về route danh sách khi người dùng mở thẳng URL không có lịch sử). Không hardcode `navigate(ROUTES.PROJECT.XXX)` trên nút Back trừ khi có yêu cầu cụ thể hoặc nghiệp vụ đặc biệt không thể quay lại.
+- **Điều hướng sau khi bấm Lưu trên trang form/editor riêng:** Sau khi lưu thành công, **giữ nguyên ở trang hiện tại** để người dùng có thể kiểm tra lại hoặc tiếp tục thao tác (với trang tạo mới thì `navigate(..., { replace: true })` sang route chỉnh sửa của bản ghi vừa tạo), **không tự động quay ra trang danh sách**. Chỉ điều hướng rời trang khi có thao tác chuyển bước nghiệp vụ (ví dụ gửi duyệt/hoàn tất phiếu) hoặc người dùng tự bấm quay lại.
 - Edit dialogs reset values when the selected record changes; create dialogs preserve their draft
   across close/reopen and reset only through an explicit new-task action.
 - Kiểm tra điểm focus ban đầu của mọi dialog form. Trình duyệt/Radix có thể tự focus control đầu tiên

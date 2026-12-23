@@ -9,6 +9,8 @@
  */
 import { useState, type KeyboardEvent } from 'react';
 import { CodeInputField } from '@/project/code-generation/components/code-input-field';
+import { useMaterialGroupsQuery } from '@/project/material-groups/hooks/use-material-groups';
+import { getMaterialGroupPath } from '@/project/material-groups/model/material-group-tree';
 import type { MaterialModel } from '@/project/material-models/model/material-model';
 import { MaterialModelSelectionDialog } from '@/project/receipts/components/material-model-selection-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -146,6 +148,14 @@ export function MaterialForm({
   const selectedModel = models.find(
     (model) => model.id === form.watch('modelId'),
   );
+  const materialGroupsQuery = useMaterialGroupsQuery(
+    Boolean(selectedModel?.groupId),
+  );
+  const selectedModelGroupName =
+    selectedModel?.groupId && materialGroupsQuery.data
+      ? getMaterialGroupPath(materialGroupsQuery.data, selectedModel.groupId) ||
+        null
+      : null;
   const materialCodePrefix = selectedModel?.code.replace(
     /^(MauTB|MVT)-/i,
     'TB-',
@@ -173,32 +183,36 @@ export function MaterialForm({
                   <MaterialIdentity
                     name={selectedModel.name}
                     code={selectedModel.code}
+                    secondaryCode={selectedModelGroupName}
                     imageUrl={selectedModel.imageUrl}
                   />
                 ) : (
                   <Input variant="md" value="" readOnly />
                 )
               ) : (
-                <div className="flex min-w-0 items-center gap-2">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  {selectedModel ? (
+                    <div className="min-w-0 flex-1">
+                      <MaterialIdentity
+                        name={selectedModel.name}
+                        code={selectedModel.code}
+                        secondaryCode={selectedModelGroupName}
+                        imageUrl={selectedModel.imageUrl}
+                      />
+                    </div>
+                  ) : null}
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="primary"
+                    appearance="ghost"
                     size="md"
+                    className="shrink-0"
                     onClick={() => setIsModelSelectionOpen(true)}
                   >
                     {intl.formatMessage({
                       id: 'project.materials.actions.chooseModel',
                     })}
                   </Button>
-                  {selectedModel ? (
-                    <div className="min-w-0 flex-1">
-                      <MaterialIdentity
-                        name={selectedModel.name}
-                        code={selectedModel.code}
-                        imageUrl={selectedModel.imageUrl}
-                      />
-                    </div>
-                  ) : null}
                   <MaterialModelSelectionDialog
                     open={isModelSelectionOpen}
                     onOpenChange={setIsModelSelectionOpen}

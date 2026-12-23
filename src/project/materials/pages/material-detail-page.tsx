@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
+  AlertTriangle,
   Boxes,
-  CalendarDays,
   ClipboardCheck,
   ClipboardPenLine,
-  Factory,
-  HardHat,
   History,
   Info,
   LockKeyhole,
@@ -16,14 +14,8 @@ import {
   PackageX,
   Pencil,
   Printer,
-  QrCode,
-  ShieldCheck,
-  StickyNote,
-  UserRound,
   Wrench,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { createPortal } from 'react-dom';
 import Lightbox from 'yet-another-react-lightbox';
 import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
 import Inline from 'yet-another-react-lightbox/plugins/inline';
@@ -39,25 +31,18 @@ import {
 import { MATERIAL_MODEL_IMAGES_BUCKET } from '@/project/material-models/api/material-models.api';
 import { MaterialSafetyInspectionSchedules } from '@/project/material-safety-inspections/components/material-safety-inspection-schedules';
 import { MaterialSafetyInspectionsPanel } from '@/project/material-safety-inspections/components/material-safety-inspections-panel';
-import { useMaterialSafetyInspectionsQuery } from '@/project/material-safety-inspections/hooks/use-safety-inspections';
 import { useIntl } from 'react-intl';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { formatDate } from '@/lib/date';
 import { getApiErrorMessage } from '@/lib/errors';
+import { navigateBackOrFallback } from '@/lib/navigation';
 import { createSignedStorageUrl } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTable,
-  CardTitle,
-} from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
-import { CardLoading } from '@/components/ui/loading';
 import { PageBackButton } from '@/components/ui/page-back-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -67,14 +52,17 @@ import {
 } from '../components/material-public-safety-inspection';
 import { MaterialQrCodeDialog } from '../components/material-qr-code-dialog';
 import { MaterialQrCodeHoverCard } from '../components/material-qr-code-hover-card';
-import { MaterialAssetTypeBadge } from '../components/material-value-badges';
+import {
+  MaterialAssetTypeBadge,
+  MaterialConditionBadge,
+  MaterialStatusBadge,
+} from '../components/material-value-badges';
 import { useRecordMaterialQrScanMutation } from '../hooks/use-material-qr-tracking';
 import {
   useMaterialQuery,
   usePublicMaterialDetailQuery,
 } from '../hooks/use-materials';
 import type { Material, MaterialPublicDetail } from '../model/material';
-import { getMaterialCodeLabelMessageId } from '../model/material-asset-type';
 import { MATERIAL_PERMISSION_CODES } from '../model/material-permissions';
 import '@/project/material-labels/pages/material-label-print.css';
 
@@ -260,23 +248,32 @@ export function MaterialDetailPage({
       <Tabs
         value={activeTab}
         onValueChange={(value) => setActiveTab(value as MaterialDetailTabValue)}
-        className="flex min-h-0 min-w-0 flex-1 flex-col bg-muted"
+        className="flex min-h-0 min-w-0 flex-1 flex-col bg-card"
       >
-        <header className="z-10 w-full shrink-0 border-b border-admin-neutral-100 bg-card">
+        <header className="z-10 w-full shrink-0 border-b border-border bg-card">
           <DetailShell>
             <div className="flex items-center justify-between gap-4 pt-4 pb-1">
-              <div className="flex min-w-0 items-center gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <PageBackButton
                   onClick={() =>
-                    navigate(publicMode ? -1 : ROUTES.PROJECT.MATERIALS)
+                    navigateBackOrFallback(navigate, ROUTES.PROJECT.MATERIALS)
                   }
                   label={intl.formatMessage({
                     id: 'project.materials.actions.back',
                   })}
                 />
-                <h1 className="truncate text-sm font-medium text-admin-neutral-800 md:text-base">
+                <h1 className="truncate text-sm font-semibold text-foreground md:text-base">
                   {modelName}
                 </h1>
+                {(
+                  publicMode ? publicDetail?.basicInfo?.code : material?.code
+                ) ? (
+                  <span className="hidden shrink-0 rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground sm:inline-flex">
+                    {publicMode
+                      ? publicDetail?.basicInfo?.code
+                      : material?.code}
+                  </span>
+                ) : null}
               </div>
               {publicMode ? (
                 <Button
@@ -330,7 +327,7 @@ export function MaterialDetailPage({
           </DetailShell>
         </header>
 
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain py-8">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-card py-5">
           <DetailShell>
             {!publicMode && !isPermissionsPending && !canView ? (
               <ErrorState
@@ -343,14 +340,15 @@ export function MaterialDetailPage({
               />
             ) : isLoading ? (
               <div
-                className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]"
+                className="mx-auto flex max-w-5xl flex-col gap-6"
                 role="status"
                 aria-label={intl.formatMessage({
                   id: 'project.materials.states.loading',
                 })}
               >
-                <Card className="aspect-4/3 animate-pulse sm:aspect-[16/10]" />
-                <Card className="min-h-80 animate-pulse" />
+                <Skeleton className="h-20 w-full rounded-lg" />
+                <Skeleton className="h-64 w-full rounded-xl" />
+                <Skeleton className="h-48 w-full rounded-lg" />
               </div>
             ) : (
                 publicMode ? publicDetailQuery.isError : materialQuery.isError
@@ -384,76 +382,32 @@ export function MaterialDetailPage({
                   className="mt-0 data-[state=inactive]:hidden"
                   forceMount
                 >
-                  <div
-                    className={cn(
-                      'grid grid-cols-1 gap-6',
-                      (!publicMode || publicDetail?.basicInfo) &&
-                        'xl:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]',
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        'contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6',
-                        publicMode &&
-                          !publicDetail?.basicInfo &&
-                          'xl:col-span-full',
-                      )}
-                    >
-                      {(!publicMode || publicDetail?.basicInfo) && (
-                        <div className="order-1 min-w-0 xl:order-none">
-                          {publicMode ? (
-                            publicDetail?.basicInfo ? (
-                              <MaterialGalleryCard
-                                title={modelName}
-                                publicImages={publicDetail.basicInfo.images}
-                              />
-                            ) : null
-                          ) : material ? (
-                            <MaterialGalleryCard
-                              material={material}
-                              title={modelName}
-                            />
-                          ) : null}
-                        </div>
-                      )}
-                      {(!publicMode ||
-                        publicDetail?.specifications != null) && (
-                        <div className="order-3 min-w-0 xl:order-none">
-                          <MaterialSpecificationsCard
-                            material={material}
-                            publicMode={publicMode}
-                            publicSpecifications={publicDetail?.specifications}
-                          />
-                        </div>
-                      )}
-                    </div>
-                    {(!publicMode || publicDetail?.basicInfo) && (
-                      <div className="order-2 min-w-0 xl:order-none">
-                        <MaterialSummarySidebar
-                          material={material}
-                          materialId={id}
-                          publicMode={publicMode}
-                          publicBasicInfo={publicDetail?.basicInfo}
-                          groupName={group?.name}
-                          groupLoading={groupsQuery.isPending}
-                          groupError={groupsQuery.isError}
-                          onRetryGroup={() => void groupsQuery.refetch()}
-                          ownerName={material?.ownerSnapshot.name}
-                          representativeName={
-                            material?.ownerSnapshot.representativeName
-                          }
-                          ownerLoading={false}
-                          ownerError={false}
-                          onOpenQrDialog={
-                            !publicMode && material
-                              ? () => setQrDialogOpen(true)
-                              : undefined
-                          }
-                        />
-                      </div>
-                    )}
-                  </div>
+                  <MaterialDatasheetView
+                    material={material}
+                    materialId={id}
+                    title={modelName}
+                    publicMode={publicMode}
+                    publicBasicInfo={publicDetail?.basicInfo}
+                    publicSpecifications={publicDetail?.specifications}
+                    publicSafetyInspection={publicDetail?.safetyInspection}
+                    groupName={group?.name}
+                    groupLoading={groupsQuery.isPending}
+                    groupError={groupsQuery.isError}
+                    onRetryGroup={() => void groupsQuery.refetch()}
+                    ownerName={material?.ownerSnapshot.name}
+                    representativeName={
+                      material?.ownerSnapshot.representativeName
+                    }
+                    ownerLoading={false}
+                    ownerError={false}
+                    onOpenQrDialog={
+                      !publicMode && material
+                        ? () => setQrDialogOpen(true)
+                        : undefined
+                    }
+                  />
                 </TabsContent>
+
                 {visibleTabs
                   .filter((tab) => tab.value !== 'general')
                   .map((tab) => (
@@ -535,10 +489,12 @@ function MaterialGalleryCard({
   material,
   publicImages,
   title,
+  compact = false,
 }: {
   material?: Material;
   publicImages?: Material['images'];
   title: string;
+  compact?: boolean;
 }) {
   const intl = useIntl();
   const [activeIndex, setActiveIndex] = useState(0);
@@ -602,12 +558,19 @@ function MaterialGalleryCard({
   const activeImage = slides[activeIndex];
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <div className="relative aspect-4/3 overflow-hidden rounded-2xl border border-admin-neutral-100 bg-black sm:aspect-[16/10]">
+    <div className="flex min-w-0 flex-col gap-2">
+      <div
+        className={cn(
+          'relative overflow-hidden rounded-lg border border-border bg-muted/50',
+          compact ? 'aspect-[4/3]' : 'h-64 sm:h-80',
+        )}
+      >
         {slides.length > 0 ? (
           <Lightbox
             plugins={[Inline]}
-            inline={{ className: 'material-gallery-inline size-full bg-black' }}
+            inline={{
+              className: 'material-gallery-inline size-full bg-transparent',
+            }}
             slides={slides}
             index={activeIndex}
             carousel={{
@@ -632,8 +595,9 @@ function MaterialGalleryCard({
             }}
           />
         ) : (
-          <div className="flex size-full items-center justify-center text-sm text-white">
-            {title}
+          <div className="flex size-full flex-col items-center justify-center gap-1.5 px-3 text-center text-xs text-muted-foreground">
+            <Boxes className="size-8 opacity-35" aria-hidden="true" />
+            <span className="line-clamp-2">{title}</span>
           </div>
         )}
         {slides.length > 0 ? (
@@ -643,68 +607,74 @@ function MaterialGalleryCard({
               id: 'project.materials.actions.expandImage',
             })}
             onClick={() => setLightboxOpen(true)}
-            className="absolute right-3 top-3 z-10 flex size-9 items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="absolute right-2 top-2 z-10 flex size-8 items-center justify-center rounded-full bg-background/85 text-foreground shadow-sm transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Maximize2 className="size-4" />
+            <Maximize2 className="size-3.5" />
           </button>
         ) : null}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-2 bg-gradient-to-t from-black/65 to-transparent px-4 py-3">
-          <span className="truncate text-sm font-medium text-white">
-            {activeImage?.alt ?? title}
-          </span>
-          {slides.length > 0 ? (
-            <span className="shrink-0 rounded-full bg-black/40 px-2 py-0.5 text-[11px] font-semibold text-white">
-              {activeIndex + 1}/{slides.length}
+        {!compact ? (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-2 bg-gradient-to-t from-black/65 to-transparent px-4 py-3">
+            <span className="truncate text-sm font-medium text-white">
+              {activeImage?.alt ?? title}
             </span>
-          ) : null}
-        </div>
+            {slides.length > 0 ? (
+              <span className="shrink-0 rounded-full bg-black/40 px-2 py-0.5 text-[11px] font-semibold text-white">
+                {activeIndex + 1}/{slides.length}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
-      <div className="flex items-center justify-center gap-1.5">
-        {slides.map((slide, index) => (
-          <button
-            key={`${slide.src}-${index}`}
-            type="button"
-            aria-label={`${intl.formatMessage({ id: 'project.materials.actions.viewImage' })} ${slide.alt}`}
-            aria-current={index === activeIndex}
-            onClick={() => setActiveIndex(index)}
-            className={cn(
-              'h-2 rounded-full transition-all',
-              index === activeIndex
-                ? 'w-5 bg-admin-primary'
-                : 'w-2 bg-admin-neutral-500/40 hover:bg-admin-neutral-500/70',
-            )}
-          />
-        ))}
-      </div>
-
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {slides.map((slide, index) => (
-          <button
-            key={`${slide.src}-${index}-thumbnail`}
-            type="button"
-            onClick={() => setActiveIndex(index)}
-            aria-label={`${intl.formatMessage({ id: 'project.materials.actions.viewImage' })} ${slide.alt}`}
-            aria-current={index === activeIndex}
-            className={cn(
-              'relative size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-black transition-colors',
-              index === activeIndex
-                ? 'border-admin-primary'
-                : 'border-admin-neutral-100 hover:border-admin-neutral-500',
-            )}
-          >
-            <img
-              src={slide.src}
-              alt={slide.alt}
+      {slides.length > 1 ? (
+        <div className="flex items-center justify-center gap-1.5">
+          {slides.map((slide, index) => (
+            <button
+              key={`${slide.src}-${index}`}
+              type="button"
+              aria-label={`${intl.formatMessage({ id: 'project.materials.actions.viewImage' })} ${slide.alt}`}
+              aria-current={index === activeIndex}
+              onClick={() => setActiveIndex(index)}
               className={cn(
-                'size-full object-contain transition-opacity',
-                index === activeIndex ? 'opacity-100' : 'opacity-70',
+                'size-2 rounded-full transition-colors',
+                index === activeIndex
+                  ? 'bg-primary'
+                  : 'bg-muted-foreground/30 hover:bg-muted-foreground/60',
               )}
-              loading="lazy"
             />
-          </button>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : null}
+
+      {!compact && slides.length > 1 ? (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {slides.map((slide, index) => (
+            <button
+              key={`${slide.src}-${index}-thumbnail`}
+              type="button"
+              onClick={() => setActiveIndex(index)}
+              aria-label={`${intl.formatMessage({ id: 'project.materials.actions.viewImage' })} ${slide.alt}`}
+              aria-current={index === activeIndex}
+              className={cn(
+                'relative size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-muted/50 transition-colors',
+                index === activeIndex
+                  ? 'border-primary'
+                  : 'border-border hover:border-muted-foreground/50',
+              )}
+            >
+              <img
+                src={slide.src}
+                alt={slide.alt}
+                className={cn(
+                  'size-full object-contain transition-opacity',
+                  index === activeIndex ? 'opacity-100' : 'opacity-70',
+                )}
+                loading="lazy"
+              />
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <Lightbox
         open={lightboxOpen}
@@ -728,7 +698,306 @@ function MaterialGalleryCard({
   );
 }
 
-function MaterialSpecificationsCard({
+function MaterialDatasheetView({
+  material,
+  materialId,
+  title,
+  publicMode = false,
+  publicBasicInfo,
+  publicSpecifications,
+  publicSafetyInspection,
+  groupName,
+  groupLoading,
+  groupError,
+  onRetryGroup,
+  ownerName,
+  representativeName,
+  ownerLoading,
+  ownerError,
+  onRetryOwner,
+  onOpenQrDialog,
+}: {
+  material?: Material;
+  materialId: string;
+  title: string;
+  publicMode?: boolean;
+  publicBasicInfo?: MaterialPublicDetail['basicInfo'];
+  publicSpecifications?: MaterialPublicDetail['specifications'];
+  publicSafetyInspection?: MaterialPublicDetail['safetyInspection'];
+  groupName?: string;
+  groupLoading: boolean;
+  groupError: boolean;
+  onRetryGroup: () => void;
+  ownerName?: string;
+  representativeName?: string | null;
+  ownerLoading: boolean;
+  ownerError: boolean;
+  onRetryOwner?: () => void;
+  onOpenQrDialog?: () => void;
+}) {
+  const intl = useIntl();
+  const code = publicMode ? publicBasicInfo?.code : material?.code;
+  const assetType = publicMode
+    ? publicBasicInfo?.assetType
+    : material?.assetType;
+  const status = publicMode ? publicBasicInfo?.status : material?.status;
+  const condition = publicMode
+    ? publicBasicInfo?.condition
+    : material?.condition;
+  const description = publicMode
+    ? publicBasicInfo?.description
+    : material?.descriptionOverride || material?.modelSnapshot.description;
+  const note = publicMode ? publicBasicInfo?.note : material?.note;
+
+  const nextDueSchedule = useMemo(() => {
+    const schedules = (publicSafetyInspection?.schedules ?? []).filter(
+      (item) => item.enabled && item.nextDueDate,
+    );
+    if (schedules.length === 0) return null;
+    return [...schedules].sort((a, b) =>
+      (a.nextDueDate ?? '').localeCompare(b.nextDueDate ?? ''),
+    )[0];
+  }, [publicSafetyInspection?.schedules]);
+
+  return (
+    <article className="mx-auto flex w-full max-w-5xl flex-col gap-5 pb-4">
+      {/* 1. Identity Header */}
+      {(!publicMode || publicBasicInfo) && (
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {assetType ? (
+              <MaterialAssetTypeBadge value={assetType} size="sm" />
+            ) : null}
+            {code ? (
+              <span className="inline-flex items-center rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs font-medium text-foreground">
+                {code}
+              </span>
+            ) : null}
+            {status ? <MaterialStatusBadge value={status} /> : null}
+            {condition ? <MaterialConditionBadge value={condition} /> : null}
+          </div>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+            {title}
+          </h2>
+        </div>
+      )}
+
+      {/* 2. Clean Compact Gallery Strip */}
+      {(!publicMode || publicBasicInfo) && (
+        <MaterialGalleryCard
+          material={publicMode ? undefined : material}
+          publicImages={publicMode ? publicBasicInfo?.images : undefined}
+          title={title}
+        />
+      )}
+
+      {/* 3. Management Metadata (4-column flat grid + QR item) */}
+      {(!publicMode || publicBasicInfo) && (
+        <section className="border-t border-border pt-4">
+          <h3 className="mb-3 text-sm font-semibold text-foreground">
+            {intl.formatMessage({
+              id: 'project.materials.sections.materialInfo',
+            })}
+          </h3>
+          <div className="grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-4">
+            {code ? (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: 'project.materials.sections.qr',
+                  })}
+                </span>
+                <div className="flex size-16 shrink-0 items-center justify-center rounded-md border border-border bg-white p-1">
+                  <MaterialQrCodeHoverCard
+                    materialId={materialId}
+                    materialCode={code}
+                    size={56}
+                    previewSize={240}
+                    onClick={onOpenQrDialog}
+                  />
+                </div>
+              </div>
+            ) : null}
+            <RailFact
+              label={intl.formatMessage({
+                id: 'project.materials.fields.group',
+              })}
+              value={publicMode ? publicBasicInfo?.groupName : groupName}
+              pending={!publicMode && groupLoading}
+              error={!publicMode && groupError}
+              onRetry={!publicMode ? onRetryGroup : undefined}
+            />
+            <RailFact
+              label={intl.formatMessage({
+                id: 'project.materials.fields.managedBy',
+              })}
+              value={publicMode ? publicBasicInfo?.ownerName : ownerName}
+              pending={!publicMode && ownerLoading}
+              error={!publicMode && ownerError}
+              onRetry={!publicMode ? onRetryOwner : undefined}
+            />
+            <RailFact
+              label={intl.formatMessage({
+                id: 'project.materials.fields.representative',
+              })}
+              value={
+                publicMode
+                  ? publicBasicInfo?.representativeName
+                  : representativeName
+              }
+            />
+            {nextDueSchedule?.nextDueDate ? (
+              <RailFact
+                label={intl.formatMessage({
+                  id: 'project.materials.fields.nextInspectionDue',
+                })}
+                value={
+                  <span className="tabular-nums">
+                    {formatDate(nextDueSchedule.nextDueDate)}
+                  </span>
+                }
+              />
+            ) : null}
+            {!publicMode && material ? (
+              <>
+                {material.modelSnapshot.manufacturer ? (
+                  <RailFact
+                    label={intl.formatMessage({
+                      id: 'materialModels.fields.manufacturer',
+                    })}
+                    value={material.modelSnapshot.manufacturer}
+                  />
+                ) : null}
+                {material.modelSnapshot.unit ? (
+                  <RailFact
+                    label={intl.formatMessage({
+                      id: 'materialModels.fields.unit',
+                    })}
+                    value={material.modelSnapshot.unit}
+                  />
+                ) : null}
+                {material.placedIntoServiceDate ? (
+                  <RailFact
+                    label={intl.formatMessage({
+                      id: 'project.materials.fields.placedIntoServiceDate',
+                    })}
+                    value={
+                      <span className="tabular-nums">
+                        {formatDate(material.placedIntoServiceDate)}
+                      </span>
+                    }
+                  />
+                ) : null}
+                {material.manufacturedDate ? (
+                  <RailFact
+                    label={intl.formatMessage({
+                      id: 'project.materials.fields.manufacturedDate',
+                    })}
+                    value={
+                      <span className="tabular-nums">
+                        {formatDate(material.manufacturedDate)}
+                      </span>
+                    }
+                  />
+                ) : null}
+                {material.expiryDate ? (
+                  <RailFact
+                    label={intl.formatMessage({
+                      id: 'project.materials.fields.expiryDate',
+                    })}
+                    value={
+                      <span className="tabular-nums">
+                        {formatDate(material.expiryDate)}
+                      </span>
+                    }
+                  />
+                ) : null}
+                {material.capitalSourceName ? (
+                  <RailFact
+                    label={intl.formatMessage({
+                      id: 'project.materials.fields.capitalSource',
+                    })}
+                    value={material.capitalSourceName}
+                  />
+                ) : null}
+                {material.unitPriceOverride !== null ||
+                material.modelSnapshot.unitPriceDefault !== null ? (
+                  <RailFact
+                    label={intl.formatMessage({
+                      id:
+                        material.unitPriceOverride !== null
+                          ? 'project.materials.fields.unitPriceOverride'
+                          : 'materialModels.fields.unitPriceDefault',
+                    })}
+                    value={new Intl.NumberFormat(intl.locale, {
+                      style: 'currency',
+                      currency: 'VND',
+                      maximumFractionDigits: 0,
+                    }).format(
+                      material.unitPriceOverride ??
+                        material.modelSnapshot.unitPriceDefault!,
+                    )}
+                  />
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        </section>
+      )}
+
+      {/* 4. Description & Operational Note */}
+      {(description?.trim() || note?.trim()) && (
+        <section className="flex flex-col gap-2.5 border-t border-border pt-4">
+          <h3 className="text-sm font-semibold text-foreground">
+            {intl.formatMessage({
+              id: 'project.materials.sections.description',
+            })}
+          </h3>
+          {description?.trim() ? (
+            <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+              {description}
+            </p>
+          ) : null}
+          {note?.trim() ? (
+            <div className="flex items-start gap-2.5 rounded-r-md border-l-2 border-primary bg-muted/40 px-3.5 py-2">
+              <AlertTriangle
+                className="mt-0.5 size-4 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+                {note}
+              </p>
+            </div>
+          ) : null}
+        </section>
+      )}
+
+      {/* 5. Printed QR Label (right after description) */}
+      {(!publicMode || publicBasicInfo) && (
+        <section className="border-t border-border pt-4">
+          <MaterialQrLabelInlineRow
+            materialId={materialId}
+            publicMode={publicMode}
+            publicPreview={publicBasicInfo?.lastPrintedLabel}
+          />
+        </section>
+      )}
+
+      {/* 6. Technical Specifications (clean hairline table, no card box) */}
+      {(!publicMode || publicSpecifications != null) && (
+        <section className="border-t border-border pt-4">
+          <MaterialSpecificationsSection
+            material={material}
+            publicMode={publicMode}
+            publicSpecifications={publicSpecifications}
+          />
+        </section>
+      )}
+    </article>
+  );
+}
+
+function MaterialSpecificationsSection({
   material,
   publicMode = false,
   publicSpecifications,
@@ -792,537 +1061,74 @@ function MaterialSpecificationsCard({
   }, [material, publicMode, publicSpecifications]);
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader>
-        <CardTitle>
-          {intl.formatMessage({
-            id: 'project.materials.sections.specifications',
-          })}
-        </CardTitle>
-      </CardHeader>
+    <div className="flex flex-col gap-3">
+      <h3 className="text-sm font-semibold text-foreground">
+        {intl.formatMessage({
+          id: 'project.materials.sections.specifications',
+        })}
+      </h3>
       {publicMode && publicSpecifications == null ? (
-        <CardContent>
-          <PublicHiddenContent />
-        </CardContent>
+        <PublicHiddenContent />
+      ) : specifications.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {intl.formatMessage({
+            id: 'project.materials.empty.specifications',
+          })}
+        </p>
       ) : (
-        <CardTable>
-          <table className="w-full table-fixed text-left text-sm">
-            <colgroup>
-              <col className="w-[42%]" />
-              <col className="w-[58%]" />
-            </colgroup>
-            <thead className="bg-muted">
-              <tr className="border-b border-border">
-                <th className="px-3 py-2.5 text-xs font-semibold text-secondary-foreground sm:px-4">
-                  {intl.formatMessage({
-                    id: 'project.materials.fields.specificationName',
-                  })}
-                </th>
-                <th className="px-3 py-2.5 text-xs font-semibold text-secondary-foreground sm:px-4">
-                  {intl.formatMessage({
-                    id: 'project.materials.fields.specificationValue',
-                  })}
-                </th>
+        <table className="w-full table-fixed text-left text-sm">
+          <colgroup>
+            <col className="w-[38%]" />
+            <col className="w-[62%]" />
+          </colgroup>
+          <tbody>
+            {specifications.map((specification) => (
+              <tr
+                key={specification.id}
+                className="border-b border-border/80 last:border-b-0"
+              >
+                <td className="py-2.5 pr-4 align-top text-muted-foreground">
+                  {specification.name}
+                </td>
+                <td className="py-2.5 align-top font-medium text-foreground">
+                  {specification.values.length > 0
+                    ? specification.values
+                        .map((value, index) => {
+                          if (specification.dataType === 'color') {
+                            return (
+                              specification.valueLabels[index]?.trim() || value
+                            );
+                          }
+                          if (specification.dataType === 'boolean') {
+                            return value === 'true'
+                              ? intl.formatMessage({
+                                  id: 'project.materials.boolean.true',
+                                })
+                              : intl.formatMessage({
+                                  id: 'project.materials.boolean.false',
+                                });
+                          }
+                          if (specification.dataType === 'date') {
+                            const parsed = new Date(value);
+                            if (!Number.isNaN(parsed.getTime())) {
+                              return formatDate(parsed);
+                            }
+                          }
+                          return value;
+                        })
+                        .join(', ')
+                    : '—'}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {specifications.map((specification) => (
-                <tr
-                  key={specification.id}
-                  className="border-b border-border last:border-b-0"
-                >
-                  <td className="break-words whitespace-normal px-3 py-2.5 align-top font-medium text-admin-neutral-800 sm:px-4">
-                    {specification.name}
-                  </td>
-                  <td className="break-words whitespace-normal px-3 py-2.5 align-top text-admin-neutral-700 sm:px-4">
-                    {specification.values.length > 0
-                      ? specification.values
-                          .map((value, valueIndex) => {
-                            if (specification.dataType === 'color') {
-                              return (
-                                specification.valueLabels[valueIndex] || value
-                              );
-                            }
-                            if (specification.dataType === 'boolean') {
-                              if (value === 'true') {
-                                return intl.formatMessage({
-                                  id: 'materialModels.specifications.boolean.yes',
-                                });
-                              }
-                              if (value === 'false') {
-                                return intl.formatMessage({
-                                  id: 'materialModels.specifications.boolean.no',
-                                });
-                              }
-                            }
-                            return value;
-                          })
-                          .join(', ')
-                      : '—'}
-                  </td>
-                </tr>
-              ))}
-              {specifications.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={2}
-                    className="px-3 py-4 text-sm text-muted-foreground sm:px-4"
-                  >
-                    {intl.formatMessage({
-                      id: 'project.materials.empty.specifications',
-                    })}
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </CardTable>
+            ))}
+          </tbody>
+        </table>
       )}
-    </Card>
+    </div>
   );
 }
 
-function MaterialSummarySidebar({
-  material,
-  materialId,
-  publicMode = false,
-  publicBasicInfo,
-  groupName,
-  groupLoading,
-  groupError,
-  onRetryGroup,
-  ownerName,
-  representativeName,
-  ownerLoading,
-  ownerError,
-  onRetryOwner,
-  onOpenQrDialog,
-}: {
-  material?: Material;
-  materialId: string;
-  publicMode?: boolean;
-  publicBasicInfo?: MaterialPublicDetail['basicInfo'];
-  groupName?: string;
-  groupLoading: boolean;
-  groupError: boolean;
-  onRetryGroup: () => void;
-  ownerName?: string;
-  representativeName?: string | null;
-  ownerLoading: boolean;
-  ownerError: boolean;
-  onRetryOwner?: () => void;
-  onOpenQrDialog?: () => void;
-}) {
-  const intl = useIntl();
-  if (publicMode) {
-    return (
-      <aside className="flex min-w-0 flex-col gap-4">
-        <PublicInfoCard
-          title={intl.formatMessage({
-            id: 'project.materials.sections.materialInfo',
-          })}
-          icon={Info}
-        >
-          {publicBasicInfo ? (
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <FactIcon icon={QrCode} tone="primary" />
-                <Fact
-                  label={intl.formatMessage({
-                    id: getMaterialCodeLabelMessageId(
-                      publicBasicInfo.assetType,
-                    ),
-                  })}
-                  value={
-                    <span className="inline-flex flex-wrap items-center gap-2">
-                      <span>{publicBasicInfo.code}</span>
-                      <MaterialAssetTypeBadge
-                        value={publicBasicInfo.assetType}
-                        size="sm"
-                      />
-                    </span>
-                  }
-                  className="flex min-w-0 flex-1 flex-col"
-                />
-                <span className="flex size-16 shrink-0 items-center justify-center rounded-lg border border-admin-primary-foam bg-white p-1">
-                  <MaterialQrCodeHoverCard
-                    materialId={materialId}
-                    materialCode={publicBasicInfo.code}
-                    size={56}
-                    previewSize={240}
-                  />
-                </span>
-              </div>
-              <DetailFact
-                icon={Boxes}
-                label={intl.formatMessage({
-                  id: 'project.materials.fields.group',
-                })}
-                value={publicBasicInfo.groupName}
-                tone="muted"
-              />
-              <DetailFact
-                icon={Factory}
-                label={intl.formatMessage({
-                  id: 'project.materials.fields.managedBy',
-                })}
-                value={publicBasicInfo.ownerName}
-                tone="primary"
-              />
-              {publicBasicInfo.representativeName ? (
-                <DetailFact
-                  icon={UserRound}
-                  label={intl.formatMessage({
-                    id: 'project.materials.fields.representative',
-                  })}
-                  value={publicBasicInfo.representativeName}
-                  tone="muted"
-                />
-              ) : null}
-              {publicBasicInfo.note ? (
-                <DetailFact
-                  icon={StickyNote}
-                  label={intl.formatMessage({
-                    id: 'project.materials.fields.note',
-                  })}
-                  value={publicBasicInfo.note}
-                  tone="muted"
-                />
-              ) : null}
-            </div>
-          ) : (
-            <PublicHiddenContent />
-          )}
-        </PublicInfoCard>
-
-        <MaterialQrLabelCard
-          materialId={materialId}
-          publicMode
-          publicPreview={publicBasicInfo?.lastPrintedLabel}
-        />
-
-        <PublicInfoCard
-          title={intl.formatMessage({
-            id: 'project.materials.sections.currentState',
-          })}
-          icon={ShieldCheck}
-          tone="blue"
-        >
-          {publicBasicInfo ? (
-            <div className="rounded-2xl border border-admin-blue-border bg-admin-blue-bg p-3">
-              <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-admin-blue-primary text-white">
-                  <HardHat className="size-4" />
-                </span>
-                <div className="flex min-w-0 flex-col">
-                  <span className="text-[11px] font-medium text-admin-blue-dark">
-                    {intl.formatMessage({
-                      id: `project.materials.status.${publicBasicInfo.status}`,
-                    })}
-                  </span>
-                  <span className="text-sm font-medium text-admin-neutral-800">
-                    {intl.formatMessage({
-                      id: `project.materials.condition.${publicBasicInfo.condition}`,
-                    })}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <PublicHiddenContent />
-          )}
-        </PublicInfoCard>
-      </aside>
-    );
-  }
-  if (!material) return null;
-
-  const statusText = intl.formatMessage({
-    id: `project.materials.status.${material.status}`,
-  });
-
-  return (
-    <aside className="flex min-w-0 flex-col gap-4">
-      <PublicInfoCard
-        title={intl.formatMessage({
-          id: 'project.materials.sections.materialInfo',
-        })}
-        icon={Info}
-      >
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <FactIcon icon={QrCode} tone="primary" />
-            <Fact
-              label={intl.formatMessage({
-                id: getMaterialCodeLabelMessageId(material.assetType),
-              })}
-              value={
-                <span className="inline-flex flex-wrap items-center gap-2">
-                  <span>{material.code}</span>
-                  <MaterialAssetTypeBadge
-                    value={material.assetType}
-                    size="sm"
-                  />
-                </span>
-              }
-              className="flex min-w-0 flex-1 flex-col"
-            />
-            <span className="flex size-16 shrink-0 items-center justify-center rounded-lg border border-admin-primary-foam bg-white p-1">
-              <MaterialQrCodeHoverCard
-                materialId={material.id}
-                materialCode={material.code}
-                size={56}
-                previewSize={240}
-                onClick={onOpenQrDialog}
-              />
-            </span>
-          </div>
-          <DetailFact
-            icon={Boxes}
-            label={intl.formatMessage({ id: 'project.materials.fields.group' })}
-            value={groupName}
-            pending={groupLoading}
-            error={groupError}
-            onRetry={onRetryGroup}
-            tone="muted"
-          />
-          {material.modelSnapshot.manufacturer ? (
-            <DetailFact
-              icon={Factory}
-              label={intl.formatMessage({
-                id: 'materialModels.fields.manufacturer',
-              })}
-              value={material.modelSnapshot.manufacturer}
-              tone="muted"
-            />
-          ) : null}
-          {material.modelSnapshot.unit ? (
-            <DetailFact
-              icon={Boxes}
-              label={intl.formatMessage({ id: 'materialModels.fields.unit' })}
-              value={material.modelSnapshot.unit}
-              tone="muted"
-            />
-          ) : null}
-          {material.placedIntoServiceDate ? (
-            <DetailFact
-              icon={CalendarDays}
-              label={intl.formatMessage({
-                id: 'project.materials.fields.placedIntoServiceDate',
-              })}
-              value={new Intl.DateTimeFormat(intl.locale).format(
-                new Date(`${material.placedIntoServiceDate}T12:00:00`),
-              )}
-              tone="muted"
-            />
-          ) : null}
-          {material.manufacturedDate ? (
-            <DetailFact
-              icon={CalendarDays}
-              label={intl.formatMessage({
-                id: 'project.materials.fields.manufacturedDate',
-              })}
-              value={new Intl.DateTimeFormat(intl.locale).format(
-                new Date(`${material.manufacturedDate}T12:00:00`),
-              )}
-              tone="muted"
-            />
-          ) : null}
-          {material.expiryDate ? (
-            <DetailFact
-              icon={CalendarDays}
-              label={intl.formatMessage({
-                id: 'project.materials.fields.expiryDate',
-              })}
-              value={new Intl.DateTimeFormat(intl.locale).format(
-                new Date(`${material.expiryDate}T12:00:00`),
-              )}
-              tone="muted"
-            />
-          ) : null}
-          {material.capitalSourceName ? (
-            <DetailFact
-              icon={StickyNote}
-              label={intl.formatMessage({
-                id: 'project.materials.fields.capitalSource',
-              })}
-              value={material.capitalSourceName}
-              tone="muted"
-            />
-          ) : null}
-          {material.unitPriceOverride !== null ||
-          material.modelSnapshot.unitPriceDefault !== null ? (
-            <DetailFact
-              icon={StickyNote}
-              label={intl.formatMessage({
-                id:
-                  material.unitPriceOverride !== null
-                    ? 'project.materials.fields.unitPriceOverride'
-                    : 'materialModels.fields.unitPriceDefault',
-              })}
-              value={new Intl.NumberFormat(intl.locale, {
-                style: 'currency',
-                currency: 'VND',
-                maximumFractionDigits: 0,
-              }).format(
-                material.unitPriceOverride ??
-                  material.modelSnapshot.unitPriceDefault!,
-              )}
-              tone="muted"
-            />
-          ) : null}
-          <DetailFact
-            icon={Factory}
-            label={intl.formatMessage({
-              id: 'project.materials.fields.managedBy',
-            })}
-            value={ownerName}
-            pending={ownerLoading}
-            error={ownerError}
-            onRetry={onRetryOwner}
-            tone="primary"
-          />
-          {representativeName ? (
-            <DetailFact
-              icon={UserRound}
-              label={intl.formatMessage({
-                id: 'project.materials.fields.representative',
-              })}
-              value={representativeName}
-              tone="muted"
-            />
-          ) : null}
-          {material.note ? (
-            <DetailFact
-              icon={StickyNote}
-              label={intl.formatMessage({
-                id: 'project.materials.fields.note',
-              })}
-              value={material.note}
-              tone="muted"
-            />
-          ) : null}
-        </div>
-      </PublicInfoCard>
-
-      <MaterialQrLabelCard materialId={material.id} />
-
-      <PublicInfoCard
-        title={intl.formatMessage({
-          id: 'project.materials.sections.currentState',
-        })}
-        icon={ShieldCheck}
-        tone="blue"
-      >
-        <div className="rounded-2xl border border-admin-blue-border bg-admin-blue-bg p-3">
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-admin-blue-primary text-white">
-              <HardHat className="size-4" />
-            </span>
-            <div className="flex min-w-0 flex-col">
-              <span className="text-[11px] font-medium text-admin-blue-dark">
-                {statusText}
-              </span>
-              <span className="text-sm font-medium text-admin-neutral-800">
-                {intl.formatMessage({
-                  id: `project.materials.condition.${material.condition}`,
-                })}
-              </span>
-            </div>
-          </div>
-        </div>
-      </PublicInfoCard>
-
-      <MaterialSafetyInspectionSummaryCard materialId={material.id} />
-    </aside>
-  );
-}
-
-function MaterialSafetyInspectionSummaryCard({
-  materialId,
-}: {
-  materialId: string;
-}) {
-  const intl = useIntl();
-  const query = useMaterialSafetyInspectionsQuery(materialId);
-  const inspection =
-    query.data?.find((item) => item.status === 'completed') ?? query.data?.[0];
-  const criteria =
-    inspection?.checklistResult.flatMap((group) => group.criteria) ?? [];
-  const resultMessageId = inspection
-    ? inspection.status === 'in_progress'
-      ? 'project.materials.safetyInspection.status.inProgress'
-      : inspection.overallResult
-        ? `project.materials.safetyInspection.results.${inspection.overallResult}`
-        : 'project.materials.safetyInspection.results.unassessed'
-    : undefined;
-  const resultValue = resultMessageId
-    ? `${intl.formatMessage({ id: resultMessageId })}, ${criteria.filter((criterion) => criterion.passed === true).length}/${criteria.length}`
-    : undefined;
-
-  return (
-    <PublicInfoCard
-      title={intl.formatMessage({
-        id: 'project.materials.tabs.safetyChecklist',
-      })}
-      icon={ClipboardPenLine}
-    >
-      {query.isPending ? (
-        <CardLoading
-          label={intl.formatMessage({ id: 'common.state.loading' })}
-        />
-      ) : query.isError ? (
-        <ErrorState
-          title={intl.formatMessage({
-            id: 'project.materials.safetyInspection.history.loadTitle',
-          })}
-          description={getApiErrorMessage(query.error)}
-          onRetry={() => void query.refetch()}
-        />
-      ) : !inspection ? (
-        <EmptyState
-          icon={ClipboardCheck}
-          title={intl.formatMessage({
-            id: 'project.materials.safetyInspection.history.empty',
-          })}
-          className="min-h-28"
-        />
-      ) : (
-        <div className="flex flex-col gap-4">
-          <DetailFact
-            icon={CalendarDays}
-            label={intl.formatMessage({
-              id: 'project.materials.safetyInspection.fields.inspectedAt',
-            })}
-            value={new Intl.DateTimeFormat(intl.locale, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            }).format(inspection.inspectedAt)}
-            tone="muted"
-          />
-          <DetailFact
-            icon={UserRound}
-            label={intl.formatMessage({
-              id: 'project.materials.safetyInspection.fields.inspector',
-            })}
-            value={inspection.inspectorName}
-            tone="muted"
-          />
-          <DetailFact
-            icon={ClipboardCheck}
-            label={intl.formatMessage({
-              id: 'project.materials.safetyInspection.fields.result',
-            })}
-            value={resultValue}
-            tone="muted"
-          />
-        </div>
-      )}
-    </PublicInfoCard>
-  );
-}
-
-function MaterialQrLabelCard({
+function MaterialQrLabelInlineRow({
   materialId,
   publicMode = false,
   publicPreview,
@@ -1334,6 +1140,8 @@ function MaterialQrLabelCard({
   >['lastPrintedLabel'];
 }) {
   const intl = useIntl();
+  const navigate = useNavigate();
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const printSnapshotQuery = useMaterialLabelPrintSnapshotQuery(
     materialId,
     !publicMode,
@@ -1348,225 +1156,183 @@ function MaterialQrLabelCard({
   const heightMm = publicMode
     ? publicPreview?.heightMm
     : printSnapshot?.templateSnapshot?.heightMm;
+  const previewSrc = previewSvg
+    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(previewSvg)}`
+    : null;
+  const lastPrintedLabelAlt = intl.formatMessage({
+    id: 'project.materials.states.lastPrintedLabel',
+  });
+  const lightboxSlide = useMemo(() => {
+    if (!previewSvg) return null;
+    const targetWidth = 1600;
+    let ratio = 1 / 2.5;
+    if (widthMm && heightMm && widthMm > 0 && heightMm > 0) {
+      ratio = heightMm / widthMm;
+    } else {
+      const viewBoxMatch =
+        /viewBox\s*=\s*["']\s*[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)/i.exec(
+          previewSvg,
+        );
+      if (viewBoxMatch) {
+        const vw = Number(viewBoxMatch[1]);
+        const vh = Number(viewBoxMatch[2]);
+        if (vw > 0 && vh > 0) ratio = vh / vw;
+      }
+    }
+    const targetHeight = Math.max(120, Math.round(targetWidth * ratio));
+    const upscaledSvg = previewSvg.replace(/<svg\b[^>]*>/i, (openTag) => {
+      const cleaned = openTag
+        .replace(/\swidth\s*=\s*["'][^"']*["']/gi, '')
+        .replace(/\sheight\s*=\s*["'][^"']*["']/gi, '');
+      return cleaned.replace(
+        />$/,
+        ` width="${targetWidth}" height="${targetHeight}">`,
+      );
+    });
+    return {
+      src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(upscaledSvg)}`,
+      alt: lastPrintedLabelAlt,
+      width: targetWidth,
+      height: targetHeight,
+    };
+  }, [heightMm, lastPrintedLabelAlt, previewSvg, widthMm]);
 
-  useEffect(() => {
-    if (!previewSvg || !widthMm || !heightMm) return;
-    const style = document.createElement('style');
-    style.dataset.materialLabelPrint = 'true';
-    style.textContent = `@page { size: ${widthMm}mm ${heightMm}mm; margin: 0; }`;
-    document.head.append(style);
-    return () => style.remove();
-  }, [previewSvg, widthMm, heightMm]);
+  const handleOpenPrintPage = () => {
+    const selectionKey = storeMaterialLabelSelection([materialId]);
+    navigate(ROUTES.PROJECT.MATERIAL_LABEL_PRINT, {
+      state: {
+        [MATERIAL_LABEL_SELECTION_STATE_KEY]: selectionKey,
+        ...(printSnapshot?.templateId
+          ? { templateId: printSnapshot.templateId }
+          : {}),
+      },
+    });
+  };
 
   return (
-    <>
-      <PublicInfoCard
-        title={intl.formatMessage({
+    <div className="flex flex-col gap-3">
+      <h3 className="text-sm font-semibold text-foreground">
+        {intl.formatMessage({
           id: 'project.materials.sections.printedQrLabel',
         })}
-        icon={QrCode}
-      >
-        {!publicMode && printSnapshotQuery.isPending ? (
-          <div className="flex min-h-28 items-center justify-center rounded-lg border border-border bg-card p-4">
-            <Skeleton className="h-20 w-36 rounded" />
-          </div>
-        ) : !publicMode && printSnapshotQuery.isError ? (
-          <div className="flex min-h-24 items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 text-sm">
-            <span className="text-destructive">
-              {intl.formatMessage({
-                id: 'project.materials.states.loadFailed',
-              })}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              onClick={() => void printSnapshotQuery.refetch()}
-            >
-              {intl.formatMessage({ id: 'project.materials.actions.retry' })}
-            </Button>
-          </div>
-        ) : previewSvg ? (
-          <div className="flex min-h-28 items-center justify-center overflow-hidden rounded bg-white p-2">
+      </h3>
+      {!publicMode && printSnapshotQuery.isPending ? (
+        <Skeleton className="h-16 w-48 rounded-md" />
+      ) : previewSrc ? (
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            aria-label={lastPrintedLabelAlt}
+            className="flex cursor-zoom-in items-center justify-center rounded-lg border border-border bg-white p-2 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <img
-              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(previewSvg)}`}
-              alt={intl.formatMessage({
-                id: 'project.materials.states.lastPrintedLabel',
-              })}
-              className="max-h-48 max-w-full object-contain"
+              src={previewSrc}
+              alt={lastPrintedLabelAlt}
+              className="max-h-16 max-w-[200px] object-contain"
             />
+          </button>
+          <div className="flex flex-col gap-1.5">
+            {widthMm && heightMm ? (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {widthMm} × {heightMm} mm
+              </span>
+            ) : null}
+            {!publicMode ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleOpenPrintPage}
+              >
+                <Printer className="size-3.5" />
+                {intl.formatMessage({
+                  id: 'project.materials.actions.printLabel',
+                })}
+              </Button>
+            ) : null}
           </div>
-        ) : (
-          <p className="text-sm text-admin-neutral-600">
+          {lightboxSlide ? (
+            <Lightbox
+              open={lightboxOpen}
+              close={() => setLightboxOpen(false)}
+              slides={[lightboxSlide]}
+              plugins={[Zoom, Fullscreen]}
+              carousel={{ finite: true, imageFit: 'contain' }}
+              zoom={{
+                maxZoomPixelRatio: 5,
+                scrollToZoom: true,
+                doubleTapDelay: 250,
+              }}
+              render={{ buttonPrev: () => null, buttonNext: () => null }}
+            />
+          ) : null}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-muted-foreground">
             {intl.formatMessage({
               id: 'project.materials.states.notPrintedLabel',
             })}
           </p>
-        )}
-        {previewSvg && widthMm && heightMm ? (
-          <div className="mt-3 flex justify-end">
-            <Button type="button" size="md" onClick={() => window.print()}>
-              <Printer />
+          {!publicMode ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleOpenPrintPage}
+            >
+              <Printer className="size-3.5" />
               {intl.formatMessage({
                 id: 'project.materials.actions.printLabel',
               })}
             </Button>
-          </div>
-        ) : null}
-      </PublicInfoCard>
-      {previewSvg && widthMm && heightMm
-        ? createPortal(
-            <div
-              className="material-label-print-document"
-              style={
-                {
-                  '--material-label-width': `${widthMm}mm`,
-                  '--material-label-height': `${heightMm}mm`,
-                } as CSSProperties
-              }
-            >
-              <div className="material-label-print-item">
-                <img
-                  src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(previewSvg)}`}
-                  alt=""
-                />
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
-    </>
+          ) : null}
+        </div>
+      )}
+    </div>
   );
 }
 
-function PublicInfoCard({
-  title,
-  icon: Icon,
-  tone = 'primary',
-  children,
-}: {
-  title: string;
-  icon: LucideIcon;
-  tone?: 'primary' | 'blue';
-  children: ReactNode;
-}) {
-  const toneClasses = {
-    primary: {
-      header: 'text-admin-primary-dark',
-      icon: 'bg-admin-primary-bg text-admin-primary-dark',
-    },
-    blue: {
-      header: 'text-admin-blue-dark',
-      icon: 'bg-admin-blue-primary text-white',
-    },
-  }[tone];
-
-  return (
-    <Card className="overflow-hidden">
-      <CardHeader
-        className={cn('justify-start gap-2 pb-0', toneClasses.header)}
-      >
-        <span
-          className={cn(
-            'flex size-7 items-center justify-center rounded-lg',
-            toneClasses.icon,
-          )}
-        >
-          <Icon className="size-3.5" />
-        </span>
-        <CardTitle className="text-[12px] font-semibold tracking-[0.08em]">
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
-  );
-}
-
-function DetailFact({
-  icon: Icon,
+function RailFact({
   label,
   value,
-  tone,
   pending = false,
   error = false,
   onRetry,
 }: {
-  icon: LucideIcon;
   label: string;
-  value?: string | null;
-  tone: 'primary' | 'muted';
+  value?: ReactNode;
   pending?: boolean;
   error?: boolean;
   onRetry?: () => void;
 }) {
   const intl = useIntl();
   return (
-    <div className="flex items-center gap-3">
-      <FactIcon icon={Icon} tone={tone} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[11px] font-medium tracking-[0.04em] text-admin-neutral-500">
-          {label}
-        </span>
-        {error ? (
-          <span className="flex items-center gap-1 text-xs text-destructive">
+    <div className="flex flex-col gap-0.5">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      {pending ? (
+        <Skeleton className="h-4 w-32 rounded" />
+      ) : error ? (
+        <span className="flex items-center gap-2 text-xs text-destructive">
+          <span>
             {intl.formatMessage({ id: 'project.materials.states.loadFailed' })}
-            {onRetry ? (
-              <button type="button" className="underline" onClick={onRetry}>
-                {intl.formatMessage({ id: 'project.materials.actions.retry' })}
-              </button>
-            ) : null}
           </span>
-        ) : (
-          <span className="truncate text-sm font-medium text-admin-neutral-800">
-            {pending
-              ? intl.formatMessage({ id: 'project.materials.states.loading' })
-              : value || '—'}
-          </span>
-        )}
-      </span>
-    </div>
-  );
-}
-
-function FactIcon({
-  icon: Icon,
-  tone,
-}: {
-  icon: LucideIcon;
-  tone: 'primary' | 'muted';
-}) {
-  return (
-    <span
-      className={cn(
-        'flex size-10 shrink-0 items-center justify-center rounded-lg',
-        tone === 'primary'
-          ? 'bg-admin-primary-bg text-admin-primary-dark'
-          : 'bg-admin-neutral-bg text-admin-neutral-600',
+          {onRetry ? (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="font-medium underline underline-offset-2"
+            >
+              {intl.formatMessage({ id: 'project.materials.actions.retry' })}
+            </button>
+          ) : null}
+        </span>
+      ) : (
+        <span className="break-words text-sm font-medium text-foreground">
+          {value || '—'}
+        </span>
       )}
-    >
-      <Icon className="size-4" />
-    </span>
-  );
-}
-
-function Fact({
-  label,
-  value,
-  className,
-}: {
-  label: string;
-  value: string;
-  className?: string;
-}) {
-  return (
-    <span className={className}>
-      <span className="text-[11px] font-medium tracking-[0.04em] text-admin-neutral-500">
-        {label}
-      </span>
-      <span className="truncate text-sm font-medium text-admin-neutral-800">
-        {value}
-      </span>
-    </span>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ROUTES } from '@/constants/routes';
+import { buildPath, ROUTES } from '@/constants/routes';
 import { useMaterialGroupsQuery } from '@/project/material-groups/hooks/use-material-groups';
 import { getMaterialGroupPath } from '@/project/material-groups/model/material-group-tree';
 import { MaterialSelectionDialog } from '@/project/materials/components/material-selection-dialog';
@@ -15,6 +15,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
+import { navigateBackOrFallback } from '@/lib/navigation';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Badge } from '@/components/ui/badge';
@@ -457,7 +458,7 @@ export function MaterialLabelTemplateEditorPage() {
         lbxFileSize = uploaded.fileSize;
       }
 
-      await saveMutation.mutateAsync({
+      const savedTemplate = await saveMutation.mutateAsync({
         id: isEditing ? (templateId ?? null) : null,
         name: trimmedName,
         description: form.description.trim(),
@@ -477,10 +478,18 @@ export function MaterialLabelTemplateEditorPage() {
         defaultGroupIds: form.defaultGroupIds,
       });
 
+      setPendingFile(null);
       toast.success(
         intl.formatMessage({ id: 'project.materialLabels.toasts.saved' }),
       );
-      navigate(ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES);
+      if (!isEditing && savedTemplate?.id) {
+        navigate(
+          buildPath(ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATE_EDIT, {
+            id: savedTemplate.id,
+          }),
+          { replace: true },
+        );
+      }
     } catch (error) {
       toast.error(getApiErrorMessage(error));
     } finally {
@@ -519,7 +528,11 @@ export function MaterialLabelTemplateEditorPage() {
       backLabel: intl.formatMessage({
         id: 'project.materials.actions.back',
       }),
-      onBack: () => navigate(ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES),
+      onBack: () =>
+        navigateBackOrFallback(
+          navigate,
+          ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES,
+        ),
       actions: isReady ? (
         <Button
           type="button"
