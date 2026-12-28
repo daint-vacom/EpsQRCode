@@ -2,15 +2,9 @@ import type { MaterialCondition } from '@/project/materials/model/material';
 
 export type HandoverType = 'transfer' | 'loan' | 'return';
 export type HandoverStatus =
-  | 'draft'
-  | 'pending'
-  | 'completed'
-  | 'rejected'
-  | 'cancelled';
+  'draft' | 'pending' | 'completed' | 'rejected' | 'cancelled';
 export type HandoverMode =
-  | 'standard'
-  | 'warehouse_allocation'
-  | 'warehouse_request';
+  'standard' | 'warehouse_allocation' | 'warehouse_request';
 export type HandoverPartyKind = 'eps' | 'external' | 'warehouse' | 'other';
 
 export interface HandoverPartySnapshot {
@@ -212,6 +206,10 @@ export interface HandoverListFilters {
   receiptId?: string;
   dateFrom?: string;
   dateTo?: string;
+  filter?: {
+    conjunction: 'and' | 'or';
+    rules: unknown[];
+  };
 }
 
 export interface HandoverListResult {

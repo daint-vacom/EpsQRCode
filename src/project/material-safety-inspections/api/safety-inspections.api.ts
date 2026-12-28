@@ -134,6 +134,7 @@ export async function loadSafetyInspectionList(
 export async function loadSafetyInspectionFilterSummary(
   search: string,
   inspectionTypeId: string,
+  filter?: SafetyInspectionListFilters['filter'],
   signal?: AbortSignal,
 ): Promise<SafetyInspectionListSummary> {
   assertSupabaseConfigured();
@@ -143,6 +144,7 @@ export async function loadSafetyInspectionFilterSummary(
       {
         p_search: search.trim() || null,
         p_inspection_type_id: inspectionTypeId || null,
+        p_filter: filter ?? null,
       },
       { signal },
     ),

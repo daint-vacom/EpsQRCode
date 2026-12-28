@@ -4,6 +4,10 @@ export interface WarehouseStockSummaryFilters {
   groupIds?: string[];
   warehouseId?: string;
   receiptId?: string;
+  reportFilter?: {
+    conjunction: 'and' | 'or';
+    rules: unknown[];
+  };
 }
 
 export interface WarehouseStockSummary {

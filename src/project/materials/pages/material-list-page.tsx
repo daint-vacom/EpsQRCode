@@ -31,9 +31,11 @@ import { useReportCatalogQuery } from '@/project/reports/hooks/use-pivot-report'
 import {
   countFilterLeafRules,
   createEmptyFilterGroup,
+  mergeFilterGroups,
   sanitizeFilterGroupForQuery,
   type ReportFilterGroup,
-} from '@/project/reports/model/pivot-report';
+} from '@/project/shared/filters/filter-ast';
+import { useColumnFilterAst } from '@/project/shared/filters/use-column-filter-ast';
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -119,6 +121,12 @@ import type {
 } from '../model/material';
 import { DEFAULT_MATERIAL_GROUPING_CONFIG } from '../model/material';
 import { MATERIAL_PERMISSION_CODES } from '../model/material-permissions';
+import {
+  MATERIAL_COLUMN_FILTER_BINDINGS,
+  toMaterialCustodyFilterOptions,
+  toMaterialGroupFilterOptions,
+  type MaterialTableColumnFiltersParams,
+} from '../table/material-column-filters';
 import {
   MATERIAL_COLUMN_PINNING,
   useMaterialColumns,
@@ -249,10 +257,22 @@ export function MaterialListPage() {
     pageIndex: 0,
     pageSize: DEFAULT_PAGE_SIZE,
   });
+  const handleResetPageIndex = useCallback(() => {
+    setPagination((current) =>
+      current.pageIndex === 0 ? current : { ...current, pageIndex: 0 },
+    );
+  }, []);
+  const columnFilters = useColumnFilterAst(MATERIAL_COLUMN_FILTER_BINDINGS, {
+    onFilterChange: handleResetPageIndex,
+  });
+  const mergedReportFilter = useMemo(
+    () => mergeFilterGroups(columnFilters.ast, reportFilter),
+    [columnFilters.ast, reportFilter],
+  );
   const groupedFilterSignature = JSON.stringify({
     search: search.trim(),
     groupId,
-    reportFilter,
+    reportFilter: mergedReportFilter,
     isActive,
     condition,
     ownerType,
@@ -318,8 +338,8 @@ export function MaterialListPage() {
     [groupId, groups],
   );
   const sanitizedReportFilter = useMemo(
-    () => sanitizeFilterGroupForQuery(reportFilter),
-    [reportFilter],
+    () => sanitizeFilterGroupForQuery(mergedReportFilter),
+    [mergedReportFilter],
   );
   const activeReportFilterCount = useMemo(
     () => countFilterLeafRules(reportFilter),
@@ -489,11 +509,71 @@ export function MaterialListPage() {
     (material: Material) => navigateToLabelPrint([material.id]),
     [navigateToLabelPrint],
   );
+  const groupFilterOptions = useMemo(
+    () => toMaterialGroupFilterOptions(groups),
+    [groups],
+  );
+  const custodyFilterOptions = useMemo(
+    () => toMaterialCustodyFilterOptions(partiesQuery.data ?? []),
+    [partiesQuery.data],
+  );
+  const tableColumnFilters = useMemo<MaterialTableColumnFiltersParams>(
+    () => ({
+      disabled: isPermissionsPending || !canView,
+      availability:
+        typeof columnFilters.values.availability === 'string'
+          ? columnFilters.values.availability
+          : '',
+      onAvailabilityChange: (value) =>
+        columnFilters.setValue('availability', value),
+      qrCode:
+        typeof columnFilters.values.qrCode === 'string'
+          ? columnFilters.values.qrCode
+          : '',
+      onQrCodeChange: (value) => columnFilters.setValue('qrCode', value),
+      identity:
+        typeof columnFilters.values.identity === 'string'
+          ? columnFilters.values.identity
+          : '',
+      onIdentityChange: (value) => columnFilters.setValue('identity', value),
+      assetTypes: Array.isArray(columnFilters.values.assetType)
+        ? (columnFilters.values.assetType as string[])
+        : [],
+      onAssetTypesChange: (value) => columnFilters.setValue('assetType', value),
+      groupIds: Array.isArray(columnFilters.values.group)
+        ? (columnFilters.values.group as string[])
+        : [],
+      groupOptions: groupFilterOptions,
+      groupsLoading: groupsQuery.isPending,
+      onGroupIdsChange: (value) => columnFilters.setValue('group', value),
+      custodyPartyIds: Array.isArray(columnFilters.values.custody)
+        ? (columnFilters.values.custody as string[])
+        : [],
+      custodyOptions: custodyFilterOptions,
+      custodyLoading: partiesQuery.isPending,
+      onCustodyPartyIdsChange: (value) =>
+        columnFilters.setValue('custody', value),
+      conditions: Array.isArray(columnFilters.values.condition)
+        ? (columnFilters.values.condition as string[])
+        : [],
+      onConditionsChange: (value) => columnFilters.setValue('condition', value),
+    }),
+    [
+      canView,
+      columnFilters,
+      custodyFilterOptions,
+      groupFilterOptions,
+      groupsQuery.isPending,
+      isPermissionsPending,
+      partiesQuery.isPending,
+    ],
+  );
   const columns = useMaterialColumns({
     partyNameById,
     groupNameById,
     canManage,
     pendingAvailabilityIds,
+    columnFilters: tableColumnFilters,
     onOpenQr: setQrDialogMaterial,
     onAvailabilityChange: handleAvailabilityChange,
     onView: handleView,

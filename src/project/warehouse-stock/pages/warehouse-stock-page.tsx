@@ -28,6 +28,12 @@ import {
 } from '@/project/materials/model/material';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import {
+  MATERIAL_COLUMN_FILTER_BINDINGS,
+  toMaterialCustodyFilterOptions,
+  toMaterialGroupFilterOptions,
+  type MaterialTableColumnFiltersParams,
+} from '@/project/materials/table/material-column-filters';
+import {
   MATERIAL_COLUMN_PINNING,
   useMaterialColumns,
 } from '@/project/materials/table/material.columns.generated';
@@ -35,6 +41,7 @@ import { MaterialReceiptSelect } from '@/project/receipts/components/material-re
 import { MATERIAL_RECEIPT_PERMISSION_CODES } from '@/project/receipts/model/material-receipt';
 import type { MaterialReceiptSelectOption } from '@/project/receipts/model/material-receipt';
 import { FilterCountChips } from '@/project/shared/filter-count-chips';
+import { useColumnFilterAst } from '@/project/shared/filters/use-column-filter-ast';
 import { ProjectFilterModeSwitcher } from '@/project/shared/project-filter-mode.generated';
 import { WAREHOUSE_PERMISSION_CODES } from '@/project/warehouses/model/warehouse';
 import {
@@ -131,6 +138,17 @@ export function WarehouseStockPage() {
       groupId ? [...getMaterialGroupDescendantIds(groups, groupId)] : undefined,
     [groupId, groups],
   );
+  const handleResetPageIndex = useCallback(() => {
+    setPageIndex(0);
+    setGroupPagination((current) =>
+      current.pageIndex === 0 ? current : { ...current, pageIndex: 0 },
+    );
+    setGroupKey(undefined);
+  }, []);
+  const columnFilters = useColumnFilterAst(MATERIAL_COLUMN_FILTER_BINDINGS, {
+    onFilterChange: handleResetPageIndex,
+  });
+  const hasReportFilter = columnFilters.sanitizedAst.rules.length > 0;
   const materialFilters = useMemo<MaterialListFilters>(
     () => ({
       ownerKind: 'warehouse',
@@ -143,8 +161,17 @@ export function WarehouseStockPage() {
         : {}),
       ...(search.trim() ? { search: search.trim() } : {}),
       ...(groupIds ? { groupIds } : {}),
+      ...(hasReportFilter ? { reportFilter: columnFilters.sanitizedAst } : {}),
     }),
-    [filterMode, groupIds, search, selectedReceipt, warehouseId],
+    [
+      columnFilters.sanitizedAst,
+      filterMode,
+      groupIds,
+      hasReportFilter,
+      search,
+      selectedReceipt,
+      warehouseId,
+    ],
   );
   const summaryFilters = useMemo(
     () => ({
@@ -155,8 +182,17 @@ export function WarehouseStockPage() {
       ...(filterMode === 'receipt' && selectedReceipt
         ? { receiptId: selectedReceipt.id }
         : {}),
+      ...(hasReportFilter ? { reportFilter: columnFilters.sanitizedAst } : {}),
     }),
-    [filterMode, groupIds, search, selectedReceipt, warehouseId],
+    [
+      columnFilters.sanitizedAst,
+      filterMode,
+      groupIds,
+      hasReportFilter,
+      search,
+      selectedReceipt,
+      warehouseId,
+    ],
   );
   const stockQueryEnabled =
     queryEnabled &&
@@ -245,11 +281,70 @@ export function WarehouseStockPage() {
   );
   const noAvailabilityChange = useCallback(() => undefined, []);
   const noMaterialAction = useCallback((_material: Material) => undefined, []);
+  const groupFilterOptions = useMemo(
+    () => toMaterialGroupFilterOptions(groups),
+    [groups],
+  );
+  const custodyFilterOptions = useMemo(
+    () => toMaterialCustodyFilterOptions(partiesQuery.data ?? []),
+    [partiesQuery.data],
+  );
+  const tableColumnFilters = useMemo<MaterialTableColumnFiltersParams>(
+    () => ({
+      disabled: !queryEnabled,
+      availability:
+        typeof columnFilters.values.availability === 'string'
+          ? columnFilters.values.availability
+          : '',
+      onAvailabilityChange: (value) =>
+        columnFilters.setValue('availability', value),
+      qrCode:
+        typeof columnFilters.values.qrCode === 'string'
+          ? columnFilters.values.qrCode
+          : '',
+      onQrCodeChange: (value) => columnFilters.setValue('qrCode', value),
+      identity:
+        typeof columnFilters.values.identity === 'string'
+          ? columnFilters.values.identity
+          : '',
+      onIdentityChange: (value) => columnFilters.setValue('identity', value),
+      assetTypes: Array.isArray(columnFilters.values.assetType)
+        ? (columnFilters.values.assetType as string[])
+        : [],
+      onAssetTypesChange: (value) => columnFilters.setValue('assetType', value),
+      groupIds: Array.isArray(columnFilters.values.group)
+        ? (columnFilters.values.group as string[])
+        : [],
+      groupOptions: groupFilterOptions,
+      groupsLoading: groupsQuery.isPending,
+      onGroupIdsChange: (value) => columnFilters.setValue('group', value),
+      custodyPartyIds: Array.isArray(columnFilters.values.custody)
+        ? (columnFilters.values.custody as string[])
+        : [],
+      custodyOptions: custodyFilterOptions,
+      custodyLoading: partiesQuery.isPending,
+      onCustodyPartyIdsChange: (value) =>
+        columnFilters.setValue('custody', value),
+      conditions: Array.isArray(columnFilters.values.condition)
+        ? (columnFilters.values.condition as string[])
+        : [],
+      onConditionsChange: (value) => columnFilters.setValue('condition', value),
+    }),
+    [
+      columnFilters,
+      custodyFilterOptions,
+      groupFilterOptions,
+      groupsQuery.isPending,
+      partiesQuery.isPending,
+      queryEnabled,
+    ],
+  );
   const columns = useMaterialColumns({
     partyNameById,
     groupNameById,
     canManage: false,
     pendingAvailabilityIds: EMPTY_PENDING_AVAILABILITY_IDS,
+    columnFilters: tableColumnFilters,
     onAvailabilityChange: noAvailabilityChange,
     onOpenQr: setQrDialogMaterial,
     onView,

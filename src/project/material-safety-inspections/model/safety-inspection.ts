@@ -158,6 +158,10 @@ export interface SafetyInspectionListFilters {
   overallResult?: SafetyInspectionResult | 'none';
   page?: number;
   pageSize?: number;
+  filter?: {
+    conjunction: 'and' | 'or';
+    rules: unknown[];
+  };
 }
 
 export interface SafetyInspectionListSummary {
@@ -182,6 +186,10 @@ export interface MaterialSafetyInspectionQueueFilters {
   groupIds?: string[];
   status?: MaterialSafetyInspectionQueueRow['status'];
   ownerPartyId?: string;
+  filter?: {
+    conjunction: 'and' | 'or';
+    rules: unknown[];
+  };
   page?: number;
   pageSize?: number;
 }
@@ -223,11 +231,7 @@ export interface MaterialSafetyInspectionPlanResult {
 }
 
 export type MaterialSafetyInspectionQueueOwnerFilterType =
-  | 'department'
-  | 'team'
-  | 'person'
-  | 'warehouse'
-  | 'external';
+  'department' | 'team' | 'person' | 'warehouse' | 'external';
 
 export interface MaterialSafetyInspectionQueueOwnerFilter {
   types: MaterialSafetyInspectionQueueOwnerFilterType[];
@@ -238,6 +242,7 @@ export interface MaterialSafetyInspectionQueueOwnerFilter {
 export interface MaterialSafetyInspectionQueueResult extends SafetyInspectionListResult<MaterialSafetyInspectionQueueRow> {
   summary: MaterialSafetyInspectionQueueSummary;
   ownerFilter: MaterialSafetyInspectionQueueOwnerFilter;
+  inspectionTypes?: SafetyInspectionTypeOption[];
   groupCounts: Record<string, number>;
   groupCountsTotal: number;
 }

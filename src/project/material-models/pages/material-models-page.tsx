@@ -9,6 +9,7 @@ import type { MaterialGroup } from '@/project/material-groups/model/material-gro
 import { getMaterialGroupDescendantIds } from '@/project/material-groups/model/material-group-tree';
 import { useMaterialTableMainColumnWidth } from '@/project/materials/table/use-material-table-main-column-width';
 import { FilterCountChips } from '@/project/shared/filter-count-chips';
+import { useColumnFilterAst } from '@/project/shared/filters/use-column-filter-ast';
 import { ProjectFilterModeSwitcher } from '@/project/shared/project-filter-mode.generated';
 import {
   getCoreRowModel,
@@ -43,6 +44,11 @@ import {
 } from '../hooks/use-material-models';
 import type { MaterialModel } from '../model/material-model';
 import { MATERIAL_MODEL_PERMISSION_CODES } from '../model/material-model-permissions';
+import {
+  MATERIAL_MODEL_COLUMN_FILTER_BINDINGS,
+  toMaterialModelGroupFilterOptions,
+  type MaterialModelTableColumnFiltersParams,
+} from '../table/material-model-column-filters';
 import {
   MATERIAL_MODEL_COLUMN_PINNING,
   useMaterialModelColumns,
@@ -111,26 +117,127 @@ export function MaterialModelsPage() {
     { search: keyword.trim(), groupIds },
     !isPermissionsPending && canView,
   );
-  const summary = summaryQuery.data;
+  const columnFilters = useColumnFilterAst(
+    MATERIAL_MODEL_COLUMN_FILTER_BINDINGS,
+  );
+  const groupFilterOptions = useMemo(
+    () => toMaterialModelGroupFilterOptions(groups),
+    [groups],
+  );
+  const tableColumnFilters = useMemo<MaterialModelTableColumnFiltersParams>(
+    () => ({
+      disabled: isPermissionsPending || !canView,
+      availability:
+        typeof columnFilters.values.availability === 'string'
+          ? columnFilters.values.availability
+          : '',
+      onAvailabilityChange: (value) =>
+        columnFilters.setValue('availability', value),
+      identity:
+        typeof columnFilters.values.identity === 'string'
+          ? columnFilters.values.identity
+          : '',
+      onIdentityChange: (value) => columnFilters.setValue('identity', value),
+      assetTypes: Array.isArray(columnFilters.values.assetType)
+        ? (columnFilters.values.assetType as string[])
+        : [],
+      onAssetTypesChange: (value) => columnFilters.setValue('assetType', value),
+      groupIds: Array.isArray(columnFilters.values.group)
+        ? (columnFilters.values.group as string[])
+        : [],
+      groupOptions: groupFilterOptions,
+      groupsLoading: groupsQuery.isPending,
+      onGroupIdsChange: (value) => columnFilters.setValue('group', value),
+      description:
+        typeof columnFilters.values.description === 'string'
+          ? columnFilters.values.description
+          : '',
+      onDescriptionChange: (value) =>
+        columnFilters.setValue('description', value),
+    }),
+    [
+      canView,
+      columnFilters,
+      groupFilterOptions,
+      groupsQuery.isPending,
+      isPermissionsPending,
+    ],
+  );
+  const columnFilteredModels = useMemo(() => {
+    const normalizedKeyword = keyword.trim().toLocaleLowerCase('vi');
+    const colIdentity = tableColumnFilters.identity
+      .trim()
+      .toLocaleLowerCase('vi');
+    const colDescription = tableColumnFilters.description
+      .trim()
+      .toLocaleLowerCase('vi');
+    const colGroupIds =
+      tableColumnFilters.groupIds.length > 0
+        ? new Set(
+            tableColumnFilters.groupIds.flatMap((id) => [
+              ...getMaterialGroupDescendantIds(groups, id),
+            ]),
+          )
+        : null;
+    const colAssetTypes =
+      tableColumnFilters.assetTypes.length > 0
+        ? new Set(tableColumnFilters.assetTypes)
+        : null;
+    const colAvailability =
+      tableColumnFilters.availability === 'true'
+        ? true
+        : tableColumnFilters.availability === 'false'
+          ? false
+          : undefined;
+
+    return models.filter(
+      (model) =>
+        (!groupIds || groupIds.includes(model.groupId ?? '')) &&
+        (!normalizedKeyword ||
+          [model.code, model.name].some((value) =>
+            value.toLocaleLowerCase('vi').includes(normalizedKeyword),
+          )) &&
+        (colAvailability === undefined || model.isActive === colAvailability) &&
+        (!colIdentity ||
+          [model.code, model.name].some((value) =>
+            value.toLocaleLowerCase('vi').includes(colIdentity),
+          )) &&
+        (!colAssetTypes ||
+          colAssetTypes.has(model.assetType ?? 'unassigned')) &&
+        (!colGroupIds || colGroupIds.has(model.groupId ?? '')) &&
+        (!colDescription ||
+          (model.description ?? '')
+            .toLocaleLowerCase('vi')
+            .includes(colDescription)),
+    );
+  }, [models, keyword, groupIds, groups, tableColumnFilters]);
+  const summary = useMemo(() => {
+    if (columnFilters.activeCount === 0) return summaryQuery.data;
+    return {
+      total: columnFilteredModels.length,
+      active: columnFilteredModels.filter((model) => model.isActive).length,
+      inactive: columnFilteredModels.filter((model) => !model.isActive).length,
+      requiresInspection: columnFilteredModels.filter(
+        (model) => model.hasActiveSafetyInspection,
+      ).length,
+      notRequiresInspection: columnFilteredModels.filter(
+        (model) => !model.hasActiveSafetyInspection,
+      ).length,
+    };
+  }, [columnFilteredModels, columnFilters.activeCount, summaryQuery.data]);
   const groupNameById = useMemo(
     () => new Map(groups.map((group) => [group.id, group.name])),
     [groups],
   );
   const filteredModels = useMemo(() => {
-    const normalizedKeyword = keyword.trim().toLocaleLowerCase('vi');
-    return models.filter(
+    return columnFilteredModels.filter(
       (model) =>
-        (!groupIds || groupIds.includes(model.groupId ?? '')) &&
         (!activeFilter || model.isActive === (activeFilter === 'active')) &&
         (!inspectionFilter ||
           model.hasActiveSafetyInspection ===
-            (inspectionFilter === 'required')) &&
-        (!normalizedKeyword ||
-          [model.code, model.name].some((value) =>
-            value.toLocaleLowerCase('vi').includes(normalizedKeyword),
-          )),
+            (inspectionFilter === 'required')),
     );
-  }, [models, keyword, groupIds, activeFilter, inspectionFilter]);
+  }, [columnFilteredModels, activeFilter, inspectionFilter]);
 
   const columns = useMaterialModelColumns({
     onEdit: (model) =>
@@ -139,6 +246,7 @@ export function MaterialModelsPage() {
     canManage,
     pendingAvailabilityIds,
     groupNameById,
+    columnFilters: tableColumnFilters,
     onAvailabilityChange: async (model, isActive) => {
       if (!canManage || pendingAvailabilityIds.has(model.id)) return;
       setPendingAvailabilityIds((current) => new Set(current).add(model.id));

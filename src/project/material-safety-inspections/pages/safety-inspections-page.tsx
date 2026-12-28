@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { buildPath, ROUTES } from '@/constants/routes';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { FilterCountChips } from '@/project/shared/filter-count-chips';
+import { useColumnFilterAst } from '@/project/shared/filters/use-column-filter-ast';
 import { ProjectFilterModeSwitcher } from '@/project/shared/project-filter-mode.generated';
 import {
   getCoreRowModel,
@@ -23,6 +24,7 @@ import { DataGridHeader } from '@/components/ui/data-grid-header';
 import { DataGridPagination } from '@/components/ui/data-grid-pagination';
 import { DataGridTable } from '@/components/ui/data-grid-table';
 import { ErrorState } from '@/components/ui/error-state';
+import type { DateRangeValue } from '@/components/ui/filters/range-filter';
 import { SearchInput } from '@/components/ui/inputs/search-input';
 import { OptionSelect } from '@/components/ui/option-select';
 import { PageHeader } from '@/components/ui/page-header';
@@ -39,6 +41,11 @@ import {
   useSafetyInspectionListQuery,
 } from '../hooks/use-safety-inspections';
 import type { SafetyInspectionListFilters } from '../model/safety-inspection';
+import {
+  SAFETY_INSPECTION_COLUMN_FILTER_BINDINGS,
+  toSafetyInspectionTypeFilterOptions,
+  type SafetyInspectionTableColumnFiltersParams,
+} from '../table/safety-inspection-column-filters';
 import {
   SAFETY_INSPECTION_LIST_ROW_COLUMN_PINNING,
   useSafetyInspectionListColumns,
@@ -87,6 +94,16 @@ export function SafetyInspectionsPage() {
     pageIndex: 0,
     pageSize: DEFAULT_PAGE_SIZE,
   });
+  const handleResetPageIndex = useCallback(() => {
+    setPagination((current) =>
+      current.pageIndex === 0 ? current : { ...current, pageIndex: 0 },
+    );
+  }, []);
+  const columnFilters = useColumnFilterAst(
+    SAFETY_INSPECTION_COLUMN_FILTER_BINDINGS,
+    { onFilterChange: handleResetPageIndex },
+  );
+  const hasColumnFilter = columnFilters.sanitizedAst.rules.length > 0;
   const filters = useMemo<SafetyInspectionListFilters>(
     () => ({
       search: search.trim() || undefined,
@@ -101,10 +118,13 @@ export function SafetyInspectionsPage() {
       overallResult: overallResult
         ? (overallResult as SafetyInspectionListFilters['overallResult'])
         : undefined,
+      ...(hasColumnFilter ? { filter: columnFilters.sanitizedAst } : {}),
       page: pagination.pageIndex + 1,
       pageSize: pagination.pageSize,
     }),
     [
+      columnFilters.sanitizedAst,
+      hasColumnFilter,
       inspectionTypeId,
       relationship,
       pagination.pageIndex,
@@ -122,12 +142,59 @@ export function SafetyInspectionsPage() {
     search.trim(),
     inspectionTypeId,
     !isPermissionsPending && canView,
+    hasColumnFilter ? columnFilters.sanitizedAst : undefined,
   );
   const summary = summaryQuery.data;
   const items = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
-  const columns = useSafetyInspectionListColumns({
-    onView: (row) =>
+  const inspectionTypeFilterOptions = useMemo(
+    () => toSafetyInspectionTypeFilterOptions(summary?.inspectionTypes ?? []),
+    [summary?.inspectionTypes],
+  );
+  const tableColumnFilters = useMemo<SafetyInspectionTableColumnFiltersParams>(
+    () => ({
+      disabled: isPermissionsPending || !canView,
+      code:
+        typeof columnFilters.values.code === 'string'
+          ? columnFilters.values.code
+          : '',
+      onCodeChange: (value) => columnFilters.setValue('code', value),
+      inspectedAt: (columnFilters.values.inspectedAt ?? {}) as DateRangeValue,
+      onInspectedAtChange: (value) =>
+        columnFilters.setValue('inspectedAt', value),
+      material:
+        typeof columnFilters.values.material === 'string'
+          ? columnFilters.values.material
+          : '',
+      onMaterialChange: (value) => columnFilters.setValue('material', value),
+      inspectionTypeIds: Array.isArray(columnFilters.values.inspectionType)
+        ? (columnFilters.values.inspectionType as string[])
+        : [],
+      inspectionTypeOptions: inspectionTypeFilterOptions,
+      inspectionTypesLoading: summaryQuery.isPending,
+      onInspectionTypeIdsChange: (value) =>
+        columnFilters.setValue('inspectionType', value),
+      inspectorName:
+        typeof columnFilters.values.inspectorName === 'string'
+          ? columnFilters.values.inspectorName
+          : '',
+      onInspectorNameChange: (value) =>
+        columnFilters.setValue('inspectorName', value),
+      results: Array.isArray(columnFilters.values.result)
+        ? (columnFilters.values.result as string[])
+        : [],
+      onResultsChange: (value) => columnFilters.setValue('result', value),
+    }),
+    [
+      canView,
+      columnFilters,
+      inspectionTypeFilterOptions,
+      isPermissionsPending,
+      summaryQuery.isPending,
+    ],
+  );
+  const onView = useCallback(
+    (row: (typeof items)[number]) =>
       navigate(
         buildPath(ROUTES.PROJECT.MATERIAL_SAFETY_INSPECTION_DETAIL, {
           id: row.materialId,
@@ -135,6 +202,11 @@ export function SafetyInspectionsPage() {
         }),
         { state: { returnTo: ROUTES.PROJECT.SAFETY_INSPECTIONS } },
       ),
+    [navigate],
+  );
+  const columns = useSafetyInspectionListColumns({
+    onView,
+    columnFilters: tableColumnFilters,
   });
   const table = useReactTable({
     data: items,
@@ -163,6 +235,7 @@ export function SafetyInspectionsPage() {
       relationship: filters.relationship,
       status: filters.status,
       overallResult: filters.overallResult,
+      ...(filters.filter ? { filter: filters.filter } : {}),
     }),
     [filters],
   );

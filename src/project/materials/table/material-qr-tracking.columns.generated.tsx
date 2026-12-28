@@ -19,6 +19,18 @@ import { MaterialAvailabilityCell } from '../components/material-availability-ce
 import { MaterialQrCodeButton } from '../components/material-qr-code-button';
 import type { Material } from '../model/material';
 import type { MaterialQrTrackingRow } from '../model/material-qr-tracking';
+import {
+  buildMaterialAvailabilityFilterOptions,
+  buildMaterialQrCodeFilterOptions,
+} from './material-column-filters';
+import type { MaterialQrTrackingTableColumnFiltersParams } from './material-qr-tracking-column-filters';
+import {
+  MaterialQrTrackingAvailabilityColumnFilter,
+  MaterialQrTrackingIdentityColumnFilter,
+  MaterialQrTrackingLastPrintedAtColumnFilter,
+  MaterialQrTrackingQrCodeColumnFilter,
+  MaterialQrTrackingScanCountColumnFilter,
+} from './material-qr-tracking-column-filters.generated';
 
 export const MATERIAL_QR_TRACKING_ROW_COLUMN_PINNING: ColumnPinningState = {
   left: ['select'],
@@ -28,6 +40,7 @@ export const MATERIAL_QR_TRACKING_ROW_COLUMN_PINNING: ColumnPinningState = {
 export interface UseMaterialQrTrackingColumnsParams {
   canManage: boolean;
   pendingAvailabilityIds: ReadonlySet<string>;
+  columnFilters?: MaterialQrTrackingTableColumnFiltersParams;
   onAvailabilityChange: (material: Material, isActive: boolean) => void;
   onOpenQr: (material: Material) => void;
   onViewQr: (row: MaterialQrTrackingRow) => void;
@@ -41,6 +54,7 @@ export function useMaterialQrTrackingColumns(
   const {
     canManage,
     pendingAvailabilityIds,
+    columnFilters,
     onAvailabilityChange,
     onOpenQr,
     onViewQr,
@@ -50,6 +64,16 @@ export function useMaterialQrTrackingColumns(
   const { formatNumber, formatCurrency, formatPercent } = useNumberFormat();
 
   const intl = useIntl();
+  const hasColumnFilters = Boolean(columnFilters);
+  const availabilityFilterOptions = useMemo(
+    () =>
+      hasColumnFilters ? buildMaterialAvailabilityFilterOptions(intl) : [],
+    [hasColumnFilters, intl],
+  );
+  const qrCodeFilterOptions = useMemo(
+    () => (hasColumnFilters ? buildMaterialQrCodeFilterOptions(intl) : []),
+    [hasColumnFilters, intl],
+  );
 
   return useMemo(() => {
     const col = createColumnHelpers<MaterialQrTrackingRow>({
@@ -65,7 +89,16 @@ export function useMaterialQrTrackingColumns(
         header: intl.formatMessage({
           id: 'materialModels.fields.availability',
         }),
-        size: 80,
+        headerFilter: columnFilters ? (
+          <MaterialQrTrackingAvailabilityColumnFilter
+            value={columnFilters.availability}
+            options={availabilityFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onAvailabilityChange}
+          />
+        ) : undefined,
+        headerClassName: columnFilters ? 'min-w-[120px]' : undefined,
+        size: columnFilters ? 120 : 80,
         enableSorting: false,
         cell: (row) => (
           <MaterialAvailabilityCell
@@ -79,7 +112,16 @@ export function useMaterialQrTrackingColumns(
       col.custom({
         id: 'qrCode',
         header: intl.formatMessage({ id: 'project.materials.fields.qrCode' }),
-        size: 80,
+        headerFilter: columnFilters ? (
+          <MaterialQrTrackingQrCodeColumnFilter
+            value={columnFilters.qrCode}
+            options={qrCodeFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onQrCodeChange}
+          />
+        ) : undefined,
+        headerClassName: columnFilters ? 'min-w-[120px]' : undefined,
+        size: columnFilters ? 120 : 80,
         enableSorting: false,
         cell: (row) => (
           <MaterialQrCodeButton material={row} onOpen={onOpenQr} />
@@ -88,6 +130,13 @@ export function useMaterialQrTrackingColumns(
       col.custom({
         id: 'identity',
         header: intl.formatMessage({ id: 'project.materials.fields.identity' }),
+        headerFilter: columnFilters ? (
+          <MaterialQrTrackingIdentityColumnFilter
+            value={columnFilters.identity}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onIdentityChange}
+          />
+        ) : undefined,
         headerClassName: 'min-w-[260px]',
         size: 320,
         enableSorting: false,
@@ -107,7 +156,14 @@ export function useMaterialQrTrackingColumns(
         header: intl.formatMessage({
           id: 'project.materialQrTracking.columns.scanCount',
         }),
-        size: 120,
+        headerFilter: columnFilters ? (
+          <MaterialQrTrackingScanCountColumnFilter
+            value={columnFilters.scanCount}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onScanCountChange}
+          />
+        ) : undefined,
+        size: columnFilters ? 140 : 120,
         enableSorting: false,
         cellClassName: 'text-right tabular-nums',
         cell: (row) => (
@@ -122,9 +178,16 @@ export function useMaterialQrTrackingColumns(
         header: intl.formatMessage({
           id: 'project.materialQrTracking.columns.lastPrintedAt',
         }),
+        headerFilter: columnFilters ? (
+          <MaterialQrTrackingLastPrintedAtColumnFilter
+            value={columnFilters.lastPrintedAt}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onLastPrintedAtChange}
+          />
+        ) : undefined,
         get: (row) => row.lastPrintedAt,
         mode: 'date',
-        size: 150,
+        size: columnFilters ? 160 : 150,
         enableSorting: false,
       }),
       col.actions({
@@ -184,6 +247,8 @@ export function useMaterialQrTrackingColumns(
       }),
     ];
   }, [
+    availabilityFilterOptions,
+    columnFilters,
     formatNumber,
     formatCurrency,
     formatPercent,
@@ -195,5 +260,6 @@ export function useMaterialQrTrackingColumns(
     onViewQr,
     onOpen,
     onCopyLink,
+    qrCodeFilterOptions,
   ]);
 }

@@ -15,6 +15,17 @@ import {
   getDataGridActionsColumnSize,
 } from '@/components/ui/data-grid-columns';
 import type { MaterialReceipt } from '../model/material-receipt';
+import {
+  buildMaterialReceiptStatusFilterOptions,
+  type MaterialReceiptTableColumnFiltersParams,
+} from './material-receipt-column-filters';
+import {
+  MaterialReceiptCreatedAtColumnFilter,
+  MaterialReceiptReceiptColumnFilter,
+  MaterialReceiptReceivedOnColumnFilter,
+  MaterialReceiptStatusColumnFilter,
+  MaterialReceiptWarehouseColumnFilter,
+} from './material-receipt-column-filters.generated';
 
 export const MATERIAL_RECEIPT_COLUMN_PINNING: ColumnPinningState = {
   right: ['actions'],
@@ -22,8 +33,16 @@ export const MATERIAL_RECEIPT_COLUMN_PINNING: ColumnPinningState = {
 
 export function useMaterialReceiptColumns(params: {
   onView: (receipt: MaterialReceipt) => void;
+  columnFilters?: MaterialReceiptTableColumnFiltersParams;
 }): ColumnDef<MaterialReceipt>[] {
   const intl = useIntl();
+  const { onView, columnFilters } = params;
+  const hasColumnFilters = Boolean(columnFilters);
+  const statusFilterOptions = useMemo(
+    () =>
+      hasColumnFilters ? buildMaterialReceiptStatusFilterOptions(intl) : [],
+    [hasColumnFilters, intl],
+  );
 
   return useMemo(() => {
     const col = createColumnHelpers<MaterialReceipt>();
@@ -32,6 +51,13 @@ export function useMaterialReceiptColumns(params: {
       col.custom({
         id: 'receipt',
         header: intl.formatMessage({ id: 'receipts.columns.receipt' }),
+        headerFilter: columnFilters ? (
+          <MaterialReceiptReceiptColumnFilter
+            value={columnFilters.receipt}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onReceiptChange}
+          />
+        ) : undefined,
         size: 250,
         enableSorting: false,
         cell: (row) => (
@@ -46,6 +72,14 @@ export function useMaterialReceiptColumns(params: {
       col.custom({
         id: 'warehouse',
         header: intl.formatMessage({ id: 'receipts.columns.warehouse' }),
+        headerFilter: columnFilters ? (
+          <MaterialReceiptWarehouseColumnFilter
+            value={columnFilters.warehouseIds}
+            options={columnFilters.warehouseOptions}
+            disabled={columnFilters.disabled || columnFilters.warehousesLoading}
+            onChange={columnFilters.onWarehouseIdsChange}
+          />
+        ) : undefined,
         size: 220,
         enableSorting: false,
         cell: (row) => (
@@ -62,6 +96,13 @@ export function useMaterialReceiptColumns(params: {
       col.date({
         id: 'receivedOn',
         header: intl.formatMessage({ id: 'receipts.columns.receivedOn' }),
+        headerFilter: columnFilters ? (
+          <MaterialReceiptReceivedOnColumnFilter
+            value={columnFilters.receivedOn}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onReceivedOnChange}
+          />
+        ) : undefined,
         get: (row) => row.receivedOn,
         mode: 'date',
         size: 220,
@@ -70,6 +111,13 @@ export function useMaterialReceiptColumns(params: {
       col.date({
         id: 'createdAt',
         header: intl.formatMessage({ id: 'receipts.columns.createdAt' }),
+        headerFilter: columnFilters ? (
+          <MaterialReceiptCreatedAtColumnFilter
+            value={columnFilters.createdAt}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onCreatedAtChange}
+          />
+        ) : undefined,
         get: (row) => row.createdAt,
         mode: 'date',
         size: 220,
@@ -105,7 +153,15 @@ export function useMaterialReceiptColumns(params: {
       col.custom({
         id: 'status',
         header: intl.formatMessage({ id: 'receipts.fields.status' }),
-        size: 140,
+        headerFilter: columnFilters ? (
+          <MaterialReceiptStatusColumnFilter
+            value={columnFilters.statuses}
+            options={statusFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onStatusesChange}
+          />
+        ) : undefined,
+        size: columnFilters ? 160 : 140,
         enableSorting: false,
         cell: (row) => (
           <Badge
@@ -138,7 +194,7 @@ export function useMaterialReceiptColumns(params: {
               type="button"
               mode="icon"
               size="sm"
-              onClick={() => params.onView(row)}
+              onClick={() => onView(row)}
             >
               <Eye className="size-4" />
             </DataGridActionButton>
@@ -146,5 +202,5 @@ export function useMaterialReceiptColumns(params: {
         ),
       }),
     ];
-  }, [intl, params]);
+  }, [columnFilters, intl, onView, statusFilterOptions]);
 }

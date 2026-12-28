@@ -29,8 +29,18 @@ export const handoverKeys = {
   lists: () => [...handoverKeys.all, 'list'] as const,
   list: (filters: HandoverListFilters) =>
     [...handoverKeys.lists(), filters] as const,
-  summary: (userId: string | null, search: string) =>
-    [...handoverKeys.all, 'filter-summary', userId, search] as const,
+  summary: (
+    userId: string | null,
+    search: string,
+    filter?: HandoverListFilters['filter'],
+  ) =>
+    [
+      ...handoverKeys.all,
+      'filter-summary',
+      userId,
+      search,
+      filter ?? null,
+    ] as const,
   detail: (id: string) => [...handoverKeys.all, 'detail', id] as const,
   history: (id: string) => [...handoverKeys.all, 'history', id] as const,
 };
@@ -48,11 +58,15 @@ export function useHandoversQuery(
   });
 }
 
-export function useHandoverFilterSummaryQuery(search: string, enabled = true) {
+export function useHandoverFilterSummaryQuery(
+  search: string,
+  enabled = true,
+  filter?: HandoverListFilters['filter'],
+) {
   const { userId } = useUser();
   return useQuery({
-    queryKey: handoverKeys.summary(userId, search),
-    queryFn: ({ signal }) => loadHandoverFilterSummary(search, signal),
+    queryKey: handoverKeys.summary(userId, search, filter),
+    queryFn: ({ signal }) => loadHandoverFilterSummary(search, filter, signal),
     enabled,
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey[3] === userId ? previousData : undefined,

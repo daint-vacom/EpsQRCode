@@ -38,6 +38,7 @@ export const safetyInspectionKeys = {
     userId: string | null,
     search: string,
     inspectionTypeId: string,
+    filter?: SafetyInspectionListFilters['filter'],
   ) =>
     [
       ...safetyInspectionKeys.all,
@@ -45,6 +46,7 @@ export const safetyInspectionKeys = {
       userId,
       search,
       inspectionTypeId,
+      filter ?? null,
     ] as const,
   list: (materialId: string) =>
     [...safetyInspectionKeys.all, 'material', materialId] as const,
@@ -99,6 +101,7 @@ export function useSafetyInspectionFilterSummaryQuery(
   search: string,
   inspectionTypeId: string,
   enabled = true,
+  filter?: SafetyInspectionListFilters['filter'],
 ) {
   const { userId } = useUser();
 
@@ -107,9 +110,15 @@ export function useSafetyInspectionFilterSummaryQuery(
       userId,
       search,
       inspectionTypeId,
+      filter,
     ),
     queryFn: ({ signal }) =>
-      loadSafetyInspectionFilterSummary(search, inspectionTypeId, signal),
+      loadSafetyInspectionFilterSummary(
+        search,
+        inspectionTypeId,
+        filter,
+        signal,
+      ),
     enabled,
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey[3] === userId ? previousData : undefined,

@@ -7,6 +7,10 @@
 import { useMemo } from 'react';
 import { MaterialGroupIdentity } from '@/project/material-groups/components/material-group-identity';
 import { MaterialAssetTypeBadge } from '@/project/materials/components/material-value-badges';
+import {
+  buildMaterialAssetTypeFilterOptions,
+  buildMaterialAvailabilityFilterOptions,
+} from '@/project/materials/table/material-column-filters';
 import type { ColumnDef, ColumnPinningState } from '@tanstack/react-table';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useIntl } from 'react-intl';
@@ -23,6 +27,14 @@ import {
 } from '@/components/ui/tooltip';
 import { MaterialIdentity } from '@/components/material-identity';
 import type { MaterialModel } from '../model/material-model';
+import type { MaterialModelTableColumnFiltersParams } from './material-model-column-filters';
+import {
+  MaterialModelAssetTypeColumnFilter,
+  MaterialModelAvailabilityColumnFilter,
+  MaterialModelDescriptionColumnFilter,
+  MaterialModelGroupColumnFilter,
+  MaterialModelIdentityColumnFilter,
+} from './material-model-column-filters.generated';
 
 export const MATERIAL_MODEL_COLUMN_PINNING: ColumnPinningState = {
   right: ['actions'],
@@ -34,6 +46,7 @@ export interface UseMaterialModelColumnsParams {
   canManage: boolean;
   pendingAvailabilityIds: ReadonlySet<string>;
   groupNameById: ReadonlyMap<string, string>;
+  columnFilters?: MaterialModelTableColumnFiltersParams;
   onAvailabilityChange: (row: MaterialModel, isActive: boolean) => void;
 }
 
@@ -43,9 +56,20 @@ export function useMaterialModelColumns({
   canManage,
   pendingAvailabilityIds,
   groupNameById,
+  columnFilters,
   onAvailabilityChange,
 }: UseMaterialModelColumnsParams): ColumnDef<MaterialModel>[] {
   const intl = useIntl();
+  const hasColumnFilters = Boolean(columnFilters);
+  const availabilityFilterOptions = useMemo(
+    () =>
+      hasColumnFilters ? buildMaterialAvailabilityFilterOptions(intl) : [],
+    [hasColumnFilters, intl],
+  );
+  const assetTypeFilterOptions = useMemo(
+    () => (hasColumnFilters ? buildMaterialAssetTypeFilterOptions(intl) : []),
+    [hasColumnFilters, intl],
+  );
 
   return useMemo(() => {
     const col = createColumnHelpers<MaterialModel>();
@@ -57,7 +81,16 @@ export function useMaterialModelColumns({
         header: intl.formatMessage({
           id: 'materialModels.fields.availability',
         }),
-        size: 80,
+        headerFilter: columnFilters ? (
+          <MaterialModelAvailabilityColumnFilter
+            value={columnFilters.availability}
+            options={availabilityFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onAvailabilityChange}
+          />
+        ) : undefined,
+        headerClassName: columnFilters ? 'min-w-[120px]' : undefined,
+        size: columnFilters ? 120 : 80,
         enableSorting: false,
         cell: (row) => (
           <Switch
@@ -78,6 +111,13 @@ export function useMaterialModelColumns({
       col.custom({
         id: 'identity',
         header: intl.formatMessage({ id: 'materialModels.columns.identity' }),
+        headerFilter: columnFilters ? (
+          <MaterialModelIdentityColumnFilter
+            value={columnFilters.identity}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onIdentityChange}
+          />
+        ) : undefined,
         headerClassName: 'min-w-[260px]',
         size: 320,
         enableSorting: false,
@@ -94,7 +134,16 @@ export function useMaterialModelColumns({
         header: intl.formatMessage({
           id: 'project.materials.fields.assetTypeShort',
         }),
-        size: 100,
+        headerFilter: columnFilters ? (
+          <MaterialModelAssetTypeColumnFilter
+            value={columnFilters.assetTypes}
+            options={assetTypeFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onAssetTypesChange}
+          />
+        ) : undefined,
+        headerClassName: columnFilters ? 'min-w-[140px]' : undefined,
+        size: columnFilters ? 140 : 100,
         enableSorting: false,
         cell: (row) => (
           <MaterialAssetTypeBadge value={row.assetType} showEmpty />
@@ -103,6 +152,14 @@ export function useMaterialModelColumns({
       col.custom({
         id: 'group',
         header: intl.formatMessage({ id: 'materialGroups.columns.groupShort' }),
+        headerFilter: columnFilters ? (
+          <MaterialModelGroupColumnFilter
+            value={columnFilters.groupIds}
+            options={columnFilters.groupOptions}
+            disabled={columnFilters.disabled || columnFilters.groupsLoading}
+            onChange={columnFilters.onGroupIdsChange}
+          />
+        ) : undefined,
         size: 220,
         enableSorting: false,
         cell: (row) => {
@@ -115,6 +172,13 @@ export function useMaterialModelColumns({
       col.custom({
         id: 'description',
         header: intl.formatMessage({ id: 'materialModels.fields.description' }),
+        headerFilter: columnFilters ? (
+          <MaterialModelDescriptionColumnFilter
+            value={columnFilters.description}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onDescriptionChange}
+          />
+        ) : undefined,
         cellClassName: 'align-top',
         size: 240,
         enableSorting: false,
@@ -186,6 +250,9 @@ export function useMaterialModelColumns({
 
     return columns;
   }, [
+    assetTypeFilterOptions,
+    availabilityFilterOptions,
+    columnFilters,
     intl,
     onEdit,
     onDelete,

@@ -26,13 +26,17 @@ export async function loadHandovers(
 
 export async function loadHandoverFilterSummary(
   search = '',
+  filter?: HandoverListFilters['filter'],
   signal?: AbortSignal,
 ): Promise<HandoverFilterSummary> {
   assertSupabaseConfigured();
   return request(
     supabaseApi.post(
       '/rpc/get_handover_filter_summary',
-      { p_search: search.trim() || null },
+      {
+        p_search: search.trim() || null,
+        p_filter: filter ?? null,
+      },
       { signal },
     ),
   );

@@ -20,15 +20,36 @@ import {
   SafetyInspectionStatusBadge,
 } from '../components/safety-inspection-schedule-cells';
 import type { MaterialSafetyInspectionQueueRow } from '../model/safety-inspection';
+import {
+  buildSafetyInspectionQueueStatusFilterOptions,
+  type SafetyInspectionQueueTableColumnFiltersParams,
+} from './safety-inspection-queue-column-filters';
+import {
+  SafetyInspectionQueueIdentityColumnFilter,
+  SafetyInspectionQueueInspectionTypeColumnFilter,
+  SafetyInspectionQueueLastInspectionColumnFilter,
+  SafetyInspectionQueueNextDueColumnFilter,
+  SafetyInspectionQueueStatusColumnFilter,
+} from './safety-inspection-queue-column-filters.generated';
 
 export interface UseMaterialSafetyInspectionQueueColumnsParams {
   canManage: boolean;
+  columnFilters?: SafetyInspectionQueueTableColumnFiltersParams;
 }
 
 export function useMaterialSafetyInspectionQueueColumns(
   params: UseMaterialSafetyInspectionQueueColumnsParams,
 ): ColumnDef<MaterialSafetyInspectionQueueRow>[] {
   const intl = useIntl();
+  const { canManage, columnFilters } = params;
+  const hasColumnFilters = Boolean(columnFilters);
+  const statusFilterOptions = useMemo(
+    () =>
+      hasColumnFilters
+        ? buildSafetyInspectionQueueStatusFilterOptions(intl)
+        : [],
+    [hasColumnFilters, intl],
+  );
 
   return useMemo(() => {
     const col = createColumnHelpers<MaterialSafetyInspectionQueueRow>();
@@ -39,6 +60,14 @@ export function useMaterialSafetyInspectionQueueColumns(
         header: intl.formatMessage({
           id: 'project.materials.safetyInspection.queue.status',
         }),
+        headerFilter: columnFilters ? (
+          <SafetyInspectionQueueStatusColumnFilter
+            value={columnFilters.statuses}
+            options={statusFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onStatusesChange}
+          />
+        ) : undefined,
         size: 165,
         enableSorting: false,
         cell: (row) => <SafetyInspectionStatusBadge status={row.status} />,
@@ -60,6 +89,13 @@ export function useMaterialSafetyInspectionQueueColumns(
       col.custom({
         id: 'identity',
         header: intl.formatMessage({ id: 'project.materials.fields.identity' }),
+        headerFilter: columnFilters ? (
+          <SafetyInspectionQueueIdentityColumnFilter
+            value={columnFilters.identity}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onIdentityChange}
+          />
+        ) : undefined,
         headerClassName: 'min-w-[260px]',
         size: 320,
         enableSorting: false,
@@ -70,6 +106,16 @@ export function useMaterialSafetyInspectionQueueColumns(
         header: intl.formatMessage({
           id: 'project.materials.safetyInspection.type',
         }),
+        headerFilter: columnFilters ? (
+          <SafetyInspectionQueueInspectionTypeColumnFilter
+            value={columnFilters.inspectionTypeIds}
+            options={columnFilters.inspectionTypeOptions}
+            disabled={
+              columnFilters.disabled || columnFilters.inspectionTypesLoading
+            }
+            onChange={columnFilters.onInspectionTypeIdsChange}
+          />
+        ) : undefined,
         get: (row) => row.typeName,
         size: 200,
         enableSorting: false,
@@ -79,6 +125,13 @@ export function useMaterialSafetyInspectionQueueColumns(
         header: intl.formatMessage({
           id: 'project.materials.safetyInspection.queue.lastInspection',
         }),
+        headerFilter: columnFilters ? (
+          <SafetyInspectionQueueLastInspectionColumnFilter
+            value={columnFilters.lastInspection}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onLastInspectionChange}
+          />
+        ) : undefined,
         get: (row) => row.lastInspectedAt,
         mode: 'date',
         size: 170,
@@ -89,6 +142,13 @@ export function useMaterialSafetyInspectionQueueColumns(
         header: intl.formatMessage({
           id: 'project.materials.safetyInspection.queue.nextDue',
         }),
+        headerFilter: columnFilters ? (
+          <SafetyInspectionQueueNextDueColumnFilter
+            value={columnFilters.nextDue}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onNextDueChange}
+          />
+        ) : undefined,
         size: 190,
         enableSorting: false,
         cell: (row) => (
@@ -110,11 +170,11 @@ export function useMaterialSafetyInspectionQueueColumns(
             typeId={row.typeId}
             activeInspectionId={row.activeInspectionId}
             hasChecklist={row.hasChecklist}
-            canManage={params.canManage}
+            canManage={canManage}
             returnTo={ROUTES.PROJECT.MATERIALS_REQUIRING_INSPECTION}
           />
         ),
       }),
     ];
-  }, [intl, params.canManage]);
+  }, [canManage, columnFilters, intl, statusFilterOptions]);
 }

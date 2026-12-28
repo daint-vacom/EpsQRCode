@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { EpsEmployeeCatalogEntry } from '@/project/custodians/model/custodian';
 import {
   MaterialGroupFilterSidebar,
@@ -8,6 +8,7 @@ import { useMaterialGroupsQuery } from '@/project/material-groups/hooks/use-mate
 import type { MaterialGroup } from '@/project/material-groups/model/material-group';
 import { getMaterialGroupDescendantIds } from '@/project/material-groups/model/material-group-tree';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
+import { useColumnFilterAst } from '@/project/shared/filters/use-column-filter-ast';
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -33,6 +34,7 @@ import { DataGridHeader } from '@/components/ui/data-grid-header';
 import { DataGridPagination } from '@/components/ui/data-grid-pagination';
 import { DataGridTable } from '@/components/ui/data-grid-table';
 import { ErrorState } from '@/components/ui/error-state';
+import type { DateRangeValue } from '@/components/ui/filters/range-filter';
 import { SearchInput } from '@/components/ui/inputs/search-input';
 import { OptionSelect, type SelectOption } from '@/components/ui/option-select';
 import { PageHeader } from '@/components/ui/page-header';
@@ -56,6 +58,11 @@ import type {
   MaterialSafetyInspectionQueueChartPoint,
   MaterialSafetyInspectionQueueFilters,
 } from '../model/safety-inspection';
+import {
+  SAFETY_INSPECTION_QUEUE_COLUMN_FILTER_BINDINGS,
+  toSafetyInspectionQueueTypeFilterOptions,
+  type SafetyInspectionQueueTableColumnFiltersParams,
+} from '../table/safety-inspection-queue-column-filters';
 import { useMaterialSafetyInspectionQueueColumns } from '../table/safety-inspection-queue.columns.generated';
 
 const DEFAULT_PAGE_SIZE = 25;
@@ -105,17 +112,30 @@ export function MaterialsRequiringSafetyInspectionPage() {
     pageIndex: 0,
     pageSize: DEFAULT_PAGE_SIZE,
   });
+  const handleResetPageIndex = useCallback(() => {
+    setPagination((current) =>
+      current.pageIndex === 0 ? current : { ...current, pageIndex: 0 },
+    );
+  }, []);
+  const columnFilters = useColumnFilterAst(
+    SAFETY_INSPECTION_QUEUE_COLUMN_FILTER_BINDINGS,
+    { onFilterChange: handleResetPageIndex },
+  );
+  const hasColumnFilter = columnFilters.sanitizedAst.rules.length > 0;
   const filters = useMemo<MaterialSafetyInspectionQueueFilters>(
     () => ({
       search: search.trim() || undefined,
       groupIds,
       status,
       ownerPartyId: ownerPartyId || undefined,
+      ...(hasColumnFilter ? { filter: columnFilters.sanitizedAst } : {}),
       page: pagination.pageIndex + 1,
       pageSize: pagination.pageSize,
     }),
     [
+      columnFilters.sanitizedAst,
       groupIds,
+      hasColumnFilter,
       ownerPartyId,
       pagination.pageIndex,
       pagination.pageSize,
@@ -194,7 +214,52 @@ export function MaterialsRequiringSafetyInspectionPage() {
     () => new Map(Object.entries(query.data?.groupCounts ?? {})),
     [query.data?.groupCounts],
   );
-  const columns = useMaterialSafetyInspectionQueueColumns({ canManage });
+  const inspectionTypeFilterOptions = useMemo(
+    () =>
+      toSafetyInspectionQueueTypeFilterOptions(
+        query.data?.inspectionTypes ?? [],
+      ),
+    [query.data?.inspectionTypes],
+  );
+  const tableColumnFilters =
+    useMemo<SafetyInspectionQueueTableColumnFiltersParams>(
+      () => ({
+        disabled: isPermissionsPending || !canView,
+        statuses: Array.isArray(columnFilters.values.status)
+          ? (columnFilters.values.status as string[])
+          : [],
+        onStatusesChange: (value) => columnFilters.setValue('status', value),
+        identity:
+          typeof columnFilters.values.identity === 'string'
+            ? columnFilters.values.identity
+            : '',
+        onIdentityChange: (value) => columnFilters.setValue('identity', value),
+        inspectionTypeIds: Array.isArray(columnFilters.values.inspectionType)
+          ? (columnFilters.values.inspectionType as string[])
+          : [],
+        inspectionTypeOptions: inspectionTypeFilterOptions,
+        inspectionTypesLoading: query.isPending,
+        onInspectionTypeIdsChange: (value) =>
+          columnFilters.setValue('inspectionType', value),
+        lastInspection: (columnFilters.values.lastInspection ??
+          {}) as DateRangeValue,
+        onLastInspectionChange: (value) =>
+          columnFilters.setValue('lastInspection', value),
+        nextDue: (columnFilters.values.nextDue ?? {}) as DateRangeValue,
+        onNextDueChange: (value) => columnFilters.setValue('nextDue', value),
+      }),
+      [
+        canView,
+        columnFilters,
+        inspectionTypeFilterOptions,
+        isPermissionsPending,
+        query.isPending,
+      ],
+    );
+  const columns = useMaterialSafetyInspectionQueueColumns({
+    canManage,
+    columnFilters: tableColumnFilters,
+  });
   const table = useReactTable({
     data: items,
     columns,

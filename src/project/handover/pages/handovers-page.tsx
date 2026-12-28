@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ROUTES } from '@/constants/routes';
+import { useCustodiansQuery } from '@/project/custodians/hooks/use-custodians';
 import { FilterCountChips } from '@/project/shared/filter-count-chips';
+import { useColumnFilterAst } from '@/project/shared/filters/use-column-filter-ast';
 import { ProjectFilterModeSwitcher } from '@/project/shared/project-filter-mode.generated';
 import {
   getCoreRowModel,
@@ -23,6 +25,7 @@ import { DataGridHeaderMenu } from '@/components/ui/data-grid-header-menu';
 import { DataGridPagination } from '@/components/ui/data-grid-pagination';
 import { DataGridTable } from '@/components/ui/data-grid-table';
 import { ErrorState } from '@/components/ui/error-state';
+import type { DateRangeValue } from '@/components/ui/filters/range-filter';
 import { SearchInput } from '@/components/ui/inputs/search-input';
 import { PageHeader } from '@/components/ui/page-header';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
@@ -32,6 +35,11 @@ import {
 } from '../hooks/use-handovers';
 import type { HandoverListFilters } from '../model/handover';
 import { HANDOVER_PERMISSION_CODES } from '../model/handover-permissions';
+import {
+  HANDOVER_COLUMN_FILTER_BINDINGS,
+  toHandoverPartyFilterOptions,
+  type HandoverTableColumnFiltersParams,
+} from '../table/handover-column-filters';
 import {
   HANDOVER_DOCUMENT_COLUMN_PINNING,
   useHandoverDocumentColumns,
@@ -98,27 +106,99 @@ export function HandoversPage() {
     pageSize: 20,
   });
   const { pageIndex, pageSize } = pagination;
+  const handleResetPageIndex = useCallback(() => {
+    setPagination((current) =>
+      current.pageIndex === 0 ? current : { ...current, pageIndex: 0 },
+    );
+  }, []);
+  const columnFilters = useColumnFilterAst(HANDOVER_COLUMN_FILTER_BINDINGS, {
+    onFilterChange: handleResetPageIndex,
+  });
+  const hasColumnFilter = columnFilters.sanitizedAst.rules.length > 0;
   const filters = useMemo<HandoverListFilters>(
     () => ({
       search: search.trim() || undefined,
       relationship: relationship || undefined,
       status: (status || undefined) as HandoverListFilters['status'],
       type: (type || undefined) as HandoverListFilters['type'],
+      ...(hasColumnFilter ? { filter: columnFilters.sanitizedAst } : {}),
       page: pageIndex + 1,
       pageSize,
     }),
-    [relationship, search, status, type, pageIndex, pageSize],
+    [
+      columnFilters.sanitizedAst,
+      hasColumnFilter,
+      relationship,
+      search,
+      status,
+      type,
+      pageIndex,
+      pageSize,
+    ],
   );
   const query = useHandoversQuery(filters, isPermissionsPending || canView);
   const summaryQuery = useHandoverFilterSummaryQuery(
     search.trim(),
     !isPermissionsPending && canView,
+    hasColumnFilter ? columnFilters.sanitizedAst : undefined,
+  );
+  const partiesQuery = useCustodiansQuery(
+    false,
+    !isPermissionsPending && canView,
+  );
+  const partyFilterOptions = useMemo(
+    () => toHandoverPartyFilterOptions(partiesQuery.data ?? []),
+    [partiesQuery.data],
+  );
+  const tableColumnFilters = useMemo<HandoverTableColumnFiltersParams>(
+    () => ({
+      disabled: isPermissionsPending || !canView,
+      createdAt: (columnFilters.values.createdAt ?? {}) as DateRangeValue,
+      onCreatedAtChange: (value) => columnFilters.setValue('createdAt', value),
+      code:
+        typeof columnFilters.values.code === 'string'
+          ? columnFilters.values.code
+          : '',
+      onCodeChange: (value) => columnFilters.setValue('code', value),
+      types: Array.isArray(columnFilters.values.type)
+        ? (columnFilters.values.type as string[])
+        : [],
+      onTypesChange: (value) => columnFilters.setValue('type', value),
+      senderPartyIds: Array.isArray(columnFilters.values.senderParty)
+        ? (columnFilters.values.senderParty as string[])
+        : [],
+      onSenderPartyIdsChange: (value) =>
+        columnFilters.setValue('senderParty', value),
+      recipientPartyIds: Array.isArray(columnFilters.values.recipientParty)
+        ? (columnFilters.values.recipientParty as string[])
+        : [],
+      onRecipientPartyIdsChange: (value) =>
+        columnFilters.setValue('recipientParty', value),
+      partyOptions: partyFilterOptions,
+      partiesLoading: partiesQuery.isPending,
+      statuses: Array.isArray(columnFilters.values.status)
+        ? (columnFilters.values.status as string[])
+        : [],
+      onStatusesChange: (value) => columnFilters.setValue('status', value),
+    }),
+    [
+      canView,
+      columnFilters,
+      isPermissionsPending,
+      partiesQuery.isPending,
+      partyFilterOptions,
+    ],
   );
   const summary = summaryQuery.data;
   const records = query.data?.items ?? [];
-  const columns = useHandoverDocumentColumns({
-    onView: (row) =>
+  const onView = useCallback(
+    (row: (typeof records)[number]) =>
       navigate(ROUTES.PROJECT.HANDOVER_DETAIL.replace(':id', row.id)),
+    [navigate],
+  );
+  const columns = useHandoverDocumentColumns({
+    onView,
+    columnFilters: tableColumnFilters,
   });
   const table = useReactTable({
     data: records,
@@ -135,7 +215,7 @@ export function HandoversPage() {
     onPaginationChange: setPagination,
   });
   const emptyMessage =
-    search.trim() || status || type
+    search.trim() || status || type || hasColumnFilter
       ? intl.formatMessage({ id: 'project.handover.empty.search' })
       : intl.formatMessage({ id: 'project.handover.empty.list' });
 

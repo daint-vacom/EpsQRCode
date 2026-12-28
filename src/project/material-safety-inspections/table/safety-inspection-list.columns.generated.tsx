@@ -16,6 +16,18 @@ import {
 } from '@/components/ui/data-grid-columns';
 import { MaterialIdentity } from '@/components/material-identity';
 import type { SafetyInspectionListRow } from '../model/safety-inspection';
+import {
+  buildSafetyInspectionResultFilterOptions,
+  type SafetyInspectionTableColumnFiltersParams,
+} from './safety-inspection-column-filters';
+import {
+  SafetyInspectionCodeColumnFilter,
+  SafetyInspectionInspectedAtColumnFilter,
+  SafetyInspectionInspectionTypeColumnFilter,
+  SafetyInspectionInspectorNameColumnFilter,
+  SafetyInspectionMaterialColumnFilter,
+  SafetyInspectionResultColumnFilter,
+} from './safety-inspection-column-filters.generated';
 
 export const SAFETY_INSPECTION_LIST_ROW_COLUMN_PINNING: ColumnPinningState = {
   right: ['actions'],
@@ -23,13 +35,20 @@ export const SAFETY_INSPECTION_LIST_ROW_COLUMN_PINNING: ColumnPinningState = {
 
 export interface UseSafetyInspectionListColumnsParams {
   onView: (row: SafetyInspectionListRow) => void;
+  columnFilters?: SafetyInspectionTableColumnFiltersParams;
 }
 
 export function useSafetyInspectionListColumns(
   params: UseSafetyInspectionListColumnsParams,
 ): ColumnDef<SafetyInspectionListRow>[] {
   const intl = useIntl();
-  const { onView } = params;
+  const { onView, columnFilters } = params;
+  const hasColumnFilters = Boolean(columnFilters);
+  const resultFilterOptions = useMemo(
+    () =>
+      hasColumnFilters ? buildSafetyInspectionResultFilterOptions(intl) : [],
+    [hasColumnFilters, intl],
+  );
 
   return useMemo(() => {
     const col = createColumnHelpers<SafetyInspectionListRow>();
@@ -40,6 +59,13 @@ export function useSafetyInspectionListColumns(
         header: intl.formatMessage({
           id: 'project.materials.safetyInspection.list.code',
         }),
+        headerFilter: columnFilters ? (
+          <SafetyInspectionCodeColumnFilter
+            value={columnFilters.code}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onCodeChange}
+          />
+        ) : undefined,
         get: (row) => row.code,
         size: 175,
         enableSorting: false,
@@ -49,6 +75,13 @@ export function useSafetyInspectionListColumns(
         header: intl.formatMessage({
           id: 'project.materials.safetyInspection.list.inspectedAt',
         }),
+        headerFilter: columnFilters ? (
+          <SafetyInspectionInspectedAtColumnFilter
+            value={columnFilters.inspectedAt}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onInspectedAtChange}
+          />
+        ) : undefined,
         get: (row) => row.inspectedAt,
         mode: 'datetime',
         size: 190,
@@ -59,6 +92,13 @@ export function useSafetyInspectionListColumns(
         header: intl.formatMessage({
           id: 'project.materials.safetyInspection.list.material',
         }),
+        headerFilter: columnFilters ? (
+          <SafetyInspectionMaterialColumnFilter
+            value={columnFilters.material}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onMaterialChange}
+          />
+        ) : undefined,
         headerClassName: 'min-w-[250px]',
         size: 310,
         enableSorting: false,
@@ -71,6 +111,16 @@ export function useSafetyInspectionListColumns(
         header: intl.formatMessage({
           id: 'project.materials.safetyInspection.type',
         }),
+        headerFilter: columnFilters ? (
+          <SafetyInspectionInspectionTypeColumnFilter
+            value={columnFilters.inspectionTypeIds}
+            options={columnFilters.inspectionTypeOptions}
+            disabled={
+              columnFilters.disabled || columnFilters.inspectionTypesLoading
+            }
+            onChange={columnFilters.onInspectionTypeIdsChange}
+          />
+        ) : undefined,
         get: (row) => row.inspectionTypeName,
         size: 200,
         enableSorting: false,
@@ -80,6 +130,13 @@ export function useSafetyInspectionListColumns(
         header: intl.formatMessage({
           id: 'project.materials.safetyInspection.list.inspector',
         }),
+        headerFilter: columnFilters ? (
+          <SafetyInspectionInspectorNameColumnFilter
+            value={columnFilters.inspectorName}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onInspectorNameChange}
+          />
+        ) : undefined,
         get: (row) => row.inspectorName,
         size: 220,
         enableSorting: false,
@@ -89,6 +146,14 @@ export function useSafetyInspectionListColumns(
         header: intl.formatMessage({
           id: 'project.materials.safetyInspection.list.result',
         }),
+        headerFilter: columnFilters ? (
+          <SafetyInspectionResultColumnFilter
+            value={columnFilters.results}
+            options={resultFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onResultsChange}
+          />
+        ) : undefined,
         size: 180,
         enableSorting: false,
         cell: (row) => (
@@ -131,5 +196,5 @@ export function useSafetyInspectionListColumns(
         ),
       }),
     ];
-  }, [intl, onView]);
+  }, [columnFilters, intl, onView, resultFilterOptions]);
 }

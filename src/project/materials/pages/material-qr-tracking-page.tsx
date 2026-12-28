@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ROUTES } from '@/constants/routes';
 import { useCustodiansQuery } from '@/project/custodians/hooks/use-custodians';
 import type { EpsEmployeeCatalogEntry } from '@/project/custodians/model/custodian';
@@ -13,6 +13,7 @@ import {
   MATERIAL_LABEL_SELECTION_STATE_KEY,
   storeMaterialLabelSelection,
 } from '@/project/material-labels/utils/material-label-print-selection';
+import { useColumnFilterAst } from '@/project/shared/filters/use-column-filter-ast';
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -37,6 +38,10 @@ import { DataGridHeaderMenu } from '@/components/ui/data-grid-header-menu';
 import { DataGridPagination } from '@/components/ui/data-grid-pagination';
 import { DataGridTable } from '@/components/ui/data-grid-table';
 import { ErrorState } from '@/components/ui/error-state';
+import type {
+  DateRangeValue,
+  NumberRangeValue,
+} from '@/components/ui/filters/range-filter';
 import { SearchInput } from '@/components/ui/inputs/search-input';
 import { OptionSelect } from '@/components/ui/option-select';
 import { PageHeader } from '@/components/ui/page-header';
@@ -60,6 +65,10 @@ import type {
   MaterialQrTrackingMetric,
   MaterialQrTrackingRow,
 } from '../model/material-qr-tracking';
+import {
+  MATERIAL_QR_TRACKING_COLUMN_FILTER_BINDINGS,
+  type MaterialQrTrackingTableColumnFiltersParams,
+} from '../table/material-qr-tracking-column-filters';
 import {
   MATERIAL_QR_TRACKING_ROW_COLUMN_PINNING,
   useMaterialQrTrackingColumns,
@@ -127,16 +136,29 @@ export function MaterialQrTrackingPage() {
       groupId ? [...getMaterialGroupDescendantIds(groups, groupId)] : undefined,
     [groupId, groups],
   );
+  const handleResetPageIndex = useCallback(() => {
+    setPagination((current) =>
+      current.pageIndex === 0 ? current : { ...current, pageIndex: 0 },
+    );
+  }, []);
+  const columnFilters = useColumnFilterAst(
+    MATERIAL_QR_TRACKING_COLUMN_FILTER_BINDINGS,
+    { onFilterChange: handleResetPageIndex },
+  );
+  const hasReportFilter = columnFilters.sanitizedAst.rules.length > 0;
   const filters = useMemo<MaterialListFilters>(
     () => ({
       search: search.trim() || undefined,
       ownerPartyId: ownerPartyId || undefined,
       groupIds,
       scanState,
+      ...(hasReportFilter ? { reportFilter: columnFilters.sanitizedAst } : {}),
       page: pagination.pageIndex + 1,
       pageSize: pagination.pageSize,
     }),
     [
+      columnFilters.sanitizedAst,
+      hasReportFilter,
       ownerPartyId,
       groupIds,
       pagination.pageIndex,
@@ -150,9 +172,40 @@ export function MaterialQrTrackingPage() {
       search: search.trim() || undefined,
       ownerPartyId: ownerPartyId || undefined,
       groupIds,
+      ...(hasReportFilter ? { reportFilter: columnFilters.sanitizedAst } : {}),
     },
     canView && !isPermissionsPending,
   );
+  const tableColumnFilters =
+    useMemo<MaterialQrTrackingTableColumnFiltersParams>(
+      () => ({
+        disabled: isPermissionsPending || !canView,
+        availability:
+          typeof columnFilters.values.availability === 'string'
+            ? columnFilters.values.availability
+            : '',
+        onAvailabilityChange: (value) =>
+          columnFilters.setValue('availability', value),
+        qrCode:
+          typeof columnFilters.values.qrCode === 'string'
+            ? columnFilters.values.qrCode
+            : '',
+        onQrCodeChange: (value) => columnFilters.setValue('qrCode', value),
+        identity:
+          typeof columnFilters.values.identity === 'string'
+            ? columnFilters.values.identity
+            : '',
+        onIdentityChange: (value) => columnFilters.setValue('identity', value),
+        scanCount: (columnFilters.values.scanCount ?? {}) as NumberRangeValue,
+        onScanCountChange: (value) =>
+          columnFilters.setValue('scanCount', value),
+        lastPrintedAt: (columnFilters.values.lastPrintedAt ??
+          {}) as DateRangeValue,
+        onLastPrintedAtChange: (value) =>
+          columnFilters.setValue('lastPrintedAt', value),
+      }),
+      [canView, columnFilters, isPermissionsPending],
+    );
   const materialsQuery = useMaterialsQuery(
     filters,
     canView && !isPermissionsPending,
@@ -295,6 +348,7 @@ export function MaterialQrTrackingPage() {
   const columns = useMaterialQrTrackingColumns({
     canManage,
     pendingAvailabilityIds,
+    columnFilters: tableColumnFilters,
     onAvailabilityChange: async (material, isActive) => {
       if (!canManage || pendingAvailabilityIds.has(material.id)) return;
       setPendingAvailabilityIds((current) => new Set(current).add(material.id));

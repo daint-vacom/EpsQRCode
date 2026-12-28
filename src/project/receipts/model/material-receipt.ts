@@ -12,10 +12,7 @@ import { z } from 'zod';
 import { formatMessage } from '@/lib/validation/messages';
 
 export type MaterialReceiptStatus =
-  | 'draft'
-  | 'handover'
-  | 'completed'
-  | 'cancelled';
+  'draft' | 'handover' | 'completed' | 'cancelled';
 
 export interface MaterialReceiptWarehouseSnapshot {
   id: string;
@@ -244,6 +241,10 @@ export interface MaterialReceiptListFilters {
   pageSize?: number;
   dateFrom?: string;
   dateTo?: string;
+  filter?: {
+    conjunction: 'and' | 'or';
+    rules: unknown[];
+  };
 }
 
 export interface MaterialReceiptSelectOption {

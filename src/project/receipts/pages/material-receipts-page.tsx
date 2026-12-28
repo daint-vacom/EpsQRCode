@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ROUTES } from '@/constants/routes';
+import { useCustodiansQuery } from '@/project/custodians/hooks/use-custodians';
 import { HANDOVER_PERMISSION_CODES } from '@/project/handover/model/handover-permissions';
 import { FilterCountChips } from '@/project/shared/filter-count-chips';
+import { useColumnFilterAst } from '@/project/shared/filters/use-column-filter-ast';
 import { ProjectFilterModeSwitcher } from '@/project/shared/project-filter-mode.generated';
 import { WarehouseSelect } from '@/project/warehouses/components/warehouse-select';
 import { getCoreRowModel, useReactTable } from '@tanstack/react-table';
@@ -20,6 +22,7 @@ import { DataGridHeaderMenu } from '@/components/ui/data-grid-header-menu';
 import { DataGridPagination } from '@/components/ui/data-grid-pagination';
 import { DataGridTable } from '@/components/ui/data-grid-table';
 import { ErrorState } from '@/components/ui/error-state';
+import type { DateRangeValue } from '@/components/ui/filters/range-filter';
 import { SearchInput } from '@/components/ui/inputs/search-input';
 import { PageHeader } from '@/components/ui/page-header';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
@@ -30,6 +33,11 @@ import {
 } from '../hooks/use-material-receipts';
 import type { MaterialReceiptStatus } from '../model/material-receipt';
 import { MATERIAL_RECEIPT_PERMISSION_CODES } from '../model/material-receipt';
+import {
+  MATERIAL_RECEIPT_COLUMN_FILTER_BINDINGS,
+  toMaterialReceiptWarehouseFilterOptions,
+  type MaterialReceiptTableColumnFiltersParams,
+} from '../table/material-receipt-column-filters';
 import {
   MATERIAL_RECEIPT_COLUMN_PINNING,
   useMaterialReceiptColumns,
@@ -79,23 +87,76 @@ export function MaterialReceiptsPage() {
   const filterMode = selectedFilterMode ?? filterModes[0].value;
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(20);
+  const handleResetPageIndex = useCallback(() => setPageIndex(0), []);
+  const columnFilters = useColumnFilterAst(
+    MATERIAL_RECEIPT_COLUMN_FILTER_BINDINGS,
+    { onFilterChange: handleResetPageIndex },
+  );
+  const hasColumnFilter = columnFilters.sanitizedAst.rules.length > 0;
   const query = useMaterialReceiptsQuery(
     {
       search,
       relationship: relationship || undefined,
       ...(status ? { status } : {}),
       ...(warehouseId ? { warehouseId } : {}),
+      ...(hasColumnFilter ? { filter: columnFilters.sanitizedAst } : {}),
       page: pageIndex + 1,
       pageSize,
     },
     !requestableOnly && (isPermissionsPending || canView || canManage),
+  );
+  const partiesQuery = useCustodiansQuery(
+    false,
+    !requestableOnly && !isPermissionsPending && (canView || canManage),
+  );
+  const warehouseFilterOptions = useMemo(
+    () => toMaterialReceiptWarehouseFilterOptions(partiesQuery.data ?? []),
+    [partiesQuery.data],
+  );
+  const tableColumnFilters = useMemo<MaterialReceiptTableColumnFiltersParams>(
+    () => ({
+      disabled: isPermissionsPending || (!canView && !canManage),
+      receipt:
+        typeof columnFilters.values.receipt === 'string'
+          ? columnFilters.values.receipt
+          : '',
+      onReceiptChange: (value) => columnFilters.setValue('receipt', value),
+      warehouseIds: Array.isArray(columnFilters.values.warehouse)
+        ? (columnFilters.values.warehouse as string[])
+        : [],
+      warehouseOptions: warehouseFilterOptions,
+      warehousesLoading: partiesQuery.isPending,
+      onWarehouseIdsChange: (value) =>
+        columnFilters.setValue('warehouse', value),
+      receivedOn: (columnFilters.values.receivedOn ?? {}) as DateRangeValue,
+      onReceivedOnChange: (value) =>
+        columnFilters.setValue('receivedOn', value),
+      createdAt: (columnFilters.values.createdAt ?? {}) as DateRangeValue,
+      onCreatedAtChange: (value) => columnFilters.setValue('createdAt', value),
+      statuses: Array.isArray(columnFilters.values.status)
+        ? (columnFilters.values.status as string[])
+        : [],
+      onStatusesChange: (value) => columnFilters.setValue('status', value),
+    }),
+    [
+      canManage,
+      canView,
+      columnFilters,
+      isPermissionsPending,
+      partiesQuery.isPending,
+      warehouseFilterOptions,
+    ],
   );
   const requestableQuery = useAvailableMaterialReceiptRequestsQuery(
     { search, page: pageIndex + 1, pageSize },
     requestableOnly,
   );
   const summaryQuery = useMaterialReceiptFilterSummaryQuery(
-    { search: search.trim(), warehouseId: warehouseId || undefined },
+    {
+      search: search.trim(),
+      warehouseId: warehouseId || undefined,
+      ...(hasColumnFilter ? { filter: columnFilters.sanitizedAst } : {}),
+    },
     !isPermissionsPending && (canView || canManage),
   );
   const summary = summaryQuery.data;
@@ -108,7 +169,10 @@ export function MaterialReceiptsPage() {
     },
     [navigate],
   );
-  const columns = useMaterialReceiptColumns({ onView });
+  const columns = useMaterialReceiptColumns({
+    onView,
+    columnFilters: requestableOnly ? undefined : tableColumnFilters,
+  });
   const table = useReactTable({
     data: items,
     columns,

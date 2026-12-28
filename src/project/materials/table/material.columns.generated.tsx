@@ -36,12 +36,29 @@ import {
   MaterialConditionBadge,
 } from '../components/material-value-badges';
 import type { Material } from '../model/material';
+import {
+  buildMaterialAssetTypeFilterOptions,
+  buildMaterialAvailabilityFilterOptions,
+  buildMaterialConditionFilterOptions,
+  buildMaterialQrCodeFilterOptions,
+  type MaterialTableColumnFiltersParams,
+} from './material-column-filters';
+import {
+  MaterialAssetTypeColumnFilter,
+  MaterialAvailabilityColumnFilter,
+  MaterialConditionColumnFilter,
+  MaterialCustodyColumnFilter,
+  MaterialGroupColumnFilter,
+  MaterialIdentityColumnFilter,
+  MaterialQrCodeColumnFilter,
+} from './material-column-filters.generated';
 
 export interface UseMaterialColumnsParams {
   partyNameById: ReadonlyMap<string, string>;
   groupNameById: ReadonlyMap<string, string>;
   canManage: boolean;
   pendingAvailabilityIds: ReadonlySet<string>;
+  columnFilters?: MaterialTableColumnFiltersParams;
   onAvailabilityChange: (material: Material, isActive: boolean) => void;
   onOpenQr: (material: Material) => void;
   onView: (material: Material) => void;
@@ -156,6 +173,7 @@ export function useMaterialColumns({
   groupNameById,
   canManage,
   pendingAvailabilityIds,
+  columnFilters,
   onAvailabilityChange,
   onOpenQr,
   onView,
@@ -165,6 +183,24 @@ export function useMaterialColumns({
   onPrint,
 }: UseMaterialColumnsParams): ColumnDef<Material>[] {
   const intl = useIntl();
+  const hasColumnFilters = Boolean(columnFilters);
+  const availabilityFilterOptions = useMemo(
+    () =>
+      hasColumnFilters ? buildMaterialAvailabilityFilterOptions(intl) : [],
+    [hasColumnFilters, intl],
+  );
+  const qrCodeFilterOptions = useMemo(
+    () => (hasColumnFilters ? buildMaterialQrCodeFilterOptions(intl) : []),
+    [hasColumnFilters, intl],
+  );
+  const assetTypeFilterOptions = useMemo(
+    () => (hasColumnFilters ? buildMaterialAssetTypeFilterOptions(intl) : []),
+    [hasColumnFilters, intl],
+  );
+  const conditionFilterOptions = useMemo(
+    () => (hasColumnFilters ? buildMaterialConditionFilterOptions(intl) : []),
+    [hasColumnFilters, intl],
+  );
 
   return useMemo(() => {
     const col = createColumnHelpers<Material>();
@@ -176,7 +212,16 @@ export function useMaterialColumns({
         header: intl.formatMessage({
           id: 'materialModels.fields.availability',
         }),
-        size: 80,
+        headerFilter: columnFilters ? (
+          <MaterialAvailabilityColumnFilter
+            value={columnFilters.availability}
+            options={availabilityFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onAvailabilityChange}
+          />
+        ) : undefined,
+        headerClassName: columnFilters ? 'min-w-[120px]' : undefined,
+        size: columnFilters ? 120 : 80,
         enableSorting: false,
         cell: (row) => (
           <MaterialAvailabilityCell
@@ -190,7 +235,16 @@ export function useMaterialColumns({
       col.custom({
         id: 'qrCode',
         header: intl.formatMessage({ id: 'project.materials.fields.qrCode' }),
-        size: 80,
+        headerFilter: columnFilters ? (
+          <MaterialQrCodeColumnFilter
+            value={columnFilters.qrCode}
+            options={qrCodeFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onQrCodeChange}
+          />
+        ) : undefined,
+        headerClassName: columnFilters ? 'min-w-[120px]' : undefined,
+        size: columnFilters ? 120 : 80,
         enableSorting: false,
         cell: (row) => (
           <MaterialQrCodeButton material={row} onOpen={onOpenQr} />
@@ -199,6 +253,13 @@ export function useMaterialColumns({
       col.custom({
         id: 'identity',
         header: intl.formatMessage({ id: 'project.materials.fields.identity' }),
+        headerFilter: columnFilters ? (
+          <MaterialIdentityColumnFilter
+            value={columnFilters.identity}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onIdentityChange}
+          />
+        ) : undefined,
         headerClassName: 'min-w-[260px]',
         size: 320,
         enableSorting: false,
@@ -218,7 +279,16 @@ export function useMaterialColumns({
         header: intl.formatMessage({
           id: 'project.materials.fields.assetTypeShort',
         }),
-        size: 100,
+        headerFilter: columnFilters ? (
+          <MaterialAssetTypeColumnFilter
+            value={columnFilters.assetTypes}
+            options={assetTypeFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onAssetTypesChange}
+          />
+        ) : undefined,
+        headerClassName: columnFilters ? 'min-w-[140px]' : undefined,
+        size: columnFilters ? 140 : 100,
         enableSorting: false,
         cell: (row) => (
           <MaterialAssetTypeBadge value={row.assetType} showEmpty />
@@ -227,6 +297,14 @@ export function useMaterialColumns({
       col.custom({
         id: 'group',
         header: intl.formatMessage({ id: 'materialGroups.columns.groupShort' }),
+        headerFilter: columnFilters ? (
+          <MaterialGroupColumnFilter
+            value={columnFilters.groupIds}
+            options={columnFilters.groupOptions}
+            disabled={columnFilters.disabled || columnFilters.groupsLoading}
+            onChange={columnFilters.onGroupIdsChange}
+          />
+        ) : undefined,
         size: 220,
         enableSorting: false,
         cell: (row) => {
@@ -248,6 +326,14 @@ export function useMaterialColumns({
       col.custom({
         id: 'custody',
         header: intl.formatMessage({ id: 'project.materials.fields.holder' }),
+        headerFilter: columnFilters ? (
+          <MaterialCustodyColumnFilter
+            value={columnFilters.custodyPartyIds}
+            options={columnFilters.custodyOptions}
+            disabled={columnFilters.disabled || columnFilters.custodyLoading}
+            onChange={columnFilters.onCustodyPartyIdsChange}
+          />
+        ) : undefined,
         size: 200,
         enableSorting: false,
         cell: (row) =>
@@ -264,7 +350,16 @@ export function useMaterialColumns({
         header: intl.formatMessage({
           id: 'project.materials.fields.condition',
         }),
-        size: 120,
+        headerFilter: columnFilters ? (
+          <MaterialConditionColumnFilter
+            value={columnFilters.conditions}
+            options={conditionFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onConditionsChange}
+          />
+        ) : undefined,
+        headerClassName: columnFilters ? 'min-w-[140px]' : undefined,
+        size: columnFilters ? 140 : 120,
         enableSorting: false,
         cell: (row) => <MaterialConditionBadge value={row.condition} />,
       }),
@@ -304,7 +399,11 @@ export function useMaterialColumns({
       }),
     ];
   }, [
+    assetTypeFilterOptions,
+    availabilityFilterOptions,
     canManage,
+    columnFilters,
+    conditionFilterOptions,
     intl,
     onAvailabilityChange,
     onOpenQr,
@@ -314,6 +413,7 @@ export function useMaterialColumns({
     onView,
     onPrint,
     partyNameById,
+    qrCodeFilterOptions,
     groupNameById,
     pendingAvailabilityIds,
   ]);

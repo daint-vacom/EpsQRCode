@@ -20,6 +20,19 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import type { HandoverDocument } from '../model/handover';
+import {
+  buildHandoverStatusFilterOptions,
+  buildHandoverTypeFilterOptions,
+  type HandoverTableColumnFiltersParams,
+} from './handover-column-filters';
+import {
+  HandoverCodeColumnFilter,
+  HandoverCreatedAtColumnFilter,
+  HandoverRecipientPartyColumnFilter,
+  HandoverSenderPartyColumnFilter,
+  HandoverStatusColumnFilter,
+  HandoverTypeColumnFilter,
+} from './handover-column-filters.generated';
 
 export const HANDOVER_DOCUMENT_COLUMN_PINNING: ColumnPinningState = {
   right: ['actions'],
@@ -77,8 +90,19 @@ function SignatureStatusIcon({
 export function useHandoverDocumentColumns(params: {
   onView: (row: HandoverDocument) => void;
   showViewLabel?: boolean;
+  columnFilters?: HandoverTableColumnFiltersParams;
 }): ColumnDef<HandoverDocument>[] {
   const intl = useIntl();
+  const { onView, showViewLabel, columnFilters } = params;
+  const hasColumnFilters = Boolean(columnFilters);
+  const typeFilterOptions = useMemo(
+    () => (hasColumnFilters ? buildHandoverTypeFilterOptions(intl) : []),
+    [hasColumnFilters, intl],
+  );
+  const statusFilterOptions = useMemo(
+    () => (hasColumnFilters ? buildHandoverStatusFilterOptions(intl) : []),
+    [hasColumnFilters, intl],
+  );
 
   return useMemo(() => {
     const col = createColumnHelpers<HandoverDocument>();
@@ -89,14 +113,28 @@ export function useHandoverDocumentColumns(params: {
         header: intl.formatMessage({
           id: 'project.handover.columns.createdAt',
         }),
+        headerFilter: columnFilters ? (
+          <HandoverCreatedAtColumnFilter
+            value={columnFilters.createdAt}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onCreatedAtChange}
+          />
+        ) : undefined,
         get: (row) => row.createdAt,
         mode: 'date',
-        size: 130,
+        size: columnFilters ? 160 : 130,
         enableSorting: false,
       }),
       col.text({
         id: 'code',
         header: intl.formatMessage({ id: 'project.handover.columns.code' }),
+        headerFilter: columnFilters ? (
+          <HandoverCodeColumnFilter
+            value={columnFilters.code}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onCodeChange}
+          />
+        ) : undefined,
         get: (row) => row.code,
         size: 160,
         enableSorting: false,
@@ -104,7 +142,15 @@ export function useHandoverDocumentColumns(params: {
       col.custom({
         id: 'type',
         header: intl.formatMessage({ id: 'project.handover.fields.type' }),
-        size: 140,
+        headerFilter: columnFilters ? (
+          <HandoverTypeColumnFilter
+            value={columnFilters.types}
+            options={typeFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onTypesChange}
+          />
+        ) : undefined,
+        size: columnFilters ? 160 : 140,
         enableSorting: false,
         cell: (row) =>
           intl.formatMessage({ id: `project.handover.type.${row.type}` }),
@@ -112,6 +158,14 @@ export function useHandoverDocumentColumns(params: {
       col.custom({
         id: 'senderParty',
         header: intl.formatMessage({ id: 'project.handover.fields.sender' }),
+        headerFilter: columnFilters ? (
+          <HandoverSenderPartyColumnFilter
+            value={columnFilters.senderPartyIds}
+            options={columnFilters.partyOptions}
+            disabled={columnFilters.disabled || columnFilters.partiesLoading}
+            onChange={columnFilters.onSenderPartyIdsChange}
+          />
+        ) : undefined,
         size: 220,
         enableSorting: false,
         cell: (row) => {
@@ -147,6 +201,14 @@ export function useHandoverDocumentColumns(params: {
         header: intl.formatMessage({
           id: 'project.handover.fields.recipient',
         }),
+        headerFilter: columnFilters ? (
+          <HandoverRecipientPartyColumnFilter
+            value={columnFilters.recipientPartyIds}
+            options={columnFilters.partyOptions}
+            disabled={columnFilters.disabled || columnFilters.partiesLoading}
+            onChange={columnFilters.onRecipientPartyIdsChange}
+          />
+        ) : undefined,
         size: 220,
         enableSorting: false,
         cell: (row) => {
@@ -189,7 +251,15 @@ export function useHandoverDocumentColumns(params: {
       col.custom({
         id: 'status',
         header: intl.formatMessage({ id: 'project.handover.fields.status' }),
-        size: 130,
+        headerFilter: columnFilters ? (
+          <HandoverStatusColumnFilter
+            value={columnFilters.statuses}
+            options={statusFilterOptions}
+            disabled={columnFilters.disabled}
+            onChange={columnFilters.onStatusesChange}
+          />
+        ) : undefined,
+        size: columnFilters ? 160 : 130,
         enableSorting: false,
         cell: (row) => {
           const variant =
@@ -212,34 +282,34 @@ export function useHandoverDocumentColumns(params: {
       col.actions({
         id: 'actions',
         header: '',
-        headerClassName: params.showViewLabel
+        headerClassName: showViewLabel
           ? 'w-[112px] max-w-[112px] px-2'
           : undefined,
-        cellClassName: params.showViewLabel
+        cellClassName: showViewLabel
           ? 'w-[112px] max-w-[112px] px-2 text-right'
           : 'text-right',
-        size: params.showViewLabel ? 112 : getDataGridActionsColumnSize(1),
+        size: showViewLabel ? 112 : getDataGridActionsColumnSize(1),
         enableSorting: false,
         cell: (row) => (
           <div className="flex items-center justify-end gap-2">
             <DataGridActionButton
               action="view"
-              mode={params.showViewLabel ? 'link' : 'icon'}
+              mode={showViewLabel ? 'link' : 'icon'}
               size="sm"
               aria-label={intl.formatMessage({
                 id: 'project.handover.actions.view',
               })}
               tooltip={
-                params.showViewLabel
+                showViewLabel
                   ? undefined
                   : intl.formatMessage({
                       id: 'project.handover.actions.view',
                     })
               }
-              onClick={() => params.onView(row)}
+              onClick={() => onView(row)}
             >
               <Eye className="size-3.5" />
-              {params.showViewLabel
+              {showViewLabel
                 ? intl.formatMessage({ id: 'project.handover.actions.view' })
                 : null}
             </DataGridActionButton>
@@ -247,5 +317,12 @@ export function useHandoverDocumentColumns(params: {
         ),
       }),
     ];
-  }, [intl, params]);
+  }, [
+    columnFilters,
+    intl,
+    onView,
+    showViewLabel,
+    statusFilterOptions,
+    typeFilterOptions,
+  ]);
 }
