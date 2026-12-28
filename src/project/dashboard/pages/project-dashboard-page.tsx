@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
 import { AccountingDashboardPanel } from '@/project/dashboard/components/accounting-dashboard-panel';
+import { EquipmentOverviewDashboardPanel } from '@/project/dashboard/components/equipment-overview-dashboard-panel';
 import { HandoverDashboardPanel } from '@/project/dashboard/components/handover-dashboard-panel';
 import { HANDOVER_PERMISSION_CODES } from '@/project/handover/model/handover-permissions';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { MATERIAL_RECEIPT_PERMISSION_CODES } from '@/project/receipts/model/material-receipt';
 import { SafetyInspectionReportPage } from '@/project/reports/pages/safety-inspection-report-page';
-import { ArrowLeftRight, Calculator, ClipboardCheck } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Calculator,
+  ClipboardCheck,
+  LayoutGrid,
+} from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { useSearchParams } from 'react-router-dom';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
@@ -18,7 +24,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-type DashboardView = 'handover' | 'accounting' | 'inspection';
+type DashboardView = 'overview' | 'handover' | 'accounting' | 'inspection';
 const DASHBOARD_VIEW_SEARCH_PARAM = 'dashboardView';
 
 function DashboardLoading({ label }: { label: string }) {
@@ -51,6 +57,12 @@ export function ProjectDashboardPage() {
   const canViewInspections = canViewMaterials;
   const viewOptions: { value: DashboardView; label: string }[] = [];
 
+  if (canViewMaterials) {
+    viewOptions.push({
+      value: 'overview',
+      label: intl.formatMessage({ id: 'project.dashboard.views.overview' }),
+    });
+  }
   if (canViewHandovers) {
     viewOptions.push({
       value: 'handover',
@@ -119,11 +131,13 @@ export function ProjectDashboardPage() {
                 >
                   {viewOptions.map((option) => {
                     const Icon =
-                      option.value === 'handover'
-                        ? ArrowLeftRight
-                        : option.value === 'accounting'
-                          ? Calculator
-                          : ClipboardCheck;
+                      option.value === 'overview'
+                        ? LayoutGrid
+                        : option.value === 'handover'
+                          ? ArrowLeftRight
+                          : option.value === 'accounting'
+                            ? Calculator
+                            : ClipboardCheck;
 
                     return (
                       <TabsTrigger key={option.value} value={option.value}>
@@ -164,7 +178,15 @@ export function ProjectDashboardPage() {
               value={option.value}
               className="mt-0"
             >
-              {option.value === 'handover' ? (
+              {option.value === 'overview' ? (
+                <EquipmentOverviewDashboardPanel
+                  enabled={
+                    !isPermissionsPending &&
+                    canViewMaterials &&
+                    activeView === 'overview'
+                  }
+                />
+              ) : option.value === 'handover' ? (
                 <HandoverDashboardPanel
                   enabled={
                     !isPermissionsPending &&

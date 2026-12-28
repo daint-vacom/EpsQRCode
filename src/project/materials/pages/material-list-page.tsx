@@ -57,7 +57,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useIntl } from 'react-intl';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
@@ -218,10 +218,36 @@ export function MaterialListPage() {
     createEmptyFilterGroup('and'),
   );
   const [isAdvancedFiltersOpen, setIsAdvancedFiltersOpen] = useState(false);
-  const [selectedFilterMode, setFilterMode] = useState<MaterialFilterMode>();
+  const [searchParams] = useSearchParams();
+  const initialCondition = searchParams.get('condition');
+  const initialOwnerType = searchParams.get('ownerType');
+  const initialOwnerDepartmentId = searchParams.get('ownerDepartmentId') ?? '';
+  const initialFilterMode =
+    initialCondition === 'good' || initialCondition === 'damaged'
+      ? 'condition'
+      : initialOwnerType === 'department' ||
+          initialOwnerType === 'team' ||
+          initialOwnerType === 'person' ||
+          initialOwnerType === 'external' ||
+          initialOwnerType === 'other'
+        ? 'owner'
+        : undefined;
+  const [selectedFilterMode, setFilterMode] = useState<
+    MaterialFilterMode | undefined
+  >(initialFilterMode);
   const filterMode = selectedFilterMode ?? MATERIAL_FILTER_MODES[0];
-  const [isActive, setIsActive] = useState<boolean | undefined>();
-  const [condition, setCondition] = useState<MaterialCondition | undefined>();
+  const [isActive, setIsActive] = useState<boolean | undefined>(() => {
+    const raw = searchParams.get('isActive');
+    if (raw === 'true') return true;
+    if (raw === 'false') return false;
+    return undefined;
+  });
+  const [condition, setCondition] = useState<MaterialCondition | undefined>(
+    () =>
+      initialCondition === 'good' || initialCondition === 'damaged'
+        ? initialCondition
+        : undefined,
+  );
   const [groupingEnabled, setGroupingEnabled] = useState(false);
   const [groupingConfig, setGroupingConfig] = useState<MaterialGroupingConfig>(
     DEFAULT_MATERIAL_GROUPING_CONFIG,
@@ -233,10 +259,21 @@ export function MaterialListPage() {
   const [drillDownGroupKey, setDrillDownGroupKey] = useState<string | null>(
     null,
   );
-  const [ownerType, setOwnerType] = useState<MaterialOwnerFilterType | ''>('');
-  const [ownerDepartmentId, setOwnerDepartmentId] = useState('');
+  const [ownerType, setOwnerType] = useState<MaterialOwnerFilterType | ''>(
+    () =>
+      initialOwnerType === 'department' ||
+      initialOwnerType === 'team' ||
+      initialOwnerType === 'person' ||
+      initialOwnerType === 'external' ||
+      initialOwnerType === 'other'
+        ? initialOwnerType
+        : '',
+  );
+  const [ownerDepartmentId, setOwnerDepartmentId] = useState(
+    initialOwnerDepartmentId,
+  );
   const [ownerTeamId, setOwnerTeamId] = useState('');
-  const [ownerPartyId, setOwnerPartyId] = useState('');
+  const [ownerPartyId, setOwnerPartyId] = useState(initialOwnerDepartmentId);
   const [selectedOwnerEmployee, setSelectedOwnerEmployee] =
     useState<EpsEmployeeCatalogEntry | null>(null);
   const [deletingMaterials, setDeletingMaterials] = useState<Material[]>([]);

@@ -23,6 +23,15 @@ vi.mock('@/providers/workspace-provider', () => ({
   }),
 }));
 
+vi.mock(
+  '@/project/dashboard/components/equipment-overview-dashboard-panel',
+  () => ({
+    EquipmentOverviewDashboardPanel: () => (
+      <div data-testid="equipment-overview-panel">Equipment Overview Panel</div>
+    ),
+  }),
+);
+
 vi.mock('@/project/dashboard/components/handover-dashboard-panel', () => ({
   HandoverDashboardPanel: () => (
     <div data-testid="handover-dashboard-panel">Handover Panel</div>
@@ -58,28 +67,50 @@ function renderDashboard(initialEntry = '/') {
 }
 
 describe('ProjectDashboardPage', () => {
-  it('renders only the 3 domain tabs (Handover, Accounting, Inspection) without Default', () => {
+  it('renders the 4 domain tabs with Equipment overview first and default', () => {
     mockHasPermission.mockReturnValue(true);
 
     renderDashboard('/?dashboardView=default');
 
     expect(screen.queryByRole('tab', { name: 'Mặc định' })).toBeNull();
+    expect(
+      screen.getByRole('tab', { name: 'Tổng quan thiết bị' }),
+    ).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Bàn giao' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Kế toán' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Kiểm định' })).toBeTruthy();
-    expect(screen.getByTestId('handover-dashboard-panel')).toBeTruthy();
+    expect(screen.getByTestId('equipment-overview-panel')).toBeTruthy();
   });
 
-  it('allows Accounting and Inspection tabs when user has only material view permission', () => {
+  it('allows Equipment overview, Accounting and Inspection tabs when user has only material view permission', () => {
     mockHasPermission.mockImplementation(
       (code: string) => code === 'materials:material:view',
     );
 
     renderDashboard('/');
 
+    expect(
+      screen.getByRole('tab', { name: 'Tổng quan thiết bị' }),
+    ).toBeTruthy();
     expect(screen.queryByRole('tab', { name: 'Bàn giao' })).toBeNull();
     expect(screen.getByRole('tab', { name: 'Kế toán' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Kiểm định' })).toBeTruthy();
+    expect(screen.getByTestId('equipment-overview-panel')).toBeTruthy();
+  });
+
+  it('falls back to Accounting tab when user has only receipt view permission', () => {
+    mockHasPermission.mockImplementation(
+      (code: string) => code === 'materials:receipt:view',
+    );
+
+    renderDashboard('/');
+
+    expect(
+      screen.queryByRole('tab', { name: 'Tổng quan thiết bị' }),
+    ).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Bàn giao' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Kế toán' })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: 'Kiểm định' })).toBeNull();
     expect(screen.getByTestId('accounting-dashboard-panel')).toBeTruthy();
   });
 

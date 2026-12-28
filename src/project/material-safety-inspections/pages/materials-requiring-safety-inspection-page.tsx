@@ -17,6 +17,7 @@ import {
 import type { PaginationState } from '@tanstack/react-table';
 import { ClipboardCheck } from 'lucide-react';
 import { useIntl } from 'react-intl';
+import { useSearchParams } from 'react-router-dom';
 import { getApiErrorMessage } from '@/lib/errors';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -79,6 +80,14 @@ function getCurrentVietnameseYear() {
 
 export function MaterialsRequiringSafetyInspectionPage() {
   const intl = useIntl();
+  const [searchParams] = useSearchParams();
+  const initialStatus = searchParams.get('status');
+  const parsedInitialStatus: MaterialSafetyInspectionQueueFilters['status'] =
+    initialStatus === 'due' ||
+    initialStatus === 'upcoming' ||
+    initialStatus === 'in_progress'
+      ? initialStatus
+      : undefined;
   const { hasPermission } = useUser();
   const { isPermissionsPending } = useWorkspace();
   const canView = hasPermission(MATERIAL_PERMISSION_CODES.view);
@@ -86,11 +95,14 @@ export function MaterialsRequiringSafetyInspectionPage() {
   const [search, setSearch] = useState('');
   const [groupId, setGroupId] = useState('');
   const [isGroupTreeOpen, setIsGroupTreeOpen] = useState(true);
-  const [selectedFilterMode, setFilterMode] =
-    useState<MaterialSafetyInspectionQueueFilterMode>();
+  const [selectedFilterMode, setFilterMode] = useState<
+    MaterialSafetyInspectionQueueFilterMode | undefined
+  >(parsedInitialStatus ? 'status' : undefined);
   const filterMode = selectedFilterMode ?? INSPECTION_QUEUE_FILTER_MODES[0];
   const [status, setStatus] =
-    useState<MaterialSafetyInspectionQueueFilters['status']>();
+    useState<MaterialSafetyInspectionQueueFilters['status']>(
+      parsedInitialStatus,
+    );
   const [ownerType, setOwnerType] = useState<
     MaterialSafetyInspectionQueueOwnerType | ''
   >('');

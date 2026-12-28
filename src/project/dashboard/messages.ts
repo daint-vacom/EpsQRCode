@@ -1,5 +1,6 @@
 export const dashboardMessagesVi: Record<string, string> = {
-  'project.dashboard.title': 'Tổng quan thiết bị',
+  'project.dashboard.title': 'Tổng quan',
+  'project.dashboard.views.overview': 'Tổng quan thiết bị',
   'project.dashboard.views.handover': 'Bàn giao',
   'project.dashboard.views.accounting': 'Kế toán',
   'project.dashboard.views.inspection': 'Kiểm định',
@@ -172,10 +173,128 @@ export const dashboardMessagesVi: Record<string, string> = {
     'Chưa có ngày đưa vào sử dụng',
   'project.dashboard.accounting.dataQuality.missingLinkedCode':
     'Chưa gắn mã liên kết ERP',
+  'project.dashboard.overview.errors.loadTitle':
+    'Không thể tải tổng quan thiết bị',
+  'project.dashboard.overview.filters.year': 'Năm thống kê',
+  'project.dashboard.overview.filters.hint':
+    'Chỉ tính thiết bị đang hoạt động · Mốc năm theo ngày đưa vào sử dụng (hoặc ngày tạo)',
+  'project.dashboard.overview.kpis.totalCompany': 'Tổng thiết bị Công ty',
+  'project.dashboard.overview.kpis.totalCompanyMeta':
+    '{eps} EPS · {warehouse} kho · {external} ngoài',
+  'project.dashboard.overview.kpis.totalCompanyMetaWithOther':
+    '{eps} EPS · {warehouse} kho · {external} ngoài · {other} khác',
+  'project.dashboard.overview.kpis.dueInspection': 'Tới hạn kiểm định',
+  'project.dashboard.overview.kpis.dueInspectionMeta':
+    '{overdue} quá hạn · {dueToday} hôm nay · {upcoming} sắp tới (30 ngày)',
+  'project.dashboard.overview.kpis.dueInspectionNote': 'Không gồm thiết bị kho',
+  'project.dashboard.overview.kpis.warehouse': 'Thiết bị kho',
+  'project.dashboard.overview.kpis.warehouseMeta':
+    '{available} sẵn sàng · {loaned} đang mượn · {warehouses} kho',
+  'project.dashboard.overview.kpis.damaged': 'Thiết bị hư hỏng',
+  'project.dashboard.overview.kpis.damagedMeta':
+    '{eps} EPS · {warehouse} kho · {external} ngoài',
+  'project.dashboard.overview.charts.growth.title':
+    'Tổng thiết bị Công ty theo năm',
+  'project.dashboard.overview.charts.growth.byYear': 'Theo năm',
+  'project.dashboard.overview.charts.growth.byMonth': 'Theo tháng {year}',
+  'project.dashboard.overview.charts.growth.empty':
+    'Chưa có dữ liệu thiết bị đang hoạt động.',
+  'project.dashboard.overview.charts.growth.emptyMonth':
+    'Chưa có dữ liệu theo tháng cho năm {year}.',
+  'project.dashboard.overview.charts.growth.eps': 'Đơn vị EPS',
+  'project.dashboard.overview.charts.growth.warehouse': 'Thiết bị kho',
+  'project.dashboard.overview.charts.growth.external': 'Đơn vị ngoài',
+  'project.dashboard.overview.charts.growth.other': 'Khác',
+  'project.dashboard.overview.charts.growth.totalTooltip': 'Tổng tích lũy',
+  'project.dashboard.overview.charts.growth.newInPeriodTooltip':
+    'Tăng mới trong kỳ',
+  'project.dashboard.overview.charts.org.title':
+    'Thiết bị theo đơn vị đang quản lý',
+  'project.dashboard.overview.charts.org.subtitle':
+    'Đơn vị EPS đã gộp tổ/nhóm · Kho và đơn vị ngoài tách bar riêng',
+  'project.dashboard.overview.charts.org.chartTab': 'Biểu đồ',
+  'project.dashboard.overview.charts.org.tableTab': 'Bảng',
+  'project.dashboard.overview.charts.org.empty':
+    'Chưa có thiết bị nào trong phạm vi hiển thị.',
+  'project.dashboard.overview.charts.org.good': 'Tình trạng tốt',
+  'project.dashboard.overview.charts.org.damaged': 'Hư hỏng',
+  'project.dashboard.overview.orgTable.unit': 'Đơn vị / Nhóm quản lý',
+  'project.dashboard.overview.orgTable.total': 'Tổng',
+  'project.dashboard.overview.orgTable.good': 'Tốt',
+  'project.dashboard.overview.orgTable.loaned': 'Đang mượn',
+  'project.dashboard.overview.orgTable.damaged': 'Hư hỏng',
+  'project.dashboard.overview.orgTable.dueInspection': 'Tới hạn KĐ',
+  'project.dashboard.overview.inspection.title': 'Thiết bị tới hạn kiểm định',
+  'project.dashboard.overview.inspection.excludedBadge':
+    'Không gồm thiết bị kho',
+  'project.dashboard.overview.inspection.viewQueue': 'Xem hàng đợi',
+  'project.dashboard.overview.inspection.buckets.due': 'Quá hạn & đến hạn',
+  'project.dashboard.overview.inspection.buckets.dueDetail':
+    '{overdue} quá hạn · {dueToday} hôm nay',
+  'project.dashboard.overview.inspection.buckets.upcoming':
+    'Sắp tới hạn (30 ngày)',
+  'project.dashboard.overview.inspection.buckets.upcomingDetail':
+    'Từ ngày mai đến 30 ngày tới',
+  'project.dashboard.overview.inspection.buckets.inProgress': 'Đang kiểm định',
+  'project.dashboard.overview.inspection.buckets.inProgressDetail':
+    'Phiếu kiểm định đang thực hiện',
+  'project.dashboard.overview.inspection.table.material': 'Thiết bị',
+  'project.dashboard.overview.inspection.table.owner': 'Đơn vị',
+  'project.dashboard.overview.inspection.table.type': 'Loại kiểm định',
+  'project.dashboard.overview.inspection.table.dueDate': 'Hạn KĐ',
+  'project.dashboard.overview.inspection.table.status': 'Trạng thái',
+  'project.dashboard.overview.inspection.status.overdue': 'Quá hạn {days} ngày',
+  'project.dashboard.overview.inspection.status.dueToday': 'Đến hạn hôm nay',
+  'project.dashboard.overview.inspection.status.inProgress': 'Đang kiểm định',
+  'project.dashboard.overview.inspection.status.upcoming': 'Còn {days} ngày',
+  'project.dashboard.overview.inspection.empty':
+    'Không có thiết bị nào quá hạn, đang kiểm định hoặc sắp tới hạn trong 30 ngày.',
+  'project.dashboard.overview.warehouse.title': 'Thiết bị kho',
+  'project.dashboard.overview.warehouse.viewAll': 'Mở Thiết bị kho',
+  'project.dashboard.overview.warehouse.note':
+    'Thông tin và hạn kiểm định của thiết bị kho vẫn được lưu trữ đầy đủ nhưng không đưa vào báo cáo tới hạn kiểm định.',
+  'project.dashboard.overview.warehouse.available': 'Sẵn sàng',
+  'project.dashboard.overview.warehouse.loaned': 'Đang mượn',
+  'project.dashboard.overview.warehouse.damaged': 'Hư hỏng',
+  'project.dashboard.overview.warehouse.empty':
+    'Hiện chưa có thiết bị nào đang lưu tại kho.',
+  'project.dashboard.overview.warehouse.table.warehouse': 'Kho',
+  'project.dashboard.overview.warehouse.table.total': 'Tổng',
+  'project.dashboard.overview.warehouse.table.available': 'Sẵn sàng',
+  'project.dashboard.overview.warehouse.table.damaged': 'Hư hỏng',
+  'project.dashboard.overview.damaged.title':
+    'Thiết bị hư hỏng theo trạng thái xử lý',
+  'project.dashboard.overview.damaged.mockBadge':
+    'Dữ liệu mẫu · Chờ chức năng Phiếu sửa chữa',
+  'project.dashboard.overview.damaged.mockNote':
+    'Bảng theo dõi trạng thái xử lý sửa chữa bên dưới đang là mock UI để thống nhất giao diện. Dữ liệu thật ({count} thiết bị đang đánh dấu hư hỏng) sẽ được liên kết sau khi bổ sung chức năng Phiếu sửa chữa.',
+  'project.dashboard.overview.damaged.viewRealList': 'Xem TB hư hỏng thực tế',
+  'project.dashboard.overview.damaged.sortLabel': 'Sắp xếp',
+  'project.dashboard.overview.damaged.sort.statusPriority':
+    'Trạng thái (ưu tiên xử lý)',
+  'project.dashboard.overview.damaged.sort.statusAlpha': 'Trạng thái (A → Z)',
+  'project.dashboard.overview.damaged.sort.reportedDesc':
+    'Ngày báo hỏng mới nhất',
+  'project.dashboard.overview.damaged.sort.owner': 'Đơn vị quản lý',
+  'project.dashboard.overview.damaged.filter.all': 'Tất cả',
+  'project.dashboard.overview.damaged.status.pending_intake': 'Chờ tiếp nhận',
+  'project.dashboard.overview.damaged.status.waiting_repair': 'Chờ sửa chữa',
+  'project.dashboard.overview.damaged.status.in_repair': 'Đang sửa chữa',
+  'project.dashboard.overview.damaged.status.pending_disposal': 'Chờ thanh lý',
+  'project.dashboard.overview.damaged.status.completed': 'Đã hoàn tất',
+  'project.dashboard.overview.damaged.table.material': 'Thiết bị',
+  'project.dashboard.overview.damaged.table.owner': 'Đơn vị quản lý',
+  'project.dashboard.overview.damaged.table.issue': 'Mô tả hư hỏng',
+  'project.dashboard.overview.damaged.table.reportedDate': 'Ngày báo hỏng',
+  'project.dashboard.overview.damaged.table.status': 'Trạng thái xử lý',
+  'project.dashboard.overview.damaged.table.slip': 'Phiếu sửa chữa',
+  'project.dashboard.overview.damaged.empty':
+    'Không có thiết bị mẫu nào ở trạng thái đã chọn.',
 };
 
 export const dashboardMessagesEn: Record<string, string> = {
-  'project.dashboard.title': 'Materials overview',
+  'project.dashboard.title': 'Overview',
+  'project.dashboard.views.overview': 'Equipment overview',
   'project.dashboard.views.handover': 'Handover',
   'project.dashboard.views.accounting': 'Accounting',
   'project.dashboard.views.inspection': 'Inspection',
@@ -350,4 +469,118 @@ export const dashboardMessagesEn: Record<string, string> = {
     'Missing placed-into-service date',
   'project.dashboard.accounting.dataQuality.missingLinkedCode':
     'Missing ERP linked code',
+  'project.dashboard.overview.errors.loadTitle':
+    'Unable to load the equipment overview',
+  'project.dashboard.overview.filters.year': 'Year',
+  'project.dashboard.overview.filters.hint':
+    'Active equipment only · Grouped by placed-into-service date (or created date)',
+  'project.dashboard.overview.kpis.totalCompany': 'Total company equipment',
+  'project.dashboard.overview.kpis.totalCompanyMeta':
+    '{eps} EPS · {warehouse} warehouse · {external} external',
+  'project.dashboard.overview.kpis.totalCompanyMetaWithOther':
+    '{eps} EPS · {warehouse} warehouse · {external} external · {other} other',
+  'project.dashboard.overview.kpis.dueInspection': 'Due for inspection',
+  'project.dashboard.overview.kpis.dueInspectionMeta':
+    '{overdue} overdue · {dueToday} today · {upcoming} upcoming (30d)',
+  'project.dashboard.overview.kpis.dueInspectionNote': 'Excludes warehouse',
+  'project.dashboard.overview.kpis.warehouse': 'Warehouse equipment',
+  'project.dashboard.overview.kpis.warehouseMeta':
+    '{available} available · {loaned} loaned · {warehouses} warehouses',
+  'project.dashboard.overview.kpis.damaged': 'Damaged equipment',
+  'project.dashboard.overview.kpis.damagedMeta':
+    '{eps} EPS · {warehouse} warehouse · {external} external',
+  'project.dashboard.overview.charts.growth.title': 'Company equipment by year',
+  'project.dashboard.overview.charts.growth.byYear': 'By year',
+  'project.dashboard.overview.charts.growth.byMonth': 'Monthly {year}',
+  'project.dashboard.overview.charts.growth.empty':
+    'No active equipment data available.',
+  'project.dashboard.overview.charts.growth.emptyMonth':
+    'No monthly data available for {year}.',
+  'project.dashboard.overview.charts.growth.eps': 'EPS units',
+  'project.dashboard.overview.charts.growth.warehouse': 'Warehouse',
+  'project.dashboard.overview.charts.growth.external': 'External units',
+  'project.dashboard.overview.charts.growth.other': 'Other',
+  'project.dashboard.overview.charts.growth.totalTooltip': 'Cumulative total',
+  'project.dashboard.overview.charts.growth.newInPeriodTooltip':
+    'Added in period',
+  'project.dashboard.overview.charts.org.title': 'Equipment by managing unit',
+  'project.dashboard.overview.charts.org.subtitle':
+    'EPS teams rolled up to units · Warehouse and external shown as separate bars',
+  'project.dashboard.overview.charts.org.chartTab': 'Chart',
+  'project.dashboard.overview.charts.org.tableTab': 'Table',
+  'project.dashboard.overview.charts.org.empty':
+    'No equipment found in the current scope.',
+  'project.dashboard.overview.charts.org.good': 'Good condition',
+  'project.dashboard.overview.charts.org.damaged': 'Damaged',
+  'project.dashboard.overview.orgTable.unit': 'Unit / Group',
+  'project.dashboard.overview.orgTable.total': 'Total',
+  'project.dashboard.overview.orgTable.good': 'Good',
+  'project.dashboard.overview.orgTable.loaned': 'Loaned',
+  'project.dashboard.overview.orgTable.damaged': 'Damaged',
+  'project.dashboard.overview.orgTable.dueInspection': 'Due insp.',
+  'project.dashboard.overview.inspection.title': 'Equipment due for inspection',
+  'project.dashboard.overview.inspection.excludedBadge': 'Excludes warehouse',
+  'project.dashboard.overview.inspection.viewQueue': 'View queue',
+  'project.dashboard.overview.inspection.buckets.due': 'Overdue & due today',
+  'project.dashboard.overview.inspection.buckets.dueDetail':
+    '{overdue} overdue · {dueToday} today',
+  'project.dashboard.overview.inspection.buckets.upcoming':
+    'Upcoming (30 days)',
+  'project.dashboard.overview.inspection.buckets.upcomingDetail':
+    'Tomorrow through next 30 days',
+  'project.dashboard.overview.inspection.buckets.inProgress': 'In progress',
+  'project.dashboard.overview.inspection.buckets.inProgressDetail':
+    'Active inspection drafts',
+  'project.dashboard.overview.inspection.table.material': 'Equipment',
+  'project.dashboard.overview.inspection.table.owner': 'Unit',
+  'project.dashboard.overview.inspection.table.type': 'Inspection type',
+  'project.dashboard.overview.inspection.table.dueDate': 'Due date',
+  'project.dashboard.overview.inspection.table.status': 'Status',
+  'project.dashboard.overview.inspection.status.overdue': 'Overdue {days}d',
+  'project.dashboard.overview.inspection.status.dueToday': 'Due today',
+  'project.dashboard.overview.inspection.status.inProgress': 'In progress',
+  'project.dashboard.overview.inspection.status.upcoming': 'In {days}d',
+  'project.dashboard.overview.inspection.empty':
+    'No equipment is overdue, in progress, or due within 30 days.',
+  'project.dashboard.overview.warehouse.title': 'Warehouse equipment',
+  'project.dashboard.overview.warehouse.viewAll': 'Open warehouse stock',
+  'project.dashboard.overview.warehouse.note':
+    'Warehouse equipment retains its inspection metadata and due dates but is excluded from inspection-due reports.',
+  'project.dashboard.overview.warehouse.available': 'Available',
+  'project.dashboard.overview.warehouse.loaned': 'Loaned',
+  'project.dashboard.overview.warehouse.damaged': 'Damaged',
+  'project.dashboard.overview.warehouse.empty':
+    'No equipment is currently stored in warehouses.',
+  'project.dashboard.overview.warehouse.table.warehouse': 'Warehouse',
+  'project.dashboard.overview.warehouse.table.total': 'Total',
+  'project.dashboard.overview.warehouse.table.available': 'Available',
+  'project.dashboard.overview.warehouse.table.damaged': 'Damaged',
+  'project.dashboard.overview.damaged.title':
+    'Damaged equipment by repair status',
+  'project.dashboard.overview.damaged.mockBadge':
+    'Mock data · Pending Repair Slip feature',
+  'project.dashboard.overview.damaged.mockNote':
+    'The repair workflow list below is mock UI for layout review. Real records ({count} currently marked damaged) will connect once the Repair Slip feature is added.',
+  'project.dashboard.overview.damaged.viewRealList': 'View real damaged list',
+  'project.dashboard.overview.damaged.sortLabel': 'Sort by',
+  'project.dashboard.overview.damaged.sort.statusPriority': 'Status (priority)',
+  'project.dashboard.overview.damaged.sort.statusAlpha': 'Status (A → Z)',
+  'project.dashboard.overview.damaged.sort.reportedDesc':
+    'Newest reported date',
+  'project.dashboard.overview.damaged.sort.owner': 'Managing unit',
+  'project.dashboard.overview.damaged.filter.all': 'All',
+  'project.dashboard.overview.damaged.status.pending_intake': 'Pending intake',
+  'project.dashboard.overview.damaged.status.waiting_repair': 'Waiting repair',
+  'project.dashboard.overview.damaged.status.in_repair': 'In repair',
+  'project.dashboard.overview.damaged.status.pending_disposal':
+    'Pending disposal',
+  'project.dashboard.overview.damaged.status.completed': 'Completed',
+  'project.dashboard.overview.damaged.table.material': 'Equipment',
+  'project.dashboard.overview.damaged.table.owner': 'Managing unit',
+  'project.dashboard.overview.damaged.table.issue': 'Issue description',
+  'project.dashboard.overview.damaged.table.reportedDate': 'Reported date',
+  'project.dashboard.overview.damaged.table.status': 'Repair status',
+  'project.dashboard.overview.damaged.table.slip': 'Repair slip',
+  'project.dashboard.overview.damaged.empty':
+    'No sample records match the selected status.',
 };
