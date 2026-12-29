@@ -4,6 +4,7 @@ import { Search, X } from 'lucide-react';
 import { debounce } from '@/lib/helpers';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useDataGridHeaderFilterContent } from '@/components/ui/data-grid-filter-context';
 import { Input, InputWrapper } from '@/components/ui/input';
 
 export interface SearchInputProps extends Omit<
@@ -26,6 +27,7 @@ export function SearchInput({
   disabled,
   ...props
 }: SearchInputProps) {
+  const filterPopover = useDataGridHeaderFilterContent();
   const [inputValue, setInputValue] = useState(value);
   const cancelTokenRef = useRef(0);
   const onSearchRef = useRef(onSearch);
@@ -73,7 +75,7 @@ export function SearchInput({
     onSearchRef.current?.('');
   };
 
-  return (
+  const wrapper = (
     <InputWrapper
       variant={variant}
       background={background}
@@ -90,6 +92,7 @@ export function SearchInput({
       />
       <Input
         {...props}
+        autoFocus={filterPopover.embedded || props.autoFocus}
         variant={variant}
         data-shortcut-target="page-search"
         type="search"
@@ -120,4 +123,10 @@ export function SearchInput({
       ) : null}
     </InputWrapper>
   );
+
+  if (filterPopover.embedded) {
+    return <div className="p-2.5">{wrapper}</div>;
+  }
+
+  return wrapper;
 }

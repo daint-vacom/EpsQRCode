@@ -9,9 +9,17 @@ import {
   type Row,
 } from '@tanstack/react-table';
 import { cva } from 'class-variance-authority';
+import { Filter } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useDataGrid } from '@/components/ui/data-grid';
+import { DataGridHeaderFilterContentContext } from '@/components/ui/data-grid-filter-context';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const headerCellSpacingVariants = cva('', {
@@ -147,6 +155,13 @@ function DataGridTableHeadRowCell<TData>({
     props.tableLayout?.showInlineFilters === false
       ? undefined
       : column.columnDef.meta?.headerFilter;
+  const headerFilterMode = props.tableLayout?.headerFilterMode ?? 'popover';
+  const isInlineFilter = Boolean(headerFilter && headerFilterMode === 'inline');
+  const isPopoverFilter = Boolean(
+    headerFilter && headerFilterMode !== 'inline',
+  );
+  const isFilterActive = Boolean(column.columnDef.meta?.headerFilterActive);
+  const headerTitle = column.columnDef.meta?.headerTitle;
   const isPinned = column.getIsPinned();
   const isLastLeftPinned =
     isPinned === 'left' && column.getIsLastColumn('left');
@@ -175,7 +190,7 @@ function DataGridTableHeadRowCell<TData>({
       className={cn(
         'relative text-left rtl:text-right align-middle text-grid-header font-semibold normal-case tracking-[0.01em] text-secondary-foreground [&:has([role=checkbox])]:pe-0',
         headerCellSpacing,
-        headerFilter
+        isInlineFilter
           ? props.tableLayout?.dense
             ? 'h-auto min-h-[var(--admin-grid-header-height,2.5rem)] py-[var(--admin-grid-cell-padding-y,0.5rem)]'
             : 'h-auto min-h-10 py-2'
@@ -195,13 +210,130 @@ function DataGridTableHeadRowCell<TData>({
           : '',
       )}
     >
-      <div className="flex min-w-0 flex-col gap-1.5">
-        {children}
-        {headerFilter ? (
-          <div className="min-w-0 font-normal">{headerFilter}</div>
-        ) : null}
-      </div>
+      {isPopoverFilter ? (
+        <div className="flex min-w-0 items-center gap-0.5">
+          <div className="min-w-0 flex-1">{children}</div>
+          <DataGridHeaderFilterPopover
+            columnId={column.id}
+            headerTitle={headerTitle}
+            isFilterActive={isFilterActive}
+            headerFilter={headerFilter}
+          />
+        </div>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-1.5">
+          {children}
+          {isInlineFilter ? (
+            <div className="min-w-0 font-normal">{headerFilter}</div>
+          ) : null}
+        </div>
+      )}
     </th>
+  );
+}
+
+function isHeaderFilterTriggerTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    Boolean(target.closest('[data-header-filter-trigger]'))
+  );
+}
+
+function DataGridHeaderFilterPopover({
+  columnId,
+  headerTitle,
+  isFilterActive,
+  headerFilter,
+}: {
+  columnId: string;
+  headerTitle?: string;
+  isFilterActive: boolean;
+  headerFilter: ReactNode;
+}) {
+  const { openHeaderFilterColumnId, setOpenHeaderFilterColumnId } =
+    useDataGrid();
+  const open = openHeaderFilterColumnId === columnId;
+  const openColumnIdRef = React.useRef(openHeaderFilterColumnId);
+  React.useLayoutEffect(() => {
+    openColumnIdRef.current = openHeaderFilterColumnId;
+  }, [openHeaderFilterColumnId]);
+  const handleOpenChange = React.useCallback(
+    (nextOpen: boolean) => {
+      setOpenHeaderFilterColumnId((current) => {
+        if (nextOpen) return columnId;
+        return current === columnId ? null : current;
+      });
+    },
+    [columnId, setOpenHeaderFilterColumnId],
+  );
+  const contextValue = React.useMemo(
+    () => ({
+      embedded: true,
+      close: () =>
+        setOpenHeaderFilterColumnId((current) =>
+          current === columnId ? null : current,
+        ),
+    }),
+    [columnId, setOpenHeaderFilterColumnId],
+  );
+
+  return (
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          mode="icon"
+          size="sm"
+          data-header-filter-trigger={columnId}
+          aria-label={headerTitle ? `Lọc theo ${headerTitle}` : 'Lọc cột'}
+          aria-pressed={isFilterActive}
+          data-active={isFilterActive ? 'true' : undefined}
+          onClick={(event) => event.stopPropagation()}
+          className={cn(
+            'size-5 shrink-0 rounded text-muted-foreground hover:bg-secondary hover:text-foreground',
+            isFilterActive &&
+              'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
+          )}
+        >
+          <Filter
+            className={cn('size-3', isFilterActive && 'fill-current/20')}
+            aria-hidden="true"
+          />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        sideOffset={6}
+        collisionPadding={8}
+        className="w-64 overflow-hidden p-0 font-normal"
+        onClick={(event) => event.stopPropagation()}
+        onPointerDownOutside={(event) => {
+          if (isHeaderFilterTriggerTarget(event.target)) {
+            event.preventDefault();
+          }
+        }}
+        onFocusOutside={(event) => {
+          if (isHeaderFilterTriggerTarget(event.target)) {
+            event.preventDefault();
+          }
+        }}
+        onCloseAutoFocus={(event) => {
+          if (openColumnIdRef.current !== null) {
+            event.preventDefault();
+          }
+        }}
+      >
+        {headerTitle ? (
+          <div className="border-b border-border px-3 py-2 text-xs font-medium text-foreground">
+            {`Lọc theo ${headerTitle}`}
+          </div>
+        ) : null}
+        <DataGridHeaderFilterContentContext.Provider value={contextValue}>
+          <div className="min-w-0">{headerFilter}</div>
+        </DataGridHeaderFilterContentContext.Provider>
+      </PopoverContent>
+    </Popover>
   );
 }
 

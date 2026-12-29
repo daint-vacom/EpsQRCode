@@ -419,7 +419,10 @@ export function MaterialModelsPage() {
               ? 'materialModels.empty.search'
               : 'materialModels.empty.list',
         })}
-        tableLayout={{ dense: true }}
+        tableLayout={{
+          dense: true,
+          fillColumn: { id: 'identity', minWidth: 210 },
+        }}
       >
         <div
           className={`flex min-h-0 min-w-0 flex-1 flex-col transition-[gap] duration-300 ease-in-out motion-reduce:transition-none xl:flex-row ${isGroupTreeOpen ? 'gap-3' : 'gap-0'}`}

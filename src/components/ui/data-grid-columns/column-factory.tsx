@@ -36,6 +36,7 @@ interface BaseColumnOptions<TRow extends object> {
   header: ReactNode;
   headerClassName?: string;
   headerFilter?: ReactNode;
+  headerFilterActive?: boolean;
   cellClassName?: string;
   visibility?: boolean;
   enableSorting?: boolean;
@@ -129,17 +130,20 @@ function createMeta<TRow extends object>({
   header,
   headerClassName,
   headerFilter,
+  headerFilterActive,
   cellClassName,
 }: {
   header: ReactNode;
   headerClassName?: string;
   headerFilter?: ReactNode;
+  headerFilterActive?: boolean;
   cellClassName?: string;
 }): ColumnDef<TRow>['meta'] {
   return {
     headerTitle: typeof header === 'string' ? header : undefined,
     headerClassName,
     headerFilter,
+    headerFilterActive,
     cellClassName,
   };
 }
@@ -150,6 +154,7 @@ function createAccessorColumn<TRow extends object, TValue>({
   get,
   headerClassName,
   headerFilter,
+  headerFilterActive,
   cellClassName,
   visibility,
   enableSorting,
@@ -173,6 +178,7 @@ function createAccessorColumn<TRow extends object, TValue>({
       header,
       headerClassName,
       headerFilter,
+      headerFilterActive,
       cellClassName,
     }),
   };

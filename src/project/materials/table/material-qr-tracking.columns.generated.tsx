@@ -97,8 +97,8 @@ export function useMaterialQrTrackingColumns(
             onChange={columnFilters.onAvailabilityChange}
           />
         ) : undefined,
-        headerClassName: columnFilters ? 'min-w-[120px]' : undefined,
-        size: columnFilters ? 120 : 80,
+        headerFilterActive: Boolean(columnFilters?.availability),
+        size: 88,
         enableSorting: false,
         cell: (row) => (
           <MaterialAvailabilityCell
@@ -120,8 +120,8 @@ export function useMaterialQrTrackingColumns(
             onChange={columnFilters.onQrCodeChange}
           />
         ) : undefined,
-        headerClassName: columnFilters ? 'min-w-[120px]' : undefined,
-        size: columnFilters ? 120 : 80,
+        headerFilterActive: Boolean(columnFilters?.qrCode),
+        size: 82,
         enableSorting: false,
         cell: (row) => (
           <MaterialQrCodeButton material={row} onOpen={onOpenQr} />
@@ -137,8 +137,9 @@ export function useMaterialQrTrackingColumns(
             onChange={columnFilters.onIdentityChange}
           />
         ) : undefined,
-        headerClassName: 'min-w-[260px]',
-        size: 320,
+        headerFilterActive: Boolean(columnFilters?.identity),
+        headerClassName: 'min-w-[210px]',
+        size: 280,
         enableSorting: false,
         cell: (row) => (
           <MaterialIdentity
@@ -163,7 +164,12 @@ export function useMaterialQrTrackingColumns(
             onChange={columnFilters.onScanCountChange}
           />
         ) : undefined,
-        size: columnFilters ? 140 : 120,
+        headerFilterActive: Boolean(
+          columnFilters &&
+          (columnFilters.scanCount.min !== undefined ||
+            columnFilters.scanCount.max !== undefined),
+        ),
+        size: 108,
         enableSorting: false,
         cellClassName: 'text-right tabular-nums',
         cell: (row) => (
@@ -185,9 +191,12 @@ export function useMaterialQrTrackingColumns(
             onChange={columnFilters.onLastPrintedAtChange}
           />
         ) : undefined,
+        headerFilterActive: Boolean(
+          columnFilters?.lastPrintedAt.from || columnFilters?.lastPrintedAt.to,
+        ),
         get: (row) => row.lastPrintedAt,
         mode: 'date',
-        size: columnFilters ? 160 : 150,
+        size: 124,
         enableSorting: false,
       }),
       col.actions({

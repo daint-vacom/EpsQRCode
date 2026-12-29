@@ -66,8 +66,9 @@ export function useSafetyInspectionListColumns(
             onChange={columnFilters.onCodeChange}
           />
         ) : undefined,
+        headerFilterActive: Boolean(columnFilters?.code),
         get: (row) => row.code,
-        size: 175,
+        size: 140,
         enableSorting: false,
       }),
       col.date({
@@ -82,9 +83,12 @@ export function useSafetyInspectionListColumns(
             onChange={columnFilters.onInspectedAtChange}
           />
         ) : undefined,
+        headerFilterActive: Boolean(
+          columnFilters?.inspectedAt.from || columnFilters?.inspectedAt.to,
+        ),
         get: (row) => row.inspectedAt,
         mode: 'datetime',
-        size: 190,
+        size: 148,
         enableSorting: false,
       }),
       col.custom({
@@ -99,8 +103,9 @@ export function useSafetyInspectionListColumns(
             onChange={columnFilters.onMaterialChange}
           />
         ) : undefined,
-        headerClassName: 'min-w-[250px]',
-        size: 310,
+        headerFilterActive: Boolean(columnFilters?.material),
+        headerClassName: 'min-w-[210px]',
+        size: 260,
         enableSorting: false,
         cell: (row) => (
           <MaterialIdentity name={row.materialName} code={row.materialCode} />
@@ -121,8 +126,9 @@ export function useSafetyInspectionListColumns(
             onChange={columnFilters.onInspectionTypeIdsChange}
           />
         ) : undefined,
+        headerFilterActive: Boolean(columnFilters?.inspectionTypeIds.length),
         get: (row) => row.inspectionTypeName,
-        size: 200,
+        size: 155,
         enableSorting: false,
       }),
       col.text({
@@ -137,8 +143,9 @@ export function useSafetyInspectionListColumns(
             onChange={columnFilters.onInspectorNameChange}
           />
         ) : undefined,
+        headerFilterActive: Boolean(columnFilters?.inspectorName),
         get: (row) => row.inspectorName,
-        size: 220,
+        size: 155,
         enableSorting: false,
       }),
       col.custom({
@@ -154,7 +161,8 @@ export function useSafetyInspectionListColumns(
             onChange={columnFilters.onResultsChange}
           />
         ) : undefined,
-        size: 180,
+        headerFilterActive: Boolean(columnFilters?.results.length),
+        size: 120,
         enableSorting: false,
         cell: (row) => (
           <Badge

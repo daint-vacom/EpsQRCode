@@ -33,7 +33,7 @@ export function useMaterialGroupedColumns(
       col.custom({
         id: 'model',
         header: intl.formatMessage({ id: 'project.materials.grouping.model' }),
-        size: 320,
+        size: 220,
         enableSorting: false,
         cell: (row) => (
           <MaterialIdentity
@@ -48,7 +48,7 @@ export function useMaterialGroupedColumns(
         header: intl.formatMessage({
           id: 'project.materials.fields.assetTypeShort',
         }),
-        size: 100,
+        size: 72,
         enableSorting: false,
         cell: (row) => (
           <MaterialAssetTypeBadge value={row.common.assetType} showEmpty />
@@ -57,7 +57,7 @@ export function useMaterialGroupedColumns(
       col.custom({
         id: 'owner',
         header: intl.formatMessage({ id: 'project.materials.grouping.owner' }),
-        size: 240,
+        size: 160,
         enableSorting: false,
         cell: (row) => value(row, 'ownerName'),
       }),
@@ -66,7 +66,7 @@ export function useMaterialGroupedColumns(
         header: intl.formatMessage({
           id: 'project.materials.grouping.quantity',
         }),
-        size: 140,
+        size: 76,
         enableSorting: false,
         cell: (row) => (
           <Button
@@ -87,7 +87,7 @@ export function useMaterialGroupedColumns(
         header: intl.formatMessage({
           id: 'project.materials.grouping.condition',
         }),
-        size: 180,
+        size: 104,
         enableSorting: false,
         cell: (row) => (
           <MaterialConditionBadge
@@ -98,7 +98,7 @@ export function useMaterialGroupedColumns(
       col.custom({
         id: 'group',
         header: intl.formatMessage({ id: 'materialGroups.columns.groupShort' }),
-        size: 220,
+        size: 150,
         enableSorting: false,
         cell: (row) => {
           const id = row.common.groupId;
@@ -109,7 +109,7 @@ export function useMaterialGroupedColumns(
       col.custom({
         id: 'code',
         header: intl.formatMessage({ id: 'project.materials.fields.code' }),
-        size: 180,
+        size: 130,
         enableSorting: false,
         cell: (row) => value(row, 'code'),
       }),
@@ -118,7 +118,7 @@ export function useMaterialGroupedColumns(
             col.custom({
               id: 'receiptCode',
               header: receiptColumnHeader,
-              size: 190,
+              size: 140,
               enableSorting: false,
               cell: (row) => value(row, 'receiptCode'),
             }),
@@ -127,14 +127,14 @@ export function useMaterialGroupedColumns(
       col.custom({
         id: 'holder',
         header: intl.formatMessage({ id: 'project.materials.fields.holder' }),
-        size: 220,
+        size: 160,
         enableSorting: false,
         cell: (row) => value(row, 'holder'),
       }),
       col.custom({
         id: 'status',
         header: intl.formatMessage({ id: 'project.materials.fields.status' }),
-        size: 160,
+        size: 116,
         enableSorting: false,
         cell: (row) => <MaterialStatusBadge value={row.common.status} />,
       }),
@@ -143,7 +143,7 @@ export function useMaterialGroupedColumns(
         header: intl.formatMessage({
           id: 'materialModels.fields.availability',
         }),
-        size: 120,
+        size: 76,
         enableSorting: false,
         cell: (row) => {
           const availability = row.common.availability;

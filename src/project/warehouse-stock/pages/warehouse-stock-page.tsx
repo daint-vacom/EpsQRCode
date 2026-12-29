@@ -82,7 +82,7 @@ const EMPTY_GROUPS: NonNullable<
 const EMPTY_MATERIALS: Material[] = [];
 const MATERIAL_TABLE_LAYOUT = {
   dense: true,
-  fillColumn: { id: 'identity', minWidth: 260 },
+  fillColumn: { id: 'identity', minWidth: 210 },
 };
 
 export function WarehouseStockPage() {

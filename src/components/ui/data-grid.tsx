@@ -6,7 +6,9 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from 'react';
 import {
   type ColumnFiltersState,
@@ -23,6 +25,7 @@ declare module '@tanstack/react-table' {
     headerTitle?: string;
     headerClassName?: string;
     headerFilter?: ReactNode;
+    headerFilterActive?: boolean;
     cellClassName?: string;
     skeleton?: ReactNode;
     expandedContent?: (row: TData) => ReactNode;
@@ -53,6 +56,8 @@ export interface DataGridContextProps<TData extends object> {
   recordCount: number;
   isLoading: boolean;
   isFetching: boolean;
+  openHeaderFilterColumnId: string | null;
+  setOpenHeaderFilterColumnId: Dispatch<SetStateAction<string | null>>;
 }
 
 export type DataGridRequestParams = {
@@ -85,6 +90,7 @@ export interface DataGridProps<TData extends object> {
     headerBorder?: boolean;
     headerSticky?: boolean;
     showInlineFilters?: boolean;
+    headerFilterMode?: 'popover' | 'inline';
     width?: 'auto' | 'fixed';
     /** An unpinned leaf column that fills the remaining space in a fixed table. */
     fillColumn?: { id: string; minWidth: number };
@@ -129,6 +135,9 @@ function DataGridProvider<TData extends object>({
 }: DataGridProps<TData> & { table: Table<TData> }) {
   const selectedRowCache = useRef(new Map<string, TData>());
   const [selectedRows, setSelectedRows] = useState<TData[]>([]);
+  const [openHeaderFilterColumnId, setOpenHeaderFilterColumnId] = useState<
+    string | null
+  >(null);
   const currentRows = table.getCoreRowModel().rows;
   const rowSelection = table.getState().rowSelection ?? EMPTY_ROW_SELECTION;
 
@@ -169,6 +178,8 @@ function DataGridProvider<TData extends object>({
         recordCount: props.recordCount,
         isLoading: props.isLoading || false,
         isFetching: props.isFetching ?? props.isLoading ?? false,
+        openHeaderFilterColumnId,
+        setOpenHeaderFilterColumnId,
       }}
     >
       {children}
@@ -193,6 +204,7 @@ function DataGrid<TData extends object>({
       headerBackground: true,
       headerBorder: true,
       showInlineFilters: true,
+      headerFilterMode: 'popover',
       width: 'fixed',
       columnsVisibility: false,
       columnsResizable: false,

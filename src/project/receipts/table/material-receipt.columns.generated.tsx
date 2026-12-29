@@ -58,7 +58,8 @@ export function useMaterialReceiptColumns(params: {
             onChange={columnFilters.onReceiptChange}
           />
         ) : undefined,
-        size: 250,
+        headerFilterActive: Boolean(columnFilters?.receipt),
+        size: 190,
         enableSorting: false,
         cell: (row) => (
           <div className="flex min-w-0 flex-col gap-0.5">
@@ -80,7 +81,8 @@ export function useMaterialReceiptColumns(params: {
             onChange={columnFilters.onWarehouseIdsChange}
           />
         ) : undefined,
-        size: 220,
+        headerFilterActive: Boolean(columnFilters?.warehouseIds.length),
+        size: 170,
         enableSorting: false,
         cell: (row) => (
           <div className="flex min-w-0 flex-col gap-0.5">
@@ -103,9 +105,12 @@ export function useMaterialReceiptColumns(params: {
             onChange={columnFilters.onReceivedOnChange}
           />
         ) : undefined,
+        headerFilterActive: Boolean(
+          columnFilters?.receivedOn.from || columnFilters?.receivedOn.to,
+        ),
         get: (row) => row.receivedOn,
         mode: 'date',
-        size: 220,
+        size: 124,
         enableSorting: false,
       }),
       col.date({
@@ -118,15 +123,18 @@ export function useMaterialReceiptColumns(params: {
             onChange={columnFilters.onCreatedAtChange}
           />
         ) : undefined,
+        headerFilterActive: Boolean(
+          columnFilters?.createdAt.from || columnFilters?.createdAt.to,
+        ),
         get: (row) => row.createdAt,
         mode: 'date',
-        size: 220,
+        size: 124,
         enableSorting: false,
       }),
       col.custom({
         id: 'progress',
         header: intl.formatMessage({ id: 'receipts.columns.progress' }),
-        size: 170,
+        size: 148,
         enableSorting: false,
         cell: (row) => {
           const percent = row.totalItems
@@ -161,7 +169,8 @@ export function useMaterialReceiptColumns(params: {
             onChange={columnFilters.onStatusesChange}
           />
         ) : undefined,
-        size: columnFilters ? 160 : 140,
+        headerFilterActive: Boolean(columnFilters?.statuses.length),
+        size: 118,
         enableSorting: false,
         cell: (row) => (
           <Badge

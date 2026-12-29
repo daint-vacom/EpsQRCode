@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { Badge, BadgeButton } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Command, CommandInput } from '@/components/ui/command';
+import { useDataGridHeaderFilterContent } from '@/components/ui/data-grid-filter-context';
 import { ErrorState } from '@/components/ui/error-state';
 import {
   Popover,
@@ -36,8 +37,7 @@ export type MultiSelectGroupOption<T = unknown> = Omit<
 };
 
 export type MultiSelectTreeOption<T = unknown> =
-  | MultiSelectOption<T>
-  | MultiSelectGroupOption<T>;
+  MultiSelectOption<T> | MultiSelectGroupOption<T>;
 
 export type MultiSelectSize = 'sm' | 'md' | 'lg';
 
@@ -415,6 +415,79 @@ export function MultiSelect<T = unknown>({
     </>
   );
 
+  const filterPopover = useDataGridHeaderFilterContent();
+  const commandContent = (
+    <Command shouldFilter={false} className="bg-popover text-foreground">
+      {(
+        filterPopover.embedded
+          ? options.length > 5 || Boolean(nestedOptions)
+          : searchMode === 'popover'
+      ) ? (
+        <CommandInput
+          autoFocus={filterPopover.embedded || searchMode === 'popover'}
+          value={query}
+          onValueChange={setQuery}
+          onKeyDown={handleSearchKeyDown}
+          placeholder={searchPlaceholder}
+        />
+      ) : null}
+      {loading ? (
+        <div
+          role="status"
+          className="px-3 py-6 text-center text-sm text-muted-foreground"
+        >
+          {loadingMessage}
+        </div>
+      ) : errorMessage && options.length === 0 ? null : nestedOptions ? (
+        <NestedMultiSelectList
+          options={nestedOptions}
+          selectedValues={value}
+          query={query}
+          emptyMessage={emptyMessage}
+          onToggle={handleToggle}
+          onToggleGroup={handleToggleGroup}
+        />
+      ) : (
+        <MultiSelectList
+          options={options}
+          selectedValues={value}
+          query={query}
+          emptyMessage={emptyMessage}
+          onToggle={handleToggle}
+        />
+      )}
+      {!loading && errorMessage ? (
+        <ErrorState
+          title={errorMessage}
+          onRetry={onRetry}
+          retryLabel={retryLabel}
+          className="min-h-0 gap-2 px-3 py-3 [&_svg]:size-4"
+        />
+      ) : null}
+      {filterPopover.embedded && value.length > 0 ? (
+        <div className="border-t border-border p-1.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full justify-center text-xs"
+            disabled={disabled}
+            onClick={() => {
+              onChange?.([]);
+              setQuery('');
+            }}
+          >
+            Xóa bộ lọc
+          </Button>
+        </div>
+      ) : null}
+    </Command>
+  );
+
+  if (filterPopover.embedded) {
+    return commandContent;
+  }
+
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
@@ -506,50 +579,7 @@ export function MultiSelect<T = unknown>({
           if (searchMode === 'inline') event.preventDefault();
         }}
       >
-        <Command shouldFilter={false} className="bg-popover text-foreground">
-          {searchMode === 'popover' ? (
-            <CommandInput
-              autoFocus
-              value={query}
-              onValueChange={setQuery}
-              onKeyDown={handleSearchKeyDown}
-              placeholder={searchPlaceholder}
-            />
-          ) : null}
-          {loading ? (
-            <div
-              role="status"
-              className="px-3 py-6 text-center text-sm text-muted-foreground"
-            >
-              {loadingMessage}
-            </div>
-          ) : errorMessage && options.length === 0 ? null : nestedOptions ? (
-            <NestedMultiSelectList
-              options={nestedOptions}
-              selectedValues={value}
-              query={query}
-              emptyMessage={emptyMessage}
-              onToggle={handleToggle}
-              onToggleGroup={handleToggleGroup}
-            />
-          ) : (
-            <MultiSelectList
-              options={options}
-              selectedValues={value}
-              query={query}
-              emptyMessage={emptyMessage}
-              onToggle={handleToggle}
-            />
-          )}
-          {!loading && errorMessage ? (
-            <ErrorState
-              title={errorMessage}
-              onRetry={onRetry}
-              retryLabel={retryLabel}
-              className="min-h-0 gap-2 px-3 py-3 [&_svg]:size-4"
-            />
-          ) : null}
-        </Command>
+        {commandContent}
       </PopoverContent>
     </Popover>
   );

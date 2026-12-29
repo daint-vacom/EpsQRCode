@@ -3,7 +3,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from '@tanstack/react-table';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { DataGrid } from '@/components/ui/data-grid';
 import {
@@ -187,10 +187,76 @@ describe('DataGridTable loading state', () => {
     ).toHaveAttribute('data-fetching', 'true');
   });
 
-  it('renders an inline header filter below the column label', () => {
+  it('renders a compact filter popover button by default and highlights active filters', () => {
     render(
       <LoadingTable
         columns={[
+          {
+            id: 'name',
+            accessorKey: 'name',
+            header: 'Tên',
+            meta: {
+              headerTitle: 'Tên',
+              headerFilterActive: true,
+              headerFilter: (
+                <input aria-label="Lọc theo tên" data-testid="header-filter" />
+              ),
+            },
+          },
+        ]}
+      />,
+    );
+
+    const header = screen.getByRole('columnheader');
+    expect(header).toHaveTextContent('Tên');
+    expect(screen.queryByTestId('header-filter')).not.toBeInTheDocument();
+
+    const trigger = screen.getByRole('button', { name: 'Lọc theo Tên' });
+    expect(trigger).toHaveAttribute('data-active', 'true');
+    fireEvent.click(trigger);
+    expect(screen.getByTestId('header-filter')).toBeInTheDocument();
+  });
+
+  it('closes the previously open filter popover when opening another column filter', () => {
+    render(
+      <LoadingTable
+        columns={[
+          {
+            id: 'name',
+            accessorKey: 'name',
+            header: 'Tên',
+            meta: {
+              headerTitle: 'Tên',
+              headerFilter: <input data-testid="filter-name" />,
+            },
+          },
+          {
+            id: 'code',
+            accessorKey: 'name',
+            header: 'Mã',
+            meta: {
+              headerTitle: 'Mã',
+              headerFilter: <input data-testid="filter-code" />,
+            },
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lọc theo Tên' }));
+    expect(screen.getByTestId('filter-name')).toBeInTheDocument();
+    expect(screen.queryByTestId('filter-code')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lọc theo Mã' }));
+    expect(screen.queryByTestId('filter-name')).not.toBeInTheDocument();
+    expect(screen.getByTestId('filter-code')).toBeInTheDocument();
+  });
+
+  it('renders an inline header filter below the column label when inline mode is set', () => {
+    function InlineFilterTable() {
+      const table = useReactTable({
+        data: [],
+        columns: [
           {
             id: 'name',
             accessorKey: 'name',
@@ -201,9 +267,24 @@ describe('DataGridTable loading state', () => {
               ),
             },
           },
-        ]}
-      />,
-    );
+        ],
+        state: { pagination: { pageIndex: 0, pageSize: 3 } },
+        getCoreRowModel: getCoreRowModel(),
+      });
+
+      return (
+        <DataGrid
+          table={table}
+          recordCount={0}
+          isLoading
+          tableLayout={{ headerFilterMode: 'inline' }}
+        >
+          <DataGridTable />
+        </DataGrid>
+      );
+    }
+
+    render(<InlineFilterTable />);
 
     const header = screen.getByRole('columnheader');
     expect(header).toHaveTextContent('Tên');

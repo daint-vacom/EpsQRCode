@@ -12,6 +12,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import { useDataGridHeaderFilterContent } from '@/components/ui/data-grid-filter-context';
 import { ErrorState } from '@/components/ui/error-state';
 import {
   Popover,
@@ -54,8 +55,7 @@ export interface SelectSearchProps<T = unknown> {
     isSelected: boolean,
   ) => ReactNode;
   triggerContent?:
-    | ReactNode
-    | ((option: SearchSelectOption<T> | undefined) => ReactNode);
+    ReactNode | ((option: SearchSelectOption<T> | undefined) => ReactNode);
   triggerContentClassName?: string;
   triggerMode?: 'full' | 'chevron';
   className?: string;
@@ -152,6 +152,7 @@ export function SelectSearch<T = unknown>({
   onSearchChange,
   searchValue,
 }: SelectSearchProps<T>) {
+  const filterPopover = useDataGridHeaderFilterContent();
   const [isOpen, setIsOpen] = useState(false);
   const [localQuery, setQuery] = useState('');
   const query = searchValue ?? localQuery;
@@ -193,12 +194,21 @@ export function SelectSearch<T = unknown>({
     const isSameValue = option.value === value;
 
     if (isSameValue && !canDeselect) {
+      if (filterPopover.embedded) {
+        filterPopover.close?.();
+      }
       return;
     }
 
     const nextValue = isSameValue ? '' : option.value;
     onChange?.(nextValue);
     onSelect?.(nextValue ? option : undefined);
+    if (filterPopover.embedded) {
+      setQuery('');
+      onSearchChange?.('');
+      filterPopover.close?.();
+      return;
+    }
     handleOpenChange(false);
   };
 
@@ -224,6 +234,134 @@ export function SelectSearch<T = unknown>({
       {content}
     </TruncatedTextTooltip>
   );
+
+  const showEmbeddedSearch = searchable && (manualFilter || options.length > 5);
+
+  const commandContent = (
+    <Command shouldFilter={false} className="bg-popover text-foreground">
+      {(filterPopover.embedded ? showEmbeddedSearch : searchable) ? (
+        <CommandInput
+          autoFocus={filterPopover.embedded}
+          value={query}
+          onValueChange={(nextQuery) => {
+            setQuery(nextQuery);
+            onSearchChange?.(nextQuery);
+          }}
+          placeholder={searchPlaceholder}
+        />
+      ) : null}
+      <CommandList
+        onScroll={onOptionsScroll}
+        aria-busy={loading || loadingMore}
+      >
+        {loading ? (
+          <div
+            role="status"
+            className="px-3 py-6 text-center text-sm text-muted-foreground"
+          >
+            {loadingMessage}
+          </div>
+        ) : groupedOptions.length === 0 && !errorMessage ? (
+          <CommandEmpty>{emptyMessage}</CommandEmpty>
+        ) : (
+          groupedOptions.map(([group, groupItems]) => (
+            <CommandGroup
+              key={group || 'ungrouped'}
+              heading={group || undefined}
+            >
+              {groupItems.map((option) => {
+                const isSelected = option.value === value;
+
+                return (
+                  <CommandItem
+                    key={option.value}
+                    value={option.value}
+                    disabled={option.disabled}
+                    onSelect={() => handleSelect(option)}
+                    className={cn(
+                      'min-h-8 text-foreground',
+                      option.disabled && 'text-disabled-foreground',
+                    )}
+                  >
+                    <TruncatedTextTooltip
+                      className={cn(
+                        'min-w-0 flex-1 truncate',
+                        optionContentClassName,
+                      )}
+                      fallbackText={getSearchSelectOptionText(option)}
+                    >
+                      {renderOption
+                        ? renderOption(option, isSelected)
+                        : option.label}
+                    </TruncatedTextTooltip>
+                    <Check
+                      className={cn(
+                        'size-4 text-foreground',
+                        isSelected ? 'opacity-100' : 'opacity-0',
+                      )}
+                    />
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          ))
+        )}
+        {loadingMore ? (
+          <div
+            role="status"
+            className="px-3 py-2 text-center text-xs text-muted-foreground"
+          >
+            {loadingMoreMessage}
+          </div>
+        ) : null}
+        {!loading && !loadingMore && !errorMessage && onLoadMore ? (
+          <div className="p-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full"
+              onClick={onLoadMore}
+            >
+              {loadMoreLabel}
+            </Button>
+          </div>
+        ) : null}
+        {!loading && errorMessage ? (
+          <ErrorState
+            title={errorMessage}
+            onRetry={onRetry}
+            retryLabel={retryLabel}
+            className="min-h-0 gap-2 px-3 py-3 [&_svg]:size-4"
+          />
+        ) : null}
+      </CommandList>
+      {filterPopover.embedded && value && canDeselect ? (
+        <div className="border-t border-border p-1.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full justify-center text-xs"
+            disabled={disabled}
+            onClick={() => {
+              onChange?.('');
+              onSelect?.(undefined);
+              setQuery('');
+              onSearchChange?.('');
+              filterPopover.close?.();
+            }}
+          >
+            Xóa bộ lọc
+          </Button>
+        </div>
+      ) : null}
+    </Command>
+  );
+
+  if (filterPopover.embedded) {
+    return commandContent;
+  }
 
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
@@ -287,104 +425,7 @@ export function SelectSearch<T = unknown>({
         className="w-(--radix-popover-trigger-width) min-w-[220px] border-border bg-popover p-0 text-foreground"
         align="start"
       >
-        <Command shouldFilter={false} className="bg-popover text-foreground">
-          {searchable ? (
-            <CommandInput
-              value={query}
-              onValueChange={(nextQuery) => {
-                setQuery(nextQuery);
-                onSearchChange?.(nextQuery);
-              }}
-              placeholder={searchPlaceholder}
-            />
-          ) : null}
-          <CommandList
-            onScroll={onOptionsScroll}
-            aria-busy={loading || loadingMore}
-          >
-            {loading ? (
-              <div
-                role="status"
-                className="px-3 py-6 text-center text-sm text-muted-foreground"
-              >
-                {loadingMessage}
-              </div>
-            ) : groupedOptions.length === 0 && !errorMessage ? (
-              <CommandEmpty>{emptyMessage}</CommandEmpty>
-            ) : (
-              groupedOptions.map(([group, groupItems]) => (
-                <CommandGroup
-                  key={group || 'ungrouped'}
-                  heading={group || undefined}
-                >
-                  {groupItems.map((option) => {
-                    const isSelected = option.value === value;
-
-                    return (
-                      <CommandItem
-                        key={option.value}
-                        value={option.value}
-                        disabled={option.disabled}
-                        onSelect={() => handleSelect(option)}
-                        className={cn(
-                          'min-h-8 text-foreground',
-                          option.disabled && 'text-disabled-foreground',
-                        )}
-                      >
-                        <TruncatedTextTooltip
-                          className={cn(
-                            'min-w-0 flex-1 truncate',
-                            optionContentClassName,
-                          )}
-                          fallbackText={getSearchSelectOptionText(option)}
-                        >
-                          {renderOption
-                            ? renderOption(option, isSelected)
-                            : option.label}
-                        </TruncatedTextTooltip>
-                        <Check
-                          className={cn(
-                            'size-4 text-foreground',
-                            isSelected ? 'opacity-100' : 'opacity-0',
-                          )}
-                        />
-                      </CommandItem>
-                    );
-                  })}
-                </CommandGroup>
-              ))
-            )}
-            {loadingMore ? (
-              <div
-                role="status"
-                className="px-3 py-2 text-center text-xs text-muted-foreground"
-              >
-                {loadingMoreMessage}
-              </div>
-            ) : null}
-            {!loading && !loadingMore && !errorMessage && onLoadMore ? (
-              <div className="p-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="w-full"
-                  onClick={onLoadMore}
-                >
-                  {loadMoreLabel}
-                </Button>
-              </div>
-            ) : null}
-            {!loading && errorMessage ? (
-              <ErrorState
-                title={errorMessage}
-                onRetry={onRetry}
-                retryLabel={retryLabel}
-                className="min-h-0 gap-2 px-3 py-3 [&_svg]:size-4"
-              />
-            ) : null}
-          </CommandList>
-        </Command>
+        {commandContent}
       </PopoverContent>
     </Popover>
   );

@@ -80,8 +80,9 @@ export function useEmployeeColumns(
             onChange={params.onEmployeeSearchChange}
           />
         ),
-        headerClassName: 'min-w-[220px]',
-        size: 280,
+        headerFilterActive: Boolean(params.employeeSearch),
+        headerClassName: 'min-w-[200px]',
+        size: 240,
         enableSorting: false,
         cell: (row) => <EmployeeCell employee={row} />,
       }),
@@ -96,8 +97,9 @@ export function useEmployeeColumns(
             onChange={params.onRoleIdsChange}
           />
         ),
-        headerClassName: 'min-w-[200px]',
-        size: 240,
+        headerFilterActive: params.roleIds.length > 0,
+        headerClassName: 'min-w-[160px]',
+        size: 180,
         enableSorting: false,
         cell: (row) => <EmployeeRolesCell employee={row} />,
       }),
@@ -112,8 +114,9 @@ export function useEmployeeColumns(
             ariaLabel="Nhóm/danh mục nhân viên"
           />
         ),
-        headerClassName: 'min-w-[220px]',
-        size: 240,
+        headerFilterActive: params.tagIds.length > 0,
+        headerClassName: 'min-w-[160px]',
+        size: 180,
         enableSorting: false,
         cell: (row) => <TagList tags={params.tagsByEmployeeId[row.id] ?? []} />,
       }),
@@ -129,8 +132,9 @@ export function useEmployeeColumns(
             }
           />
         ),
-        headerClassName: 'min-w-[150px]',
-        size: 150,
+        headerFilterActive: params.statuses.length > 0,
+        headerClassName: 'min-w-[116px]',
+        size: 116,
         enableSorting: false,
         cell: (row) => <EmployeeStatusBadge status={row.status} />,
       }),
@@ -145,8 +149,9 @@ export function useEmployeeColumns(
             renderOption={(option) => option.label}
           />
         ),
-        headerClassName: 'min-w-[140px]',
-        size: 140,
+        headerFilterActive: Boolean(params.accountLinked),
+        headerClassName: 'min-w-[112px]',
+        size: 112,
         enableSorting: false,
         cell: (row) => <EmployeeAccountBadge linked={row.accountLinked} />,
       }),

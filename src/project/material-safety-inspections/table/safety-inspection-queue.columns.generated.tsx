@@ -68,14 +68,15 @@ export function useMaterialSafetyInspectionQueueColumns(
             onChange={columnFilters.onStatusesChange}
           />
         ) : undefined,
-        size: 165,
+        headerFilterActive: Boolean(columnFilters?.statuses.length),
+        size: 124,
         enableSorting: false,
         cell: (row) => <SafetyInspectionStatusBadge status={row.status} />,
       }),
       col.custom({
         id: 'qrCode',
         header: intl.formatMessage({ id: 'project.materials.fields.qrCode' }),
-        size: 90,
+        size: 72,
         enableSorting: false,
         cell: (row) => (
           <MaterialQrCode
@@ -96,8 +97,9 @@ export function useMaterialSafetyInspectionQueueColumns(
             onChange={columnFilters.onIdentityChange}
           />
         ) : undefined,
-        headerClassName: 'min-w-[260px]',
-        size: 320,
+        headerFilterActive: Boolean(columnFilters?.identity),
+        headerClassName: 'min-w-[210px]',
+        size: 260,
         enableSorting: false,
         cell: (row) => <MaterialIdentity name={row.name} code={row.code} />,
       }),
@@ -116,8 +118,9 @@ export function useMaterialSafetyInspectionQueueColumns(
             onChange={columnFilters.onInspectionTypeIdsChange}
           />
         ) : undefined,
+        headerFilterActive: Boolean(columnFilters?.inspectionTypeIds.length),
         get: (row) => row.typeName,
-        size: 200,
+        size: 155,
         enableSorting: false,
       }),
       col.date({
@@ -132,9 +135,13 @@ export function useMaterialSafetyInspectionQueueColumns(
             onChange={columnFilters.onLastInspectionChange}
           />
         ) : undefined,
+        headerFilterActive: Boolean(
+          columnFilters?.lastInspection.from ||
+          columnFilters?.lastInspection.to,
+        ),
         get: (row) => row.lastInspectedAt,
         mode: 'date',
-        size: 170,
+        size: 128,
         enableSorting: false,
       }),
       col.custom({
@@ -149,7 +156,10 @@ export function useMaterialSafetyInspectionQueueColumns(
             onChange={columnFilters.onNextDueChange}
           />
         ) : undefined,
-        size: 190,
+        headerFilterActive: Boolean(
+          columnFilters?.nextDue.from || columnFilters?.nextDue.to,
+        ),
+        size: 136,
         enableSorting: false,
         cell: (row) => (
           <SafetyInspectionDueDate

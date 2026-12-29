@@ -136,7 +136,7 @@ const DEFAULT_PAGE_SIZE = 25;
 const EMPTY_MATERIAL_GROUPS: MaterialGroup[] = [];
 const MATERIAL_TABLE_LAYOUT = {
   dense: true,
-  fillColumn: { id: 'identity', minWidth: 260 },
+  fillColumn: { id: 'identity', minWidth: 210 },
 };
 type MaterialBulkAction =
   'exportExcel' | 'printQr' | 'handover' | 'delete' | '';

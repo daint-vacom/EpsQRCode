@@ -4,6 +4,7 @@ import { formatDate } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { useNumberFormat } from '@/providers/number-format-provider';
 import { Button } from '@/components/ui/button';
+import { useDataGridHeaderFilterContent } from '@/components/ui/data-grid-filter-context';
 import { DatePickerInput } from '@/components/ui/inputs/date-picker-input';
 import { NumericInput } from '@/components/ui/inputs/numeric-input';
 import {
@@ -41,6 +42,31 @@ function RangeFilterPopover({
   onClear,
   children,
 }: RangeFilterPopoverProps) {
+  const filterPopover = useDataGridHeaderFilterContent();
+  const content = (
+    <div className={cn('space-y-3', filterPopover.embedded && 'p-3')}>
+      {children}
+      {active && (
+        <div className="border-t border-border pt-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full justify-center"
+            onClick={onClear}
+            disabled={disabled}
+          >
+            Xóa bộ lọc
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+
+  if (filterPopover.embedded) {
+    return content;
+  }
+
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -64,23 +90,7 @@ function RangeFilterPopover({
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-3" align="start">
-        <div className="space-y-3">
-          {children}
-          {active && (
-            <div className="border-t border-border pt-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="w-full justify-center"
-                onClick={onClear}
-                disabled={disabled}
-              >
-                Xóa bộ lọc
-              </Button>
-            </div>
-          )}
-        </div>
+        {content}
       </PopoverContent>
     </Popover>
   );

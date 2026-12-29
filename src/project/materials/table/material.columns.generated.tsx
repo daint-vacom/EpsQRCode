@@ -220,8 +220,8 @@ export function useMaterialColumns({
             onChange={columnFilters.onAvailabilityChange}
           />
         ) : undefined,
-        headerClassName: columnFilters ? 'min-w-[120px]' : undefined,
-        size: columnFilters ? 120 : 80,
+        headerFilterActive: Boolean(columnFilters?.availability),
+        size: 88,
         enableSorting: false,
         cell: (row) => (
           <MaterialAvailabilityCell
@@ -243,8 +243,8 @@ export function useMaterialColumns({
             onChange={columnFilters.onQrCodeChange}
           />
         ) : undefined,
-        headerClassName: columnFilters ? 'min-w-[120px]' : undefined,
-        size: columnFilters ? 120 : 80,
+        headerFilterActive: Boolean(columnFilters?.qrCode),
+        size: 82,
         enableSorting: false,
         cell: (row) => (
           <MaterialQrCodeButton material={row} onOpen={onOpenQr} />
@@ -260,8 +260,9 @@ export function useMaterialColumns({
             onChange={columnFilters.onIdentityChange}
           />
         ) : undefined,
-        headerClassName: 'min-w-[260px]',
-        size: 320,
+        headerFilterActive: Boolean(columnFilters?.identity),
+        headerClassName: 'min-w-[210px]',
+        size: 280,
         enableSorting: false,
         cell: (row) => (
           <MaterialIdentity
@@ -287,8 +288,8 @@ export function useMaterialColumns({
             onChange={columnFilters.onAssetTypesChange}
           />
         ) : undefined,
-        headerClassName: columnFilters ? 'min-w-[140px]' : undefined,
-        size: columnFilters ? 140 : 100,
+        headerFilterActive: Boolean(columnFilters?.assetTypes.length),
+        size: 76,
         enableSorting: false,
         cell: (row) => (
           <MaterialAssetTypeBadge value={row.assetType} showEmpty />
@@ -305,7 +306,8 @@ export function useMaterialColumns({
             onChange={columnFilters.onGroupIdsChange}
           />
         ) : undefined,
-        size: 220,
+        headerFilterActive: Boolean(columnFilters?.groupIds.length),
+        size: 150,
         enableSorting: false,
         cell: (row) => {
           const groupName = row.modelSnapshot.groupId
@@ -334,7 +336,8 @@ export function useMaterialColumns({
             onChange={columnFilters.onCustodyPartyIdsChange}
           />
         ) : undefined,
-        size: 200,
+        headerFilterActive: Boolean(columnFilters?.custodyPartyIds.length),
+        size: 150,
         enableSorting: false,
         cell: (row) =>
           row.status === 'loaned'
@@ -358,8 +361,8 @@ export function useMaterialColumns({
             onChange={columnFilters.onConditionsChange}
           />
         ) : undefined,
-        headerClassName: columnFilters ? 'min-w-[140px]' : undefined,
-        size: columnFilters ? 140 : 120,
+        headerFilterActive: Boolean(columnFilters?.conditions.length),
+        size: 104,
         enableSorting: false,
         cell: (row) => <MaterialConditionBadge value={row.condition} />,
       }),
@@ -367,7 +370,7 @@ export function useMaterialColumns({
         cellClassName: 'text-right',
         header: '',
         size:
-          canManage || Boolean(onPrint) ? 112 : getDataGridActionsColumnSize(1),
+          canManage || Boolean(onPrint) ? 92 : getDataGridActionsColumnSize(1),
         enableSorting: false,
         cell: (row) => (
           <div className="flex items-center justify-end gap-2">

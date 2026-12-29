@@ -89,8 +89,8 @@ export function useMaterialModelColumns({
             onChange={columnFilters.onAvailabilityChange}
           />
         ) : undefined,
-        headerClassName: columnFilters ? 'min-w-[120px]' : undefined,
-        size: columnFilters ? 120 : 80,
+        headerFilterActive: Boolean(columnFilters?.availability),
+        size: 88,
         enableSorting: false,
         cell: (row) => (
           <Switch
@@ -118,8 +118,9 @@ export function useMaterialModelColumns({
             onChange={columnFilters.onIdentityChange}
           />
         ) : undefined,
-        headerClassName: 'min-w-[260px]',
-        size: 320,
+        headerFilterActive: Boolean(columnFilters?.identity),
+        headerClassName: 'min-w-[210px]',
+        size: 280,
         enableSorting: false,
         cell: (row) => (
           <MaterialIdentity
@@ -142,8 +143,8 @@ export function useMaterialModelColumns({
             onChange={columnFilters.onAssetTypesChange}
           />
         ) : undefined,
-        headerClassName: columnFilters ? 'min-w-[140px]' : undefined,
-        size: columnFilters ? 140 : 100,
+        headerFilterActive: Boolean(columnFilters?.assetTypes.length),
+        size: 76,
         enableSorting: false,
         cell: (row) => (
           <MaterialAssetTypeBadge value={row.assetType} showEmpty />
@@ -160,7 +161,8 @@ export function useMaterialModelColumns({
             onChange={columnFilters.onGroupIdsChange}
           />
         ) : undefined,
-        size: 220,
+        headerFilterActive: Boolean(columnFilters?.groupIds.length),
+        size: 160,
         enableSorting: false,
         cell: (row) => {
           const groupName = row.groupId ? groupNameById.get(row.groupId) : null;
@@ -179,8 +181,9 @@ export function useMaterialModelColumns({
             onChange={columnFilters.onDescriptionChange}
           />
         ) : undefined,
+        headerFilterActive: Boolean(columnFilters?.description),
         cellClassName: 'align-top',
-        size: 240,
+        size: 200,
         enableSorting: false,
         cell: (row) => {
           const description = row.description ?? '';

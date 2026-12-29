@@ -120,9 +120,12 @@ export function useHandoverDocumentColumns(params: {
             onChange={columnFilters.onCreatedAtChange}
           />
         ) : undefined,
+        headerFilterActive: Boolean(
+          columnFilters?.createdAt.from || columnFilters?.createdAt.to,
+        ),
         get: (row) => row.createdAt,
         mode: 'date',
-        size: columnFilters ? 160 : 130,
+        size: 120,
         enableSorting: false,
       }),
       col.text({
@@ -135,8 +138,9 @@ export function useHandoverDocumentColumns(params: {
             onChange={columnFilters.onCodeChange}
           />
         ) : undefined,
+        headerFilterActive: Boolean(columnFilters?.code),
         get: (row) => row.code,
-        size: 160,
+        size: 132,
         enableSorting: false,
       }),
       col.custom({
@@ -150,7 +154,8 @@ export function useHandoverDocumentColumns(params: {
             onChange={columnFilters.onTypesChange}
           />
         ) : undefined,
-        size: columnFilters ? 160 : 140,
+        headerFilterActive: Boolean(columnFilters?.types.length),
+        size: 124,
         enableSorting: false,
         cell: (row) =>
           intl.formatMessage({ id: `project.handover.type.${row.type}` }),
@@ -166,7 +171,8 @@ export function useHandoverDocumentColumns(params: {
             onChange={columnFilters.onSenderPartyIdsChange}
           />
         ) : undefined,
-        size: 220,
+        headerFilterActive: Boolean(columnFilters?.senderPartyIds.length),
+        size: 175,
         enableSorting: false,
         cell: (row) => {
           const senderStatus: SignatureStatus =
@@ -209,7 +215,8 @@ export function useHandoverDocumentColumns(params: {
             onChange={columnFilters.onRecipientPartyIdsChange}
           />
         ) : undefined,
-        size: 220,
+        headerFilterActive: Boolean(columnFilters?.recipientPartyIds.length),
+        size: 175,
         enableSorting: false,
         cell: (row) => {
           const recipientStatus: SignatureStatus =
@@ -240,7 +247,7 @@ export function useHandoverDocumentColumns(params: {
       col.custom({
         id: 'items',
         header: intl.formatMessage({ id: 'project.handover.columns.items' }),
-        size: 120,
+        size: 84,
         enableSorting: false,
         cell: (row) =>
           intl.formatMessage(
@@ -259,7 +266,8 @@ export function useHandoverDocumentColumns(params: {
             onChange={columnFilters.onStatusesChange}
           />
         ) : undefined,
-        size: columnFilters ? 160 : 130,
+        headerFilterActive: Boolean(columnFilters?.statuses.length),
+        size: 116,
         enableSorting: false,
         cell: (row) => {
           const variant =
