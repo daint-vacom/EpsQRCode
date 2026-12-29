@@ -876,18 +876,6 @@ function MaterialDatasheetView({
                     value={material.modelSnapshot.unit}
                   />
                 ) : null}
-                {material.placedIntoServiceDate ? (
-                  <RailFact
-                    label={intl.formatMessage({
-                      id: 'project.materials.fields.placedIntoServiceDate',
-                    })}
-                    value={
-                      <span className="tabular-nums">
-                        {formatDate(material.placedIntoServiceDate)}
-                      </span>
-                    }
-                  />
-                ) : null}
                 {material.manufacturedDate ? (
                   <RailFact
                     label={intl.formatMessage({
@@ -896,6 +884,18 @@ function MaterialDatasheetView({
                     value={
                       <span className="tabular-nums">
                         {formatDate(material.manufacturedDate)}
+                      </span>
+                    }
+                  />
+                ) : null}
+                {material.placedIntoServiceDate ? (
+                  <RailFact
+                    label={intl.formatMessage({
+                      id: 'project.materials.fields.placedIntoServiceDate',
+                    })}
+                    value={
+                      <span className="tabular-nums">
+                        {formatDate(material.placedIntoServiceDate)}
                       </span>
                     }
                   />
