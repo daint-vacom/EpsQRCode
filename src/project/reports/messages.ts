@@ -288,6 +288,67 @@ export const reportMessagesVi: Record<string, string> = {
   'reports.pivot.materials.measures.totalQrScans': 'Tổng lượt quét QR',
   'reports.pivot.materials.measures.missingPriceCount': 'Thiếu đơn giá',
   'reports.pivot.materials.measures.missingAssetTypeCount': 'Chưa phân loại TS',
+  'reports.duplicateLinkedCodes.title': 'Rà soát mã liên kết trùng',
+  'reports.duplicateLinkedCodes.menu.description':
+    'Phát hiện mã liên kết bị trùng trong cùng một bản ghi hoặc giữa các mẫu thiết bị và thiết bị (không phân biệt tên loại mã).',
+  'reports.duplicateLinkedCodes.back': 'Quay lại báo cáo',
+  'reports.duplicateLinkedCodes.actions.refresh': 'Làm mới',
+  'reports.duplicateLinkedCodes.actions.viewDetail': 'Xem tất cả vị trí trùng',
+  'reports.duplicateLinkedCodes.actions.openEntity': 'Mở bản ghi',
+  'reports.duplicateLinkedCodes.actions.close': 'Đóng',
+  'reports.duplicateLinkedCodes.filters.search':
+    'Tìm giá trị mã, loại mã, mã hoặc tên thiết bị/mẫu',
+  'reports.duplicateLinkedCodes.filters.scope': 'Phạm vi trùng',
+  'reports.duplicateLinkedCodes.scopes.all': 'Tất cả',
+  'reports.duplicateLinkedCodes.scopes.within_record': 'Trùng nội bộ',
+  'reports.duplicateLinkedCodes.scopes.across_records': 'Trùng chéo bản ghi',
+  'reports.duplicateLinkedCodes.scopes.mixed': 'Mẫu & Thiết bị',
+  'reports.duplicateLinkedCodes.scopes.models_only': 'Chỉ trong mẫu thiết bị',
+  'reports.duplicateLinkedCodes.scopes.materials_only': 'Chỉ trong thiết bị',
+  'reports.duplicateLinkedCodes.summary.duplicateCodes': 'Mã bị trùng',
+  'reports.duplicateLinkedCodes.summary.occurrences': 'Tổng lượt trùng',
+  'reports.duplicateLinkedCodes.summary.withinRecord': 'Trùng nội bộ',
+  'reports.duplicateLinkedCodes.summary.acrossRecords': 'Trùng chéo',
+  'reports.duplicateLinkedCodes.summary.mixed': 'Giữa mẫu & thiết bị',
+  'reports.duplicateLinkedCodes.summary.affectedModels': 'Mẫu ảnh hưởng',
+  'reports.duplicateLinkedCodes.summary.affectedMaterials':
+    'Thiết bị ảnh hưởng',
+  'reports.duplicateLinkedCodes.list.recordCountLabel': 'mã bị trùng',
+  'reports.duplicateLinkedCodes.columns.value': 'Giá trị mã trùng',
+  'reports.duplicateLinkedCodes.columns.occurrenceCount': 'Lượt trùng',
+  'reports.duplicateLinkedCodes.columns.conflictTypes': 'Phân loại trùng',
+  'reports.duplicateLinkedCodes.columns.labels': 'Loại mã liên quan',
+  'reports.duplicateLinkedCodes.columns.affectedRecords':
+    'Bản ghi bị ảnh hưởng',
+  'reports.duplicateLinkedCodes.badges.withinRecord': 'Nội bộ bản ghi',
+  'reports.duplicateLinkedCodes.badges.acrossRecords': 'Chéo {count} bản ghi',
+  'reports.duplicateLinkedCodes.badges.mixedEntities': 'Mẫu & Thiết bị',
+  'reports.duplicateLinkedCodes.badges.model': 'Mẫu TB',
+  'reports.duplicateLinkedCodes.badges.material': 'Thiết bị',
+  'reports.duplicateLinkedCodes.badges.withinRecordEntry':
+    'Trùng trong bản ghi',
+  'reports.duplicateLinkedCodes.badges.inactive': 'Ngừng SD',
+  'reports.duplicateLinkedCodes.moreEntries': '+{count} vị trí khác',
+  'reports.duplicateLinkedCodes.empty.list':
+    'Không phát hiện mã liên kết nào bị trùng.',
+  'reports.duplicateLinkedCodes.empty.search':
+    'Không tìm thấy mã liên kết trùng phù hợp với bộ lọc hiện tại.',
+  'reports.duplicateLinkedCodes.dialog.title':
+    'Chi tiết mã liên kết trùng: {value}',
+  'reports.duplicateLinkedCodes.dialog.summary':
+    '{occurrences} lượt xuất hiện trên {entities} bản ghi ({models} mẫu thiết bị, {materials} thiết bị).',
+  'reports.duplicateLinkedCodes.dialog.columns.entity': 'Đối tượng',
+  'reports.duplicateLinkedCodes.dialog.columns.label': 'Tên loại mã',
+  'reports.duplicateLinkedCodes.dialog.columns.value': 'Giá trị thực tế',
+  'reports.duplicateLinkedCodes.dialog.columns.position': 'Vị trí',
+  'reports.duplicateLinkedCodes.dialog.columns.context': 'Thông tin thêm',
+  'reports.duplicateLinkedCodes.dialog.modelPrefix': 'Mẫu: {code}',
+  'reports.duplicateLinkedCodes.errors.loadTitle':
+    'Không tải được báo cáo rà soát mã liên kết trùng',
+  'reports.duplicateLinkedCodes.errors.authorization':
+    'Bạn chưa được cấp quyền xem thiết bị hoặc mẫu thiết bị.',
+  'reports.duplicateLinkedCodes.errors.load':
+    'Đã xảy ra lỗi khi tải dữ liệu rà soát mã liên kết trùng.',
 };
 
 export const reportMessagesEn: Record<string, string> = {
@@ -580,4 +641,63 @@ export const reportMessagesEn: Record<string, string> = {
   'reports.pivot.materials.measures.missingPriceCount': 'Missing price',
   'reports.pivot.materials.measures.missingAssetTypeCount':
     'Unassigned asset type',
+  'reports.duplicateLinkedCodes.title': 'Duplicate linked codes audit',
+  'reports.duplicateLinkedCodes.menu.description':
+    'Detect duplicate linked code values within the same record or across equipment models and equipment items regardless of code label.',
+  'reports.duplicateLinkedCodes.back': 'Back to reports',
+  'reports.duplicateLinkedCodes.actions.refresh': 'Refresh',
+  'reports.duplicateLinkedCodes.actions.viewDetail': 'View all occurrences',
+  'reports.duplicateLinkedCodes.actions.openEntity': 'Open record',
+  'reports.duplicateLinkedCodes.actions.close': 'Close',
+  'reports.duplicateLinkedCodes.filters.search':
+    'Search code value, label, record code, or name',
+  'reports.duplicateLinkedCodes.filters.scope': 'Conflict scope',
+  'reports.duplicateLinkedCodes.scopes.all': 'All',
+  'reports.duplicateLinkedCodes.scopes.within_record': 'Within record',
+  'reports.duplicateLinkedCodes.scopes.across_records': 'Across records',
+  'reports.duplicateLinkedCodes.scopes.mixed': 'Models & Equipment',
+  'reports.duplicateLinkedCodes.scopes.models_only': 'Models only',
+  'reports.duplicateLinkedCodes.scopes.materials_only': 'Equipment only',
+  'reports.duplicateLinkedCodes.summary.duplicateCodes': 'Duplicate codes',
+  'reports.duplicateLinkedCodes.summary.occurrences': 'Total occurrences',
+  'reports.duplicateLinkedCodes.summary.withinRecord': 'Within record',
+  'reports.duplicateLinkedCodes.summary.acrossRecords': 'Across records',
+  'reports.duplicateLinkedCodes.summary.mixed': 'Models & Equipment',
+  'reports.duplicateLinkedCodes.summary.affectedModels': 'Affected models',
+  'reports.duplicateLinkedCodes.summary.affectedMaterials':
+    'Affected equipment',
+  'reports.duplicateLinkedCodes.list.recordCountLabel': 'duplicate codes',
+  'reports.duplicateLinkedCodes.columns.value': 'Duplicate value',
+  'reports.duplicateLinkedCodes.columns.occurrenceCount': 'Count',
+  'reports.duplicateLinkedCodes.columns.conflictTypes': 'Conflict type',
+  'reports.duplicateLinkedCodes.columns.labels': 'Code labels',
+  'reports.duplicateLinkedCodes.columns.affectedRecords': 'Affected records',
+  'reports.duplicateLinkedCodes.badges.withinRecord': 'Within record',
+  'reports.duplicateLinkedCodes.badges.acrossRecords': 'Across {count} records',
+  'reports.duplicateLinkedCodes.badges.mixedEntities': 'Models & Equipment',
+  'reports.duplicateLinkedCodes.badges.model': 'Model',
+  'reports.duplicateLinkedCodes.badges.material': 'Equipment',
+  'reports.duplicateLinkedCodes.badges.withinRecordEntry': 'Repeated in record',
+  'reports.duplicateLinkedCodes.badges.inactive': 'Inactive',
+  'reports.duplicateLinkedCodes.moreEntries': '+{count} more occurrences',
+  'reports.duplicateLinkedCodes.empty.list':
+    'No duplicate linked codes detected.',
+  'reports.duplicateLinkedCodes.empty.search':
+    'No duplicate linked codes match the current filters.',
+  'reports.duplicateLinkedCodes.dialog.title':
+    'Duplicate linked code details: {value}',
+  'reports.duplicateLinkedCodes.dialog.summary':
+    '{occurrences} occurrences across {entities} records ({models} models, {materials} equipment items).',
+  'reports.duplicateLinkedCodes.dialog.columns.entity': 'Record',
+  'reports.duplicateLinkedCodes.dialog.columns.label': 'Code label',
+  'reports.duplicateLinkedCodes.dialog.columns.value': 'Raw value',
+  'reports.duplicateLinkedCodes.dialog.columns.position': 'Position',
+  'reports.duplicateLinkedCodes.dialog.columns.context': 'Context',
+  'reports.duplicateLinkedCodes.dialog.modelPrefix': 'Model: {code}',
+  'reports.duplicateLinkedCodes.errors.loadTitle':
+    'Could not load duplicate linked codes report',
+  'reports.duplicateLinkedCodes.errors.authorization':
+    'You do not have permission to view equipment or equipment models.',
+  'reports.duplicateLinkedCodes.errors.load':
+    'An error occurred while loading the duplicate linked codes report.',
 };

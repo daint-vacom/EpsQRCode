@@ -30,6 +30,7 @@ export const ROUTES = {
     WAREHOUSE_STOCK: '/thiet-bi-kho',
     REPORTS: '/bao-cao',
     PIVOT_REPORTS: '/bao-cao/da-chieu',
+    DUPLICATE_LINKED_CODES_REPORT: '/bao-cao/ma-lien-ket-trung',
     MATERIAL_CREATE: '/thiet-bi/tao-moi',
     MATERIAL_EDIT: '/thiet-bi/:id/chinh-sua',
     MATERIAL_DETAIL: '/thiet-bi/:id',

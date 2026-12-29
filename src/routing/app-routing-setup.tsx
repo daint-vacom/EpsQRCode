@@ -81,6 +81,7 @@ import { TagsPage } from '@/project/pages/tags-page';
 import { MATERIAL_RECEIPT_PERMISSION_CODES } from '@/project/receipts/model/material-receipt';
 import { MaterialReceiptEditorPage } from '@/project/receipts/pages/material-receipt-editor-page';
 import { MaterialReceiptsPage } from '@/project/receipts/pages/material-receipts-page';
+import { DuplicateLinkedCodesReportPage } from '@/project/reports/pages/duplicate-linked-codes-report-page';
 import { PivotReportPage } from '@/project/reports/pages/pivot-report-page';
 import { ReportsPage } from '@/project/reports/pages/reports-page';
 import { WarehouseStockPage } from '@/project/warehouse-stock/pages/warehouse-stock-page';
@@ -380,6 +381,20 @@ export function AppRoutingSetup() {
                 }
               >
                 <PivotReportPage />
+              </RequireRoutePermission>
+            }
+          />
+          <Route
+            path={ROUTES.PROJECT.DUPLICATE_LINKED_CODES_REPORT}
+            element={
+              <RequireRoutePermission
+                permissions={
+                  MENU_VIEW_PERMISSIONS[
+                    ROUTES.PROJECT.DUPLICATE_LINKED_CODES_REPORT
+                  ]
+                }
+              >
+                <DuplicateLinkedCodesReportPage />
               </RequireRoutePermission>
             }
           />

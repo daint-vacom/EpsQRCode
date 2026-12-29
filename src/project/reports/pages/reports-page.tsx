@@ -1,5 +1,5 @@
 import { ROUTES } from '@/constants/routes';
-import { BarChart3, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
@@ -9,6 +9,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 export function ReportsPage() {
   const intl = useIntl();
+  const DuplicateLinkedCodesIcon =
+    PROJECT_FEATURE_ICONS.duplicateLinkedCodesReport;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -24,21 +26,24 @@ export function ReportsPage() {
             <Card className="h-full">
               <CardContent className="p-0">
                 <Link
-                  to={`${ROUTES.HOME}?dashboardView=inspection`}
+                  to={ROUTES.PROJECT.DUPLICATE_LINKED_CODES_REPORT}
                   className="group flex h-full items-center gap-3 rounded-lg px-4 py-4 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset lg:px-5"
                 >
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                    <BarChart3 className="size-5" aria-hidden="true" />
+                    <DuplicateLinkedCodesIcon
+                      className="size-5"
+                      aria-hidden="true"
+                    />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-foreground">
                       {intl.formatMessage({
-                        id: 'reports.safetyInspection.title',
+                        id: 'reports.duplicateLinkedCodes.title',
                       })}
                     </span>
                     <span className="mt-1 block text-sm text-muted-foreground">
                       {intl.formatMessage({
-                        id: 'reports.safetyInspection.menu.description',
+                        id: 'reports.duplicateLinkedCodes.menu.description',
                       })}
                     </span>
                   </span>
