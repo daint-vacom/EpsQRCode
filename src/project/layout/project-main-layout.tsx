@@ -1,10 +1,10 @@
 import { ROUTES } from '@/constants/routes';
 import { ACCOUNT_PERMISSION_CODES } from '@/project/accounts/model/account';
-import { CUSTODIAN_PERMISSION_CODES } from '@/project/custodians/model/custodian-permissions';
 import { HANDOVER_PERMISSION_CODES } from '@/project/handover/model/handover-permissions';
 import { MATERIAL_GROUP_PERMISSION_CODES } from '@/project/material-groups/model/material-group-permissions';
+import { MATERIAL_LABEL_TEMPLATE_MANAGE_PERMISSIONS } from '@/project/material-labels/model/material-label-template';
 import { MATERIAL_MODEL_PERMISSION_CODES } from '@/project/material-models/model/material-model-permissions';
-import { SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS } from '@/project/material-safety-inspections/model/safety-inspection-checklist-template';
+import { SAFETY_INSPECTION_CHECKLIST_TEMPLATE_MANAGE_PERMISSIONS } from '@/project/material-safety-inspections/model/safety-inspection-checklist-template';
 import { MATERIAL_SPECIFICATION_PERMISSION_CODES } from '@/project/material-specifications/model/material-specification-permissions';
 import { MATERIAL_PERMISSION_CODES } from '@/project/materials/model/material-permissions';
 import { MATERIAL_RECEIPT_PERMISSION_CODES } from '@/project/receipts/model/material-receipt';
@@ -46,13 +46,17 @@ export const MENU_VIEW_PERMISSIONS: Readonly<
   [ROUTES.PROJECT.RECEIPTS]: [MATERIAL_RECEIPT_PERMISSION_CODES.view],
   [ROUTES.PROJECT.MATERIAL_GROUPS]: [MATERIAL_GROUP_PERMISSION_CODES.view],
   [ROUTES.PROJECT.MATERIAL_MODELS]: [MATERIAL_MODEL_PERMISSION_CODES.view],
-  [ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES]: [MATERIAL_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES]:
+    MATERIAL_LABEL_TEMPLATE_MANAGE_PERMISSIONS,
   [ROUTES.PROJECT.SAFETY_INSPECTION_CATALOG]:
-    SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS,
+    SAFETY_INSPECTION_CHECKLIST_TEMPLATE_MANAGE_PERMISSIONS,
   [ROUTES.PROJECT.MATERIAL_SPECIFICATIONS]: [
     MATERIAL_SPECIFICATION_PERMISSION_CODES.view,
   ],
-  [ROUTES.PROJECT.EPS_ORGANIZATIONS]: [CUSTODIAN_PERMISSION_CODES.view],
+  [ROUTES.PROJECT.EPS_ORGANIZATIONS]: [
+    MATERIAL_GROUP_PERMISSION_CODES.manage,
+    MATERIAL_MODEL_PERMISSION_CODES.manage,
+  ],
   [ROUTES.PROJECT.EXTERNAL_ORGANIZATIONS]: [
     ACCOUNT_PERMISSION_CODES.externalView,
   ],

@@ -49,9 +49,9 @@ export function MaterialLabelTemplatesPage() {
   const navigate = useNavigate();
   const { hasPermission } = useUser();
   const { isPermissionsPending } = useWorkspace();
-  const canView = hasPermission(MATERIAL_PERMISSION_CODES.view);
   const canManage =
     MATERIAL_LABEL_TEMPLATE_MANAGE_PERMISSIONS.some(hasPermission);
+  const canView = hasPermission(MATERIAL_PERMISSION_CODES.view) || canManage;
   const query = useMaterialLabelTemplatesQuery(
     !isPermissionsPending && canView,
   );

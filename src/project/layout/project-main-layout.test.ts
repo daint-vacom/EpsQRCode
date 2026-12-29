@@ -56,10 +56,33 @@ describe('ProjectMainLayout sidebar permissions', () => {
       ROUTES.HOME,
       ROUTES.PROJECT.HANDOVERS,
       ROUTES.PROJECT.MATERIAL_GROUPS,
-      ROUTES.PROJECT.SAFETY_INSPECTION_CATALOG,
       ROUTES.PROJECT.ACCOUNTS,
       ROUTES.PROJECT.SETTINGS,
     ]);
+  });
+
+  it('hides organization catalog admin pages from EPS unit leaders', () => {
+    const granted = new Set<string>([
+      MATERIAL_PERMISSION_CODES.view,
+      MATERIAL_PERMISSION_CODES.manage,
+      HANDOVER_PERMISSION_CODES.view,
+      HANDOVER_PERMISSION_CODES.manage,
+      CUSTODIAN_PERMISSION_CODES.view,
+      CUSTODIAN_PERMISSION_CODES.manage,
+    ]);
+    const hasPermission = (permission: string) => granted.has(permission);
+
+    const visiblePaths = PROJECT_MENU_GROUPS.flatMap((group) =>
+      group.items
+        .filter((item) => canViewMenuItemPath(item.path, hasPermission))
+        .map((item) => item.path),
+    );
+
+    expect(visiblePaths).not.toContain(ROUTES.PROJECT.MATERIAL_LABEL_TEMPLATES);
+    expect(visiblePaths).not.toContain(
+      ROUTES.PROJECT.SAFETY_INSPECTION_CATALOG,
+    );
+    expect(visiblePaths).not.toContain(ROUTES.PROJECT.EPS_ORGANIZATIONS);
   });
 
   it('reveals each gated route when its view permission is granted', () => {
@@ -68,6 +91,7 @@ describe('ProjectMainLayout sidebar permissions', () => {
       HANDOVER_PERMISSION_CODES.view,
       MATERIAL_RECEIPT_PERMISSION_CODES.view,
       MATERIAL_GROUP_PERMISSION_CODES.view,
+      MATERIAL_GROUP_PERMISSION_CODES.manage,
       MATERIAL_MODEL_PERMISSION_CODES.view,
       MATERIAL_SPECIFICATION_PERMISSION_CODES.view,
       CUSTODIAN_PERMISSION_CODES.view,

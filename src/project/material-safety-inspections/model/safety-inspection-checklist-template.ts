@@ -17,10 +17,8 @@ export const SAFETY_INSPECTION_CHECKLIST_TEMPLATE_VIEW_PERMISSIONS = [
 ] as const;
 
 export const SAFETY_INSPECTION_CHECKLIST_TEMPLATE_MANAGE_PERMISSIONS = [
-  'materials:material:manage',
   'material_catalog:material_group:manage',
   'material_catalog:material_model:manage',
-  'materials:receipt:manage',
 ] as const;
 
 export const safetyInspectionChecklistTemplateFormSchema = z.object({
