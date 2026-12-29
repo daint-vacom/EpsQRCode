@@ -16,7 +16,7 @@ import { useIntl } from 'react-intl';
 import { useUser } from '@/providers/user-provider';
 import { Button } from '@/components/ui/button';
 import { useMaterialCapitalSourcesQuery } from '../hooks/use-material-capital-sources';
-import type { MaterialListFilters } from '../model/material';
+import type { Material, MaterialListFilters } from '../model/material';
 import {
   getMaterialSpreadsheetExportFields,
   getMaterialSpreadsheetFields,
@@ -45,6 +45,8 @@ interface MaterialSpreadsheetImportDialogProps extends MaterialSpreadsheetDialog
 
 interface MaterialSpreadsheetExportDialogProps extends MaterialSpreadsheetDialogProps {
   filters: Omit<MaterialListFilters, 'page' | 'pageSize'>;
+  selectedMaterials?: Material[];
+  defaultScope?: 'selected' | 'filtered' | 'all';
 }
 
 function useMaterialSpreadsheetOptions(
@@ -242,6 +244,8 @@ export function MaterialSpreadsheetExportDialog({
   open,
   onOpenChange,
   filters,
+  selectedMaterials,
+  defaultScope,
 }: MaterialSpreadsheetExportDialogProps) {
   const groupsQuery = useMaterialGroupsQuery(open);
   const { exportFields, modelsQuery, custodiansQuery, capitalSourcesQuery } =
@@ -259,6 +263,8 @@ export function MaterialSpreadsheetExportDialog({
   const exportState = useMaterialSpreadsheetExport({
     open,
     filters,
+    selectedMaterials,
+    defaultScope,
     fields: exportFields,
     catalogsLoading,
     catalogsError,

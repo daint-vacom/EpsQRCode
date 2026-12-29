@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SPREADSHEET_TEMPLATE_DEFINITIONS } from '@/project/spreadsheets/api/spreadsheet-templates.api';
 import {
   useSpreadsheetTemplateQuery,
@@ -33,7 +33,7 @@ import {
 } from '../spreadsheet/material-spreadsheet-grouping';
 import type { MaterialSpreadsheetGroupByOption } from '../spreadsheet/material-spreadsheet-grouping';
 
-type ExportScope = 'filtered' | 'all';
+type ExportScope = 'selected' | 'filtered' | 'all';
 type ExportTemplateSource = string;
 type ExportPhase = 'idle' | 'fetching' | 'writing' | 'complete' | 'failed';
 
@@ -45,6 +45,8 @@ interface ExportProgress {
 interface MaterialSpreadsheetExportOptions {
   open: boolean;
   filters: Omit<MaterialListFilters, 'page' | 'pageSize'>;
+  selectedMaterials?: Material[];
+  defaultScope?: ExportScope;
   fields: SpreadsheetField<Material>[];
   catalogsLoading: boolean;
   catalogsError: boolean;
@@ -77,6 +79,8 @@ export interface MaterialSpreadsheetExportState {
 export function useMaterialSpreadsheetExport({
   open,
   filters,
+  selectedMaterials = [],
+  defaultScope = 'filtered',
   fields,
   catalogsLoading,
   catalogsError,
@@ -89,7 +93,21 @@ export function useMaterialSpreadsheetExport({
     open && canLoadSharedTemplate,
   );
   const templates = templatesQuery.data ?? [];
-  const [scope, setScope] = useState<ExportScope>('filtered');
+  const hasSelection = selectedMaterials.length > 0;
+  const resolveInitialScope = (
+    preferredScope: ExportScope,
+    selectionAvailable: boolean,
+  ): ExportScope =>
+    preferredScope === 'selected' && selectionAvailable
+      ? 'selected'
+      : preferredScope === 'all'
+        ? 'all'
+        : 'filtered';
+  const [scope, setScope] = useState<ExportScope>(() =>
+    resolveInitialScope(defaultScope, hasSelection),
+  );
+  const effectiveScope: ExportScope =
+    scope === 'selected' && !hasSelection ? 'filtered' : scope;
   const [templateSource, setTemplateSource] =
     useState<ExportTemplateSource>('system');
   const [customTemplateName, setCustomTemplateName] = useState('');
@@ -130,6 +148,17 @@ export function useMaterialSpreadsheetExport({
     selectedTemplateQuery.isError;
 
   const scopeOptions: SelectOption[] = [
+    ...(hasSelection
+      ? [
+          {
+            value: 'selected',
+            label: intl.formatMessage(
+              { id: 'project.materials.spreadsheet.selectedScopeCount' },
+              { count: selectedMaterials.length },
+            ),
+          },
+        ]
+      : []),
     {
       value: 'filtered',
       label: intl.formatMessage({
@@ -248,19 +277,24 @@ export function useMaterialSpreadsheetExport({
     );
   }, [groupingConfig]);
 
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (open) return;
-    setScope('filtered');
-    setTemplateSource('system');
-    setCustomTemplateName('');
-    setCustomWorkbook(null);
-    setSelectedGroupByFields([]);
-    setError('');
-    setFileLoading(false);
-    setExporting(false);
-    setPhase('idle');
-    setProgress({ processed: 0, total: 0 });
-  }, [open]);
+    if (open && !wasOpenRef.current) {
+      setScope(resolveInitialScope(defaultScope, hasSelection));
+    } else if (!open && wasOpenRef.current) {
+      setScope('filtered');
+      setTemplateSource('system');
+      setCustomTemplateName('');
+      setCustomWorkbook(null);
+      setSelectedGroupByFields([]);
+      setError('');
+      setFileLoading(false);
+      setExporting(false);
+      setPhase('idle');
+      setProgress({ processed: 0, total: 0 });
+    }
+    wasOpenRef.current = open;
+  }, [defaultScope, hasSelection, open]);
 
   const handleTemplate = async (file?: File) => {
     setError('');
@@ -293,10 +327,19 @@ export function useMaterialSpreadsheetExport({
         );
       }
 
-      const exportFilters = scope === 'all' ? {} : filters;
-      const records = await loadAllMaterials(exportFilters, setProgress);
+      const records =
+        effectiveScope === 'selected'
+          ? selectedMaterials
+          : await loadAllMaterials(
+              effectiveScope === 'all' ? {} : filters,
+              setProgress,
+            );
       if (records.length === 0) {
-        throw new SpreadsheetError('project.materials.empty.list');
+        throw new SpreadsheetError(
+          effectiveScope === 'selected'
+            ? 'project.materials.spreadsheet.noSelection'
+            : 'project.materials.empty.list',
+        );
       }
       if (records.length > MAX_SPREADSHEET_ROWS) {
         throw new SpreadsheetError('common.spreadsheets.errors.exportLimit');
@@ -376,7 +419,7 @@ export function useMaterialSpreadsheetExport({
       : !customWorkbook);
 
   return {
-    scope,
+    scope: effectiveScope,
     scopeOptions,
     setScope,
     templateSource: effectiveTemplateSource,

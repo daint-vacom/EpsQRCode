@@ -71,7 +71,7 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materialQrTracking.toasts.linkCopied': 'Đã sao chép đường dẫn QR.',
   'project.materialQrTracking.toasts.pngDownloaded': 'Đã tải mã QR dạng PNG.',
   'project.materialQrTracking.toasts.pngsDownloaded':
-    'Đã tải {count} mã QR dạng PNG.',
+    'Đã tải {count} mã QR trong tệp ZIP.',
   'project.materialQrTracking.toasts.qrLinksCopied':
     'Đã sao chép {count} mã QR, mỗi mã trên một dòng.',
   'project.materialQrTracking.errors.copyLink':
@@ -255,6 +255,8 @@ export const materialMessagesVi: Record<string, string> = {
     'Hãy chọn biểu mẫu Excel trước khi xuất.',
   'project.materials.spreadsheet.selectedScope':
     'Thiết bị đã chọn trên trang này',
+  'project.materials.spreadsheet.selectedScopeCount':
+    'Thiết bị đã chọn ({count})',
   'project.materials.spreadsheet.noSelection': 'Chưa chọn thiết bị nào.',
   'project.materials.spreadsheet.noRows': 'Tệp không có dòng dữ liệu.',
   'project.materials.spreadsheet.successSummary':
@@ -1217,7 +1219,7 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materialQrTracking.toasts.pngDownloaded':
     'QR code downloaded as PNG.',
   'project.materialQrTracking.toasts.pngsDownloaded':
-    'Downloaded {count} QR codes as PNG files.',
+    'Downloaded {count} QR codes in a ZIP file.',
   'project.materialQrTracking.toasts.qrLinksCopied':
     'Copied {count} QR links, one per line.',
   'project.materialQrTracking.errors.copyLink': 'Unable to copy the QR link.',
@@ -1402,6 +1404,8 @@ export const materialMessagesEn: Record<string, string> = {
     'Choose an Excel template before exporting.',
   'project.materials.spreadsheet.selectedScope':
     'Selected materials on this page',
+  'project.materials.spreadsheet.selectedScopeCount':
+    'Selected materials ({count})',
   'project.materials.spreadsheet.noSelection': 'No materials selected.',
   'project.materials.spreadsheet.noRows': 'The file has no data rows.',
   'project.materials.spreadsheet.successSummary':

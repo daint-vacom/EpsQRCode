@@ -138,7 +138,8 @@ const MATERIAL_TABLE_LAYOUT = {
   dense: true,
   fillColumn: { id: 'identity', minWidth: 260 },
 };
-type MaterialBulkAction = 'printQr' | 'handover' | 'delete' | '';
+type MaterialBulkAction =
+  'exportExcel' | 'printQr' | 'handover' | 'delete' | '';
 
 function getMaterialOwnerIdentity(material: Material): string | null {
   const snapshot = material.ownerSnapshot;
@@ -286,6 +287,9 @@ export function MaterialListPage() {
   const handoverNavigationStarted = useRef(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+  const [exportDefaultScope, setExportDefaultScope] = useState<
+    'selected' | 'filtered'
+  >('filtered');
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [pendingAvailabilityIds, setPendingAvailabilityIds] = useState<
     ReadonlySet<string>
@@ -715,6 +719,11 @@ export function MaterialListPage() {
   ]);
   const handleApplyBulkAction = () => {
     switch (bulkAction) {
+      case 'exportExcel':
+        if (!canView || selectedMaterials.length === 0) return;
+        setExportDefaultScope('selected');
+        setIsExportDialogOpen(true);
+        break;
       case 'printQr':
         if (!canView || selectedMaterials.length === 0) return;
         navigateToLabelPrint(selectedMaterials.map((material) => material.id));
@@ -837,7 +846,10 @@ export function MaterialListPage() {
                       mode="icon"
                       size="md"
                       aria-label={exportExcelLabel}
-                      onClick={() => setIsExportDialogOpen(true)}
+                      onClick={() => {
+                        setExportDefaultScope('filtered');
+                        setIsExportDialogOpen(true);
+                      }}
                     >
                       <Download aria-hidden="true" />
                     </Button>
@@ -1237,6 +1249,10 @@ export function MaterialListPage() {
                       ...(canView
                         ? [
                             {
+                              value: 'exportExcel',
+                              label: exportExcelLabel,
+                            },
+                            {
                               value: 'printQr',
                               label: intl.formatMessage({
                                 id: 'project.materials.bulk.printQr',
@@ -1272,11 +1288,13 @@ export function MaterialListPage() {
                     className="w-56"
                     renderOption={(option) => {
                       const Icon =
-                        option.value === 'printQr'
-                          ? QrCode
-                          : option.value === 'handover'
-                            ? Handshake
-                            : Trash2;
+                        option.value === 'exportExcel'
+                          ? Download
+                          : option.value === 'printQr'
+                            ? QrCode
+                            : option.value === 'handover'
+                              ? Handshake
+                              : Trash2;
                       const isDestructive = option.value === 'delete';
 
                       return (
@@ -1446,6 +1464,8 @@ export function MaterialListPage() {
           open={isExportDialogOpen}
           onOpenChange={setIsExportDialogOpen}
           filters={spreadsheetFilters}
+          selectedMaterials={selectedMaterials}
+          defaultScope={exportDefaultScope}
         />
       </div>
     </Profiler>

@@ -306,10 +306,14 @@ export function MaterialQrTrackingPage() {
         case 'downloadPng':
           await downloadMaterialQrPngs(selectedMaterials);
           toast.success(
-            intl.formatMessage(
-              { id: 'project.materialQrTracking.toasts.pngsDownloaded' },
-              { count: selectedMaterials.length },
-            ),
+            selectedMaterials.length === 1
+              ? intl.formatMessage({
+                  id: 'project.materialQrTracking.toasts.pngDownloaded',
+                })
+              : intl.formatMessage(
+                  { id: 'project.materialQrTracking.toasts.pngsDownloaded' },
+                  { count: selectedMaterials.length },
+                ),
           );
           break;
         case 'copyQr':

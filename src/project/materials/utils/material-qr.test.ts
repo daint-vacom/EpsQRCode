@@ -1,5 +1,8 @@
+import JSZip from 'jszip';
+import QRCode from 'qrcode';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  downloadMaterialQrPngs,
   getHandoverQrScanUrl,
   getMaterialDetailUrl,
   getMaterialQrUrl,
@@ -109,5 +112,67 @@ describe('material-qr parsing', () => {
     ).toBe(
       'https://daint-vacom.github.io/EpsQRCode/phieu-ban-giao/quet/abc123',
     );
+  });
+});
+
+describe('downloadMaterialQrPngs', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('downloads a single PNG directly when only one material is selected', async () => {
+    const fakePng = 'data:image/png;base64,iVBORw0KGgo=';
+    vi.spyOn(QRCode, 'toDataURL').mockResolvedValue(fakePng as never);
+    const downloads: Array<{ filename: string; blob: Blob }> = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      downloads.push({ filename: '', blob: blob as Blob });
+      return `blob:mock-${downloads.length}`;
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloads[downloads.length - 1].filename = this.download;
+      });
+
+    await downloadMaterialQrPngs([{ id: SAMPLE_ID, code: 'TB-001' }]);
+
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(downloads).toHaveLength(1);
+    expect(downloads[0].filename).toBe('TB-001-qr.png');
+    expect(downloads[0].blob.type).toBe('image/png');
+  });
+
+  it('bundles multiple QR PNGs into a single zip with sanitized unique filenames', async () => {
+    const fakePng = 'data:image/png;base64,iVBORw0KGgo=';
+    vi.spyOn(QRCode, 'toDataURL').mockResolvedValue(fakePng as never);
+    const downloads: Array<{ filename: string; blob: Blob }> = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      downloads.push({ filename: '', blob: blob as Blob });
+      return `blob:mock-${downloads.length}`;
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloads[downloads.length - 1].filename = this.download;
+      });
+
+    await downloadMaterialQrPngs([
+      { id: 'id-1', code: 'TB/01' },
+      { id: 'id-2', code: 'TB/01' },
+      { id: 'id-3', code: '   ' },
+    ]);
+
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(downloads).toHaveLength(1);
+    expect(downloads[0].filename).toBe('ma-qr-thiet-bi.zip');
+
+    const zip = await JSZip.loadAsync(await downloads[0].blob.arrayBuffer());
+    expect(Object.keys(zip.files).sort()).toEqual([
+      'TB-01-qr (2).png',
+      'TB-01-qr.png',
+      'id-3-qr.png',
+    ]);
   });
 });
