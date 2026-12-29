@@ -762,6 +762,12 @@ export const materialMessagesVi: Record<string, string> = {
   'project.materials.tabs.overview': 'Tổng quan',
   'project.materials.tabs.general': 'Thông tin chung',
   'project.materials.tabs.handoverHistory': 'Lịch sử bàn giao',
+  'project.materials.handoverHistory.title': 'Lịch sử bàn giao thiết bị',
+  'project.materials.handoverHistory.description':
+    'Các phiếu chuyển sở hữu, cho mượn và trả lại có chứa thiết bị này.',
+  'project.materials.handoverHistory.empty':
+    'Thiết bị này chưa có phiếu bàn giao nào.',
+  'project.materials.handoverHistory.allTypes': 'Tất cả loại phiếu',
   'project.materials.tabs.inventoryHistory': 'Lịch sử kiểm kê',
   'project.materials.tabs.safety': 'Kiểm định an toàn',
   'project.materials.tabs.safetyHistory': 'Lịch sử kiểm định',
@@ -1921,6 +1927,12 @@ export const materialMessagesEn: Record<string, string> = {
   'project.materials.tabs.overview': 'Overview',
   'project.materials.tabs.general': 'General information',
   'project.materials.tabs.handoverHistory': 'Handover history',
+  'project.materials.handoverHistory.title': 'Equipment handover history',
+  'project.materials.handoverHistory.description':
+    'Transfer, loan, and return handovers that include this equipment.',
+  'project.materials.handoverHistory.empty':
+    'No handovers have been recorded for this equipment yet.',
+  'project.materials.handoverHistory.allTypes': 'All handover types',
   'project.materials.tabs.inventoryHistory': 'Inventory history',
   'project.materials.tabs.safety': 'Safety checks',
   'project.materials.tabs.safetyHistory': 'Inspection history',

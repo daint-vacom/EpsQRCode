@@ -548,12 +548,12 @@ describe('production material pages', () => {
     const generalPanel = document.getElementById(
       generalTab.getAttribute('aria-controls') ?? '',
     );
-    const inventoryTab = screen.getByRole('tab', {
-      name: /Lịch sử kiểm kê/,
+    const handoversTab = screen.getByRole('tab', {
+      name: /Lịch sử bàn giao/,
     });
-    await user.click(inventoryTab);
+    await user.click(handoversTab);
     await waitFor(() => {
-      expect(inventoryTab).toHaveAttribute('aria-selected', 'true');
+      expect(handoversTab).toHaveAttribute('aria-selected', 'true');
     });
     expect(generalPanel).toHaveAttribute('data-state', 'inactive');
     expect(generalPanel).toHaveClass('data-[state=inactive]:hidden');

@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import {
   AlertTriangle,
   Boxes,
-  ClipboardCheck,
   ClipboardPenLine,
   History,
   Info,
@@ -14,7 +13,6 @@ import {
   PackageX,
   Pencil,
   Printer,
-  Wrench,
 } from 'lucide-react';
 import Lightbox from 'yet-another-react-lightbox';
 import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
@@ -46,6 +44,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { PageBackButton } from '@/components/ui/page-back-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { MaterialHandoverHistoryPanel } from '../components/material-handover-history-panel';
 import {
   MaterialPublicSafetyInspectionHistoryTab,
   MaterialPublicSafetyInspectionScheduleTab,
@@ -74,11 +73,6 @@ const MATERIAL_DETAIL_TABS = [
     icon: History,
   },
   {
-    value: 'inventory',
-    messageId: 'project.materials.tabs.inventoryHistory',
-    icon: ClipboardCheck,
-  },
-  {
     value: 'safety',
     messageId: 'project.materials.tabs.safety',
     icon: ClipboardPenLine,
@@ -87,11 +81,6 @@ const MATERIAL_DETAIL_TABS = [
     value: 'safetyHistory',
     messageId: 'project.materials.tabs.safetyHistory',
     icon: History,
-  },
-  {
-    value: 'repairs',
-    messageId: 'project.materials.tabs.repairs',
-    icon: Wrench,
   },
   {
     value: 'feedback',
@@ -427,6 +416,17 @@ export function MaterialDetailPage({
                         publicDetail?.safetyInspection ? (
                         <MaterialPublicSafetyInspectionHistoryTab
                           history={publicDetail.safetyInspection.history}
+                        />
+                      ) : tab.value === 'handovers' &&
+                        !publicMode &&
+                        material ? (
+                        <MaterialHandoverHistoryPanel
+                          materialId={material.id}
+                          canCreateHandover={
+                            canManage &&
+                            material.status === 'available' &&
+                            !material.reservedHandoverId
+                          }
                         />
                       ) : tab.value === 'safety' && !publicMode && material ? (
                         <div className="space-y-4">
