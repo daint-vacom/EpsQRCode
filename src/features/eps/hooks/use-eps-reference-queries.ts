@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   getEpsAreas,
-  getEpsCurrentEmployee,
   getEpsDepartments,
   getEpsPositions,
   getEpsTeams,
@@ -25,7 +24,6 @@ export const epsReferenceKeys = {
   positions: () => [...epsReferenceKeys.all, 'positions'] as const,
   areas: () => [...epsReferenceKeys.all, 'areas'] as const,
   employees: () => [...epsReferenceKeys.all, 'employees'] as const,
-  currentEmployee: () => [...epsReferenceKeys.employees(), 'current'] as const,
   employeeSearch: (params: EpsEmployeeSearchParams) =>
     [...epsReferenceKeys.employees(), 'search', params] as const,
 };
@@ -76,15 +74,6 @@ export function useEpsAreasQuery(enabled = true) {
   return useQuery({
     queryKey: epsReferenceKeys.areas(),
     queryFn: ({ signal }) => getEpsAreas(signal),
-    enabled,
-    retry: 0,
-  });
-}
-
-export function useEpsCurrentEmployeeQuery(enabled = true) {
-  return useQuery({
-    queryKey: epsReferenceKeys.currentEmployee(),
-    queryFn: ({ signal }) => getEpsCurrentEmployee(signal),
     enabled,
     retry: 0,
   });

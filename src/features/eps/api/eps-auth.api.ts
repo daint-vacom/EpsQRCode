@@ -1,42 +1,53 @@
 import type { AuthUser } from '@/stores/auth.store';
-import { env } from '@/config/env';
-import { epsApi } from './eps-api-client';
-import { getEpsCurrentEmployee } from './eps-reference.api';
+import { epsApi, epsSessionApi } from './eps-api-client';
 
 export interface EpsLoginCredentials {
   userName: string;
   password: string;
 }
 
-export type EpsSessionUser = AuthUser;
-
-export async function loginToEps(
-  credentials: EpsLoginCredentials,
-): Promise<EpsSessionUser> {
-  await epsApi.post<unknown>('/auth/login', credentials);
-  return getEpsSession();
+export interface EpsRoleBadge {
+  id: string;
+  code: string;
+  name: string;
+  color: string;
 }
 
-export async function getEpsSession(): Promise<EpsSessionUser> {
-  const employee = await getEpsCurrentEmployee();
-  if (!employee.userId || !employee.fullName) {
-    throw new Error('Không lấy được thông tin người dùng EPS sau đăng nhập.');
-  }
+/** `MeResDto` của BE, trả về từ login và `GET /auth/me`. */
+export interface EpsMe {
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  userName: string;
+  isAdmin: boolean;
+  roles: string[];
+  permissions: string[];
+  departmentId: string | null;
+  departmentName: string | null;
+  teamId: string | null;
+  teamName: string | null;
+  roleDetails: EpsRoleBadge[];
+}
 
+export function toAuthUser(me: EpsMe): AuthUser {
   return {
-    id: employee.userId,
-    name: employee.fullName,
-    email: employee.email ?? '',
-    permissions: [],
+    id: me.employeeId,
+    name: me.employeeName,
+    // BE không trả email.
+    email: '',
+    permissions: me.permissions,
+    isAdmin: me.isAdmin,
   };
 }
 
-export async function logoutFromEps(): Promise<void> {
-  await epsApi.post('/auth/logout');
+export function loginToEps(credentials: EpsLoginCredentials): Promise<EpsMe> {
+  return epsSessionApi.post<EpsMe>('/auth/login', credentials);
 }
 
-export function startEpsSsoLogin(redirectTo = '/'): void {
-  window.sessionStorage.setItem('eps-auth-redirect', redirectTo);
-  const url = new URL(`${env.apiUrl}/auth/sso/login`, window.location.origin);
-  window.location.assign(url.toString());
+export function getEpsSession(signal?: AbortSignal): Promise<EpsMe> {
+  return epsApi.get<EpsMe>('/auth/me', { signal });
+}
+
+export async function logoutFromEps(): Promise<void> {
+  await epsSessionApi.post('/auth/logout');
 }

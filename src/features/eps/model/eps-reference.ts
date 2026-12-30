@@ -51,12 +51,6 @@ export interface EpsEmployeeReference {
   area: Partial<EpsArea>;
 }
 
-export interface EpsCurrentEmployee {
-  userId: string;
-  fullName: string;
-  email: string | null;
-}
-
 export interface EpsEmployeeSearchParams {
   page?: number;
   limit?: number;

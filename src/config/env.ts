@@ -34,8 +34,12 @@ const supabaseAnonKey = getOptionalString(
   import.meta.env.VITE_SUPABASE_ANON_KEY,
 );
 
+const apiUrl = normalizeApiUrl(import.meta.env.VITE_API_URL);
+
 export const env = {
-  apiUrl: normalizeApiUrl(import.meta.env.VITE_API_URL),
+  apiUrl,
+  /** GraphQL nằm ngoài tiền tố `/api/v1` của REST. */
+  graphqlUrl: `${apiUrl.replace(/\/api\/v1$/, '')}/graphql`,
   apiTimeoutMs: toPositiveInt(import.meta.env.VITE_API_TIMEOUT_MS, 30_000),
   supabaseUrl,
   supabaseRestUrl: supabaseUrl ? `${supabaseUrl}/rest/v1` : '',

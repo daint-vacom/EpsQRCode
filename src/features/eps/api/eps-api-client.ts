@@ -1,22 +1,186 @@
 import { useAuthStore } from '@/stores/auth.store';
 import type { AxiosRequestConfig } from 'axios';
+import type { ApiError } from '@/types/api.types';
 import { env } from '@/config/env';
 import { createApiClient } from '@/lib/axios';
 
-/** Cookie-only client for EPS endpoints exposed through the QR backend. */
 interface UnwrappedEpsApiClient {
   get<T>(url: string, config?: AxiosRequestConfig): Promise<T>;
   post<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>;
+  put<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>;
+  patch<T>(
+    url: string,
+    data?: unknown,
+    config?: AxiosRequestConfig,
+  ): Promise<T>;
+  delete<T>(url: string, config?: AxiosRequestConfig): Promise<T>;
 }
 
-export const epsApi = createApiClient(
-  {
-    baseURL: env.apiUrl,
-    timeout: env.apiTimeoutMs,
-    withCredentials: true,
-  },
-  {
-    authMode: 'cookie',
-    onUnauthorized: () => useAuthStore.getState().logout(),
-  },
-) as unknown as UnwrappedEpsApiClient;
+export interface JsonPatchOperation {
+  op: 'test' | 'replace';
+  path: string;
+  value: unknown;
+}
+
+interface GraphqlResponse<T> {
+  data?: T | null;
+  errors?: { message: string; extensions?: { code?: string } }[];
+}
+
+const REFRESHED_AT_KEY = 'eps-session-refreshed-at';
+
+const baseConfig: AxiosRequestConfig = {
+  baseURL: env.apiUrl,
+  timeout: env.apiTimeoutMs,
+  withCredentials: true,
+};
+
+/**
+ * Client cho login, refresh, logout. 401 ở đây là câu trả lời (sai mật khẩu, hết
+ * phiên), không phải tín hiệu để làm mới phiên.
+ */
+export const epsSessionApi = createApiClient(baseConfig, {
+  authMode: 'none',
+}) as unknown as UnwrappedEpsApiClient;
+
+let pendingRefresh: Promise<void> | null = null;
+
+function wasRefreshedSince(sentAt: number): boolean {
+  return Number(localStorage.getItem(REFRESHED_AT_KEY) ?? 0) >= sentAt;
+}
+
+/**
+ * BE xóa phiên khi một refresh token đã xoay được gửi lại. Các tab dùng chung
+ * cookie, nên cần khóa giữa các tab chứ không chỉ một promise trong tab này.
+ */
+export function refreshEpsSession(sentAt: number): Promise<void> {
+  if (wasRefreshedSince(sentAt)) return Promise.resolve();
+
+  const refresh = async () => {
+    if (wasRefreshedSince(sentAt)) return;
+    await epsSessionApi.post('/auth/refresh');
+    localStorage.setItem(REFRESHED_AT_KEY, String(Date.now()));
+  };
+
+  // navigator.locks chỉ có trên HTTPS hoặc localhost.
+  pendingRefresh ??= Promise.resolve(
+    navigator.locks
+      ? navigator.locks.request('eps-session-refresh', refresh)
+      : refresh(),
+  ).finally(() => {
+    pendingRefresh = null;
+  });
+
+  return pendingRefresh;
+}
+
+function handleUnauthorized(): void {
+  useAuthStore.getState().logout();
+}
+
+async function refreshOrLogout(sentAt: number): Promise<void> {
+  try {
+    await refreshEpsSession(sentAt);
+  } catch (error) {
+    // Lỗi mạng, 429 hay 5xx không có nghĩa là phiên đã hết.
+    if ((error as ApiError).status === 401) handleUnauthorized();
+    throw error;
+  }
+}
+
+/** Client REST của BE EpsQRApi. Phiên nằm trong cookie HttpOnly. */
+export const epsApi = createApiClient(baseConfig, {
+  authMode: 'cookie',
+  dateHandling: true,
+  refreshSession: refreshOrLogout,
+  onUnauthorized: handleUnauthorized,
+}) as unknown as UnwrappedEpsApiClient;
+
+/**
+ * GraphQL trả HTTP 200 cả khi chưa đăng nhập hoặc thiếu quyền, nên interceptor
+ * 401 không bắt được. Mọi `errors` đều thành `ApiError`, không coi là dữ liệu rỗng.
+ */
+export async function epsGraphql<T>(
+  query: string,
+  variables?: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<T> {
+  const send = () =>
+    epsApi.post<GraphqlResponse<T>>(
+      '',
+      { query, variables },
+      { baseURL: env.graphqlUrl, signal },
+    );
+  const isUnauthenticated = (response: GraphqlResponse<T>) =>
+    response.errors?.some(
+      (error) => error.extensions?.code === 'AUTH_NOT_AUTHENTICATED',
+    );
+
+  const sentAt = Date.now();
+  let response = await send();
+  if (isUnauthenticated(response)) {
+    await refreshOrLogout(sentAt);
+    response = await send();
+    if (isUnauthenticated(response)) handleUnauthorized();
+  }
+
+  if (response.errors?.length || !response.data) {
+    throw toGraphqlApiError(response);
+  }
+  return response.data;
+}
+
+function toGraphqlApiError(response: GraphqlResponse<unknown>): ApiError {
+  const error = response.errors?.[0];
+  const code = error?.extensions?.code;
+  const base = { code, details: response, isNetworkError: false };
+
+  // Hai mã AUTH_NOT_* của BE có message tiếng Anh.
+  if (code === 'AUTH_NOT_AUTHENTICATED') {
+    return {
+      ...base,
+      status: 401,
+      message: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+    };
+  }
+  if (code === 'AUTH_NOT_AUTHORIZED') {
+    return {
+      ...base,
+      status: 403,
+      message: 'Bạn không có quyền xem dữ liệu này.',
+    };
+  }
+  return {
+    ...base,
+    message: error?.message || 'Đã có lỗi xảy ra, vui lòng thử lại.',
+  };
+}
+
+/** Đổi giá trị form thành JSON Patch: mỗi field một `replace`, mảng thay cả mảng. */
+export function toJsonPatch(
+  values: Record<string, unknown>,
+  expectedVersion?: number,
+): JsonPatchOperation[] {
+  const operations: JsonPatchOperation[] = Object.entries(values)
+    .filter(([, value]) => value !== undefined)
+    .map(([field, value]) => ({ op: 'replace', path: `/${field}`, value }));
+
+  if (expectedVersion !== undefined) {
+    operations.unshift({
+      op: 'test',
+      path: '/version',
+      value: expectedVersion,
+    });
+  }
+  return operations;
+}
+
+export function patchEps<T>(
+  url: string,
+  values: Record<string, unknown>,
+  expectedVersion?: number,
+): Promise<T> {
+  return epsApi.patch<T>(url, toJsonPatch(values, expectedVersion), {
+    headers: { 'Content-Type': 'application/json-patch+json' },
+  });
+}

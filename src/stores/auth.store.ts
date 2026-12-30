@@ -12,6 +12,8 @@ export interface AuthUser {
   name: string;
   email: string;
   permissions: string[];
+  /** Chỉ có ở phiên BE EPS. `true` thì bỏ qua kiểm tra quyền trên giao diện. */
+  isAdmin?: boolean;
 }
 
 interface AuthState {
@@ -56,8 +58,10 @@ export const useAuthStore = create<AuthState>()(
           token: null,
           refreshToken: null,
         }),
-      hasPermission: (permission) =>
-        get().user?.permissions.includes(permission) ?? false,
+      hasPermission: (permission) => {
+        const user = get().user;
+        return Boolean(user?.isAdmin || user?.permissions.includes(permission));
+      },
     }),
     { name: 'auth-storage' },
   ),

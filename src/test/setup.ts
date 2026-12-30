@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
 // jsdom thiếu các API mà Radix (Popover/Select) + cmdk cần để mở overlay.
 // Shim tối thiểu để component tương tác được trong test.
@@ -44,13 +44,13 @@ function createMemoryStorage(): Storage {
   };
 }
 
-beforeEach(() => {
-  if (typeof globalThis.localStorage?.clear === 'function') return;
+// Chạy ngay khi nạp, trước import của test: zustand persist đọc localStorage lúc tạo store.
+if (typeof globalThis.localStorage?.clear !== 'function') {
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
     value: createMemoryStorage(),
   });
-});
+}
 
 // Dọn DOM sau mỗi test để tránh rò rỉ giữa các test.
 afterEach(() => {

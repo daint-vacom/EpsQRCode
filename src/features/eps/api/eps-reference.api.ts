@@ -1,6 +1,5 @@
 import type {
   EpsArea,
-  EpsCurrentEmployee,
   EpsDepartment,
   EpsEmployeePage,
   EpsEmployeeSearchParams,
@@ -11,23 +10,6 @@ import { epsApi } from './eps-api-client';
 
 interface EpsApiResponse<T> {
   returnData: T;
-}
-
-interface EpsCurrentUserDto {
-  id?: string;
-  userId?: string | null;
-  employeeId?: string | null;
-  fullName?: string;
-  email?: string | null;
-  user?: {
-    id?: string;
-    email?: string | null;
-  };
-  employee?: {
-    id?: string;
-    fullName?: string;
-    email?: string | null;
-  };
 }
 
 export async function getEpsDepartments(
@@ -89,27 +71,4 @@ export async function searchEpsEmployees(
     { signal },
   );
   return response.returnData;
-}
-
-export async function getEpsCurrentEmployee(
-  signal?: AbortSignal,
-): Promise<EpsCurrentEmployee> {
-  const response = await epsApi.get<EpsApiResponse<EpsCurrentUserDto>>(
-    '/employees/current-user/',
-    { signal },
-  );
-  const currentUser = response.returnData;
-  if (!currentUser) {
-    throw new Error('EPS không trả về thông tin người dùng hiện tại.');
-  }
-
-  const employee = currentUser.employee ?? currentUser;
-  const user = currentUser.user ?? currentUser;
-
-  return {
-    userId: currentUser.id ?? currentUser.userId ?? user.id ?? '',
-    fullName: employee.fullName ?? '',
-    email:
-      employee.email ?? currentUser.user?.email ?? currentUser.email ?? null,
-  };
 }

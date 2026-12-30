@@ -123,6 +123,7 @@ export function configureApiAuth(options: {
 type AuthRequestConfig = InternalAxiosRequestConfig & {
   _authRetry?: boolean;
   _authToken?: string | null;
+  _sentAt?: number;
 };
 
 export type ApiAuthMode = 'bearer' | 'cookie' | 'none';
@@ -130,6 +131,12 @@ export type ApiAuthMode = 'bearer' | 'cookie' | 'none';
 export interface ApiClientOptions {
   authMode?: ApiAuthMode;
   onUnauthorized?: () => void;
+  /**
+   * Chỉ dùng cho `authMode: 'cookie'`. Nhận thời điểm gửi của request bị 401 để
+   * bỏ qua lần làm mới thừa khi phiên đã được làm mới sau thời điểm đó. Hàm này
+   * tự xử lý đăng xuất khi làm mới thất bại.
+   */
+  refreshSession?: (sentAt: number) => Promise<void>;
   dateHandling?: boolean;
 }
 
@@ -147,10 +154,22 @@ async function handleResponseError(
   error: AxiosError<ApiErrorPayload>,
   instance: AxiosInstance,
   authMode: ApiAuthMode,
-  clientOnUnauthorized?: () => void,
+  { onUnauthorized: clientOnUnauthorized, refreshSession }: ApiClientOptions,
 ): Promise<never> {
   if (error.response?.status === 401) {
     const requestConfig = error.config as AuthRequestConfig | undefined;
+
+    if (
+      authMode === 'cookie' &&
+      refreshSession &&
+      requestConfig &&
+      !requestConfig._authRetry
+    ) {
+      requestConfig._authRetry = true;
+      await refreshSession(requestConfig._sentAt ?? Date.now());
+      return instance.request(requestConfig);
+    }
+
     const authTokenRequest = isAuthTokenRequest(requestConfig);
     const currentToken = getToken();
 
@@ -259,6 +278,8 @@ export function createApiClient(
         requestConfig.headers.set('Content-Type', 'application/json');
       }
 
+      (requestConfig as AuthRequestConfig)._sentAt = Date.now();
+
       const token = authMode === 'bearer' ? getToken() : null;
       if (token && !requestConfig.headers.has('Authorization')) {
         requestConfig.headers.set('Authorization', `Bearer ${token}`);
@@ -279,7 +300,7 @@ export function createApiClient(
     (response: AxiosResponse) =>
       options.dateHandling ? parseApiTimestamps(response.data) : response.data,
     (error: AxiosError<ApiErrorPayload>) =>
-      handleResponseError(error, instance, authMode, options.onUnauthorized),
+      handleResponseError(error, instance, authMode, options),
   );
 
   return instance;
