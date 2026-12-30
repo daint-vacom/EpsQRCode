@@ -20,6 +20,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import type { HandoverDocument } from '../model/handover';
+import { isExternalAllocation } from '../model/handover';
 import {
   buildHandoverStatusFilterOptions,
   buildHandoverTypeFilterOptions,
@@ -223,7 +224,8 @@ export function useHandoverDocumentColumns(params: {
             row.status === 'rejected' && row.mode !== 'warehouse_request'
               ? 'rejected'
               : (row.status === 'completed' &&
-                    (row.mode !== 'standard' || row.recipientHasQrAccount)) ||
+                    (row.mode !== 'standard' || row.recipientHasQrAccount) &&
+                    !isExternalAllocation(row)) ||
                   (row.mode === 'warehouse_request' &&
                     (row.status === 'pending' ||
                       row.status === 'rejected' ||

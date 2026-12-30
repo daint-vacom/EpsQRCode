@@ -63,7 +63,6 @@ describe('TagSelect', () => {
     await user.click(screen.getByRole('combobox'));
     await screen.findByText('VIP');
     expect(api.load).toHaveBeenCalledWith(
-      'user',
       { moduleCodes: ['customers', 'work'], allowCustomGroups: true },
       expect.any(AbortSignal),
     );

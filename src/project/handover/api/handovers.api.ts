@@ -1,4 +1,9 @@
-import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
+import {
+  epsApi,
+  epsGraphql,
+  loadEpsPage,
+  toEpsFilter,
+} from '@/features/eps/api/eps-api-client';
 import type {
   HandoverActionInput,
   HandoverDocument,
@@ -10,17 +15,51 @@ import type {
   WarehouseHandoverSaveInput,
 } from '../model/handover';
 
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
-}
+const PARTY_FIELDS = `
+  id code name type isHandoverCustom phone email representativeName
+  handoverScopePartyId scopePartyId externalOrganizationId warehouseId
+  sourceType sourceId departmentId departmentSourceId departmentCode
+  departmentName teamId teamSourceId teamCode teamName employeeId
+  employeeSourceId employeeCode employeeName catalogPartyId
+`;
+
+const HANDOVER_FRAGMENT = `
+  fragment HandoverFields on Handover {
+    id code type mode status version plannedDate dueDate note createdBy
+    confirmedBy createdAt completedAt warehouseApproved receiptId
+    reversesHandoverId originHandoverId recipientHasQrAccount
+    senderCanRepresent recipientCanRepresent
+    attachments { id fileId fileName mimeType sizeBytes url }
+    senderParty { ${PARTY_FIELDS} }
+    recipientParty { ${PARTY_FIELDS} }
+    senderRepresentative { userId displayName }
+    recipientRepresentative { userId displayName }
+    onwardHandovers { id code status recipientPartyId }
+    items {
+      id materialId senderGroupId receiverGroupId modelId
+      onwardRecipientPartyId onwardRecipientPartyName materialCode
+      materialName modelCode modelName serialNumber condition note
+      senderCondition senderNote receiverOutcome
+    }
+  }
+`;
 
 export async function loadHandovers(
   filters: HandoverListFilters = {},
   signal?: AbortSignal,
 ): Promise<HandoverListResult> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post('/rpc/list_handovers', { p_filters: filters }, { signal }),
+  const { page, pageSize, ...filter } = filters;
+  return loadEpsPage<HandoverDocument>(
+    `query Handovers($filter: HandoverListFilters, $first: Int, $skip: Int) {
+      handovers(filter: $filter, first: $first, skip: $skip) {
+        nodes { ...HandoverFields }
+        totalCount
+      }
+    }
+    ${HANDOVER_FRAGMENT}`,
+    { filter: toEpsFilter(filter) },
+    { page, pageSize },
+    signal,
   );
 }
 
@@ -29,97 +68,95 @@ export async function loadHandoverFilterSummary(
   filter?: HandoverListFilters['filter'],
   signal?: AbortSignal,
 ): Promise<HandoverFilterSummary> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/get_handover_filter_summary',
-      {
-        p_search: search.trim() || null,
-        p_filter: filter ?? null,
-      },
-      { signal },
-    ),
+  const { handoverFilterSummary } = await epsGraphql<{
+    handoverFilterSummary: HandoverFilterSummary;
+  }>(
+    `query HandoverFilterSummary($search: String, $filter: FilterGroupInput) {
+      handoverFilterSummary(search: $search, filter: $filter) {
+        relatedToMe needsAction total draft pending completed rejected
+        cancelled transfer loan return
+      }
+    }`,
+    { search: search.trim() || null, filter: filter ?? null },
+    signal,
   );
+  return handoverFilterSummary;
 }
 
 export async function loadHandover(id: string): Promise<HandoverDocument> {
-  assertSupabaseConfigured();
-  return request(supabaseApi.post('/rpc/get_handover', { p_id: id }));
+  const { handover } = await epsGraphql<{ handover: HandoverDocument | null }>(
+    `query Handover($id: UUID!) {
+      handover(id: $id) { ...HandoverFields }
+    }
+    ${HANDOVER_FRAGMENT}`,
+    { id },
+  );
+  if (!handover) throw new Error('Không tìm thấy phiếu bàn giao.');
+  return handover;
 }
 
-export async function saveHandover(
+/** BE không nhận chuỗi rỗng cho UUID và ngày. */
+async function writeHandover(
+  id: string | null,
+  values: HandoverFormValues | WarehouseHandoverSaveInput['values'],
+): Promise<string> {
+  const body = Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [
+      key,
+      value === '' ? null : value,
+    ]),
+  );
+  const handover = id
+    ? await epsApi.put<{ id: string }>(`/handovers/${id}`, body)
+    : await epsApi.post<{ id: string }>('/handovers', body);
+  return handover.id;
+}
+
+export function saveHandover(
   id: string | null,
   values: HandoverFormValues,
 ): Promise<string> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post('/rpc/save_handover', { p_id: id, p_values: values }),
-  );
+  return writeHandover(id, values);
 }
 
-export async function saveWarehouseHandover({
+export function saveWarehouseHandover({
   id,
   values,
-}: WarehouseHandoverSaveInput) {
-  assertSupabaseConfigured();
-  return request<string>(
-    supabaseApi.post('/rpc/save_warehouse_handover', {
-      p_id: id,
-      p_values: values,
-    }),
-  );
+}: WarehouseHandoverSaveInput): Promise<string> {
+  return writeHandover(id, values);
 }
 
-export async function saveOpenHandoverEdit(input: {
+export function saveOpenHandoverEdit(input: {
   id: string;
   values: HandoverFormValues | WarehouseHandoverSaveInput['values'];
 }): Promise<string> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post('/rpc/save_open_handover_edit', {
-      p_id: input.id,
-      p_values: input.values,
-    }),
-  );
+  return writeHandover(input.id, input.values);
 }
 
-export async function actOnHandover(
-  input: HandoverActionInput,
-): Promise<string> {
-  assertSupabaseConfigured();
-  if (input.action === 'confirm' && input.itemResults) {
-    const result = await request<{ handoverId: string }>(
-      supabaseApi.post('/rpc/confirm_handover_with_distribution', {
-        p_id: input.id,
-        p_expected_version: input.expectedVersion,
-        p_note: input.note ?? null,
-        p_item_results: input.itemResults,
-      }),
-    );
-    return result.handoverId;
-  }
-  return request(
-    supabaseApi.post('/rpc/act_on_handover', {
-      p_id: input.id,
-      p_action: input.action,
-      p_expected_version: input.expectedVersion,
-      p_note: input.note ?? null,
-      p_item_conditions: input.itemConditions ?? [],
-    }),
-  );
+export async function actOnHandover({
+  id,
+  action,
+  expectedVersion,
+  note,
+  itemResults,
+}: HandoverActionInput): Promise<string> {
+  await epsApi.post(`/handovers/${id}/${action}`, {
+    expectedVersion,
+    note: note ?? null,
+    itemResults,
+  });
+  return id;
 }
 
-export async function completeHandoverOffline(input: {
+export async function completeHandoverOffline({
+  id,
+  expectedVersion,
+}: {
   id: string;
   expectedVersion: number;
 }): Promise<string> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post('/rpc/complete_handover_offline', {
-      p_id: input.id,
-      p_expected_version: input.expectedVersion,
-    }),
-  );
+  await epsApi.post(`/handovers/${id}/complete-offline`, { expectedVersion });
+  return id;
 }
 
 export interface WarehouseHandoverActionInput {
@@ -127,41 +164,36 @@ export interface WarehouseHandoverActionInput {
   action: 'send' | 'approve' | 'confirm' | 'reject' | 'cancel';
   expectedVersion: number;
   note?: string;
-  itemResults?: Array<{
-    materialId: string;
-    groupId: string;
-    outcome: 'received' | 'not_received';
-    condition: 'good' | 'damaged';
-    note: string;
-    onwardRecipientPartyId: string | null;
-  }>;
 }
 
-export async function actOnWarehouseHandover(
-  input: WarehouseHandoverActionInput,
-): Promise<string> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post('/rpc/act_on_warehouse_handover', {
-      p_id: input.id,
-      p_action: input.action,
-      p_expected_version: input.expectedVersion,
-      p_note: input.note ?? null,
-      p_item_results: input.itemResults ?? [],
-    }),
-  );
+export async function actOnWarehouseHandover({
+  id,
+  action,
+  expectedVersion,
+  note,
+}: WarehouseHandoverActionInput): Promise<string> {
+  await epsApi.post(`/handovers/${id}/${action}`, {
+    expectedVersion,
+    note: note ?? null,
+  });
+  return id;
 }
 
 export async function loadHandoverHistory(
   id: string,
   signal?: AbortSignal,
 ): Promise<HandoverHistoryEntry[]> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/list_handover_history',
-      { p_handover_id: id },
-      { signal },
-    ),
+  const { handoverHistory } = await epsGraphql<{
+    handoverHistory: HandoverHistoryEntry[];
+  }>(
+    `query HandoverHistory($handoverId: UUID!) {
+      handoverHistory(handoverId: $handoverId) {
+        id handoverId actorUserId actorDisplayName action note
+        fromStatus toStatus createdAt
+      }
+    }`,
+    { handoverId: id },
+    signal,
   );
+  return handoverHistory;
 }

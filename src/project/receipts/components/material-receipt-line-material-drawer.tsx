@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useCustodiansQuery } from '@/project/custodians/hooks/use-custodians';
-import { MATERIAL_MODEL_IMAGES_BUCKET } from '@/project/material-models/api/material-models.api';
 import { MaterialModelGalleryCard } from '@/project/material-models/forms/material-model-gallery-card';
 import type {
   MaterialModel,
@@ -15,7 +14,6 @@ import { MaterialSpecificationsTable } from '@/project/material-models/table/mat
 import { SafetyInspectionTypeConfigs } from '@/project/material-safety-inspections/components/safety-inspection-type-configs';
 import { safetyInspectionChecklistSchema } from '@/project/material-safety-inspections/model/safety-inspection-checklist';
 import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
-import { MATERIAL_IMAGES_BUCKET } from '@/project/materials/api/materials.api';
 import { MaterialOwnerCard } from '@/project/materials/components/material-owner-card';
 import {
   MaterialForm,
@@ -207,21 +205,26 @@ export function MaterialReceiptLineMaterialDrawer({
   const [activeTab, setActiveTab] = useState('general');
   const [reason, setReason] = useState('');
   const useModelImages = form.watch('useModelImages');
-  const displayedImages = useMemo(() => {
-    if (!material || !useModelImages) return images;
-    const modelImages = material.modelImages.map((image) => ({
-      ...image,
-      url: image.url ?? '',
-      storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
-    }));
-    return [...modelImages, ...images];
-  }, [images, material, useModelImages]);
-  const inheritedImageIds = useMemo(
+  const inheritedImages = useMemo(
     () =>
-      material && useModelImages
-        ? material.modelImages.map((image) => image.id)
+      useModelImages
+        ? (material?.modelImages ?? model?.images ?? []).map((image) => ({
+            ...image,
+            isModelImage: true,
+          }))
         : [],
-    [material, useModelImages],
+    [material, model, useModelImages],
+  );
+  const displayedImages = useMemo(
+    () => [
+      ...inheritedImages,
+      ...images.filter((image) => !image.isModelImage),
+    ],
+    [images, inheritedImages],
+  );
+  const inheritedImageIds = useMemo(
+    () => inheritedImages.map((image) => image.id),
+    [inheritedImages],
   );
   const custodiansQuery = useCustodiansQuery(open, open);
   const capitalSourcesQuery = useMaterialCapitalSourcesQuery(
@@ -285,6 +288,7 @@ export function MaterialReceiptLineMaterialDrawer({
       codeMode: 'auto',
       assetType: model.assetType ?? null,
       modelId: model.id,
+      useModelImages: true,
       nameOverride: '',
       descriptionOverride: '',
       unit: model.unit,
@@ -327,15 +331,7 @@ export function MaterialReceiptLineMaterialDrawer({
       ownerSnapshot: savedValues?.ownerSnapshot ?? baseSnapshot,
       condition: 'good',
     });
-    const savedImages = representative?.images;
-    setImages(
-      savedImages?.length
-        ? savedImages
-        : (model.images ?? []).map((image) => ({
-            ...image,
-            storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
-          })),
-    );
+    setImages(representative?.images ?? []);
     const defaults =
       representative?.publicDisplaySettings ?? model.publicDisplaySettings;
     setPublicDisplaySettings(
@@ -421,7 +417,6 @@ export function MaterialReceiptLineMaterialDrawer({
         expectedVersion: material.version,
         values: materialValues,
         images,
-        previousImages: material.images,
         publicDisplaySettings,
         publicSpecificationSettings,
         inspectionConfigs,
@@ -573,18 +568,9 @@ export function MaterialReceiptLineMaterialDrawer({
                   readOnlyImageIds={inheritedImageIds}
                   onImagesChange={(nextImages) =>
                     setImages(
-                      nextImages
-                        .filter(
-                          (image) => !inheritedImageIds.includes(image.id),
-                        )
-                        .map((image) =>
-                          image.file
-                            ? {
-                                ...image,
-                                storageBucket: MATERIAL_IMAGES_BUCKET,
-                              }
-                            : image,
-                        ),
+                      nextImages.filter(
+                        (image) => !inheritedImageIds.includes(image.id),
+                      ),
                     )
                   }
                 />

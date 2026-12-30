@@ -139,25 +139,26 @@ export interface MaterialModelFilterSummary {
 
 export interface MaterialModelImage {
   id: string;
-  /** Tệp trên BE. Trống khi ảnh là liên kết ngoài hoặc còn lấy từ Supabase. */
+  /** Tệp trên BE; `null` khi ảnh là liên kết ngoài. */
   fileId?: string | null;
-  storagePath: string | null;
   externalUrl: string | null;
   url: string;
   sortOrder: number;
   isCover: boolean;
+  /** Ảnh kế thừa từ mẫu, chỉ để xem trong thư viện ảnh của thiết bị. */
+  isModelImage?: boolean;
 }
 
 export interface MaterialModelImageDraft {
   id?: string;
   fileId?: string | null;
-  storagePath?: string | null;
   externalUrl?: string | null;
   url: string;
   sortOrder: number;
   isCover: boolean;
   file?: File;
   previewUrl?: string;
+  isModelImage?: boolean;
 }
 
 export interface MaterialGroupSpecificationOverride {

@@ -52,10 +52,8 @@ export const CUSTOM_FIELD_TYPE_LABELS: Record<CustomFieldType, string> = {
   select: 'Danh sách lựa chọn',
 };
 
-export interface CustomFieldOption {
+export interface CustomFieldOption extends CustomFieldOptionInput {
   id: string;
-  value: string;
-  label: string;
   sortOrder: number;
   isActive: boolean;
 }
@@ -73,47 +71,3 @@ export interface CustomField {
   createdAt: Date;
   updatedAt: Date;
 }
-
-export interface CustomFieldDefinitionRow {
-  id: string;
-  entity_type: CustomFieldEntityType;
-  field_key: string;
-  label: string;
-  field_type: CustomFieldType;
-  is_required: boolean;
-  is_active: boolean;
-  sort_order: number;
-  created_at: Date;
-  updated_at: Date;
-}
-
-export interface CustomFieldOptionRow {
-  id: string;
-  field_id: string;
-  value: string;
-  label: string;
-  sort_order: number;
-  is_active: boolean;
-}
-
-export const customFieldDefinitionRowSchema = z.object({
-  id: z.string(),
-  entity_type: z.enum(CUSTOM_FIELD_ENTITY_TYPES),
-  field_key: z.string(),
-  label: z.string(),
-  field_type: z.enum(CUSTOM_FIELD_TYPES),
-  is_required: z.boolean(),
-  is_active: z.boolean(),
-  sort_order: z.number(),
-  created_at: z.date(),
-  updated_at: z.date(),
-});
-
-export const customFieldOptionRowSchema = z.object({
-  id: z.string(),
-  field_id: z.string(),
-  value: z.string(),
-  label: z.string(),
-  sort_order: z.number(),
-  is_active: z.boolean(),
-});

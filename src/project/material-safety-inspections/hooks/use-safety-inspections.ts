@@ -188,18 +188,20 @@ export function useMaterialSafetyInspectionHistoryTypesQuery(
 export function useStartMaterialSafetyInspectionMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: {
+    mutationFn: async (input: {
       materialId: string;
       inspectionTypeId: string;
       inspectorName: string;
       inspectedAt: Date;
-    }) =>
-      startMaterialSafetyInspectionDraft(
+    }) => {
+      const { id } = await startMaterialSafetyInspectionDraft(
         input.materialId,
         input.inspectionTypeId,
         input.inspectorName,
         input.inspectedAt,
-      ),
+      );
+      return id;
+    },
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({
@@ -216,7 +218,7 @@ export function useSaveMaterialSafetyInspectionMutation() {
   return useMutation({
     mutationFn: (input: {
       inspectionId: string;
-      materialId: string;
+      expectedVersion: number;
       values: SafetyInspectionFormValues;
       attachments: SafetyInspectionAttachment[];
       files: File[];

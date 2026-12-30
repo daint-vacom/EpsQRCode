@@ -1,133 +1,205 @@
 import {
-  createSignedStorageUrl,
-  removeStorageObjects,
-  uploadStorageObject,
-} from '@/lib/storage';
-import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
-import type {
-  MaterialSafetyInspectionPlanFilters,
-  MaterialSafetyInspectionPlanResult,
-  MaterialSafetyInspectionQueueFilters,
-  MaterialSafetyInspectionQueueResult,
-  MaterialSafetyInspectionType,
-  SafetyInspection,
-  SafetyInspectionAttachment,
-  SafetyInspectionFormValues,
-  SafetyInspectionGroupResult,
-  SafetyInspectionListFilters,
-  SafetyInspectionListResult,
-  SafetyInspectionListRow,
-  SafetyInspectionListSummary,
-  SafetyInspectionTypeOption,
+  epsApi,
+  epsGraphql,
+  loadEpsPage,
+  patchEps,
+  toEpsFilter,
+  uploadEpsFile,
+} from '@/features/eps/api/eps-api-client';
+import {
+  safetyInspectionFormSchema,
+  type MaterialSafetyInspectionPlanFilters,
+  type MaterialSafetyInspectionPlanResult,
+  type MaterialSafetyInspectionQueueFilters,
+  type MaterialSafetyInspectionQueueResult,
+  type MaterialSafetyInspectionQueueRow,
+  type MaterialSafetyInspectionType,
+  type SafetyInspection,
+  type SafetyInspectionAttachment,
+  type SafetyInspectionFormValues,
+  type SafetyInspectionListFilters,
+  type SafetyInspectionListResult,
+  type SafetyInspectionListRow,
+  type SafetyInspectionListSummary,
+  type SafetyInspectionTypeOption,
 } from '../model/safety-inspection';
-import { safetyInspectionFormSchema } from '../model/safety-inspection';
+import {
+  fromEpsChecklist,
+  type EpsChecklistGroup,
+} from '../model/safety-inspection-checklist';
 
-export const MATERIAL_SAFETY_INSPECTIONS_BUCKET = 'material-safety-inspections';
+const INSPECTION_FRAGMENT = `
+  fragment InspectionFields on SafetyInspectionDto {
+    id materialId code inspectionTypeId inspectionTypeName status
+    inspectedAt inspectorUserId inspectorName overallNote overallResult
+    createdAt version
+    checklistResult { id name criteria { id content detail passed note } }
+    attachments { id fileName mimeType sizeBytes fileId url }
+  }
+`;
 
-interface SafetyInspectionRow {
-  id: string;
-  code: string;
-  material_id: string;
-  inspection_type_id: string;
-  inspection_type_name_snapshot: string;
-  status: 'in_progress' | 'completed';
-  inspected_at: Date;
-  inspected_by: string;
-  inspector_name: string;
-  checklist_result: SafetyInspectionGroupResult[];
-  overall_note: string;
-  overall_result: 'passed' | 'failed' | null;
-  attachments: SafetyInspectionAttachment[];
-  created_at: Date;
-}
-
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
-}
-
-function mapSafetyInspection(row: SafetyInspectionRow): SafetyInspection {
+/** Kết quả checklist của BE có `detail = null` khi hạng mục không có mô tả. */
+function fromEpsInspection(inspection: SafetyInspection): SafetyInspection {
   return {
-    id: row.id,
-    code: row.code,
-    materialId: row.material_id,
-    inspectionTypeId: row.inspection_type_id,
-    inspectionTypeName: row.inspection_type_name_snapshot,
-    status: row.status,
-    inspectedAt: row.inspected_at,
-    inspectorUserId: row.inspected_by,
-    inspectorName: row.inspector_name,
-    checklistResult: row.checklist_result,
-    overallNote: row.overall_note,
-    overallResult: row.overall_result,
-    attachments: row.attachments ?? [],
-    createdAt: row.created_at,
+    ...inspection,
+    checklistResult: inspection.checklistResult.map((group) => ({
+      ...group,
+      criteria: group.criteria.map((criterion) => ({
+        ...criterion,
+        detail: criterion.detail ?? undefined,
+      })),
+    })),
   };
 }
-
-const inspectionSelect =
-  'id,code,material_id,inspection_type_id,inspection_type_name_snapshot,status,inspected_at,inspected_by,inspector_name,checklist_result,overall_note,overall_result,attachments,created_at';
 
 export async function loadMaterialSafetyInspections(
   materialId: string,
   signal?: AbortSignal,
   inspectionTypeId?: string,
 ): Promise<SafetyInspection[]> {
-  assertSupabaseConfigured();
-  const rows = await request<SafetyInspectionRow[]>(
-    supabaseApi.get('/material_safety_inspections', {
-      params: {
-        select: inspectionSelect,
-        material_id: `eq.${materialId}`,
-        ...(inspectionTypeId
-          ? { inspection_type_id: `eq.${inspectionTypeId}` }
-          : {}),
-        order: 'inspected_at.desc,id.desc',
-      },
-      signal,
-    }),
+  const { materialSafetyInspectionHistory } = await epsGraphql<{
+    materialSafetyInspectionHistory: SafetyInspection[];
+  }>(
+    `query MaterialSafetyInspectionHistory(
+      $materialId: UUID!
+      $inspectionTypeId: UUID
+    ) {
+      materialSafetyInspectionHistory(
+        materialId: $materialId
+        inspectionTypeId: $inspectionTypeId
+      ) { ...InspectionFields }
+    }
+    ${INSPECTION_FRAGMENT}`,
+    { materialId, inspectionTypeId: inspectionTypeId || null },
+    signal,
   );
-  return rows.map(mapSafetyInspection);
+  return materialSafetyInspectionHistory.map(fromEpsInspection);
 }
 
 export async function loadMaterialSafetyInspectionQueue(
-  filters: MaterialSafetyInspectionQueueFilters,
+  {
+    page = 1,
+    pageSize = 20,
+    ...queueFilters
+  }: MaterialSafetyInspectionQueueFilters,
   signal?: AbortSignal,
 ): Promise<MaterialSafetyInspectionQueueResult> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/list_materials_requiring_safety_inspection',
-      { p_filters: filters },
-      { signal },
-    ),
-  );
+  const filters = toEpsFilter(queueFilters);
+  const { materialsRequiringSafetyInspection: queue, summary } =
+    await epsGraphql<{
+      materialsRequiringSafetyInspection: {
+        nodes: MaterialSafetyInspectionQueueRow[] | null;
+        totalCount: number;
+      };
+      summary: MaterialSafetyInspectionQueueResult['summary'] &
+        Pick<
+          MaterialSafetyInspectionQueueResult,
+          'groupCounts' | 'groupCountsTotal' | 'ownerFilter' | 'inspectionTypes'
+        >;
+    }>(
+      `query MaterialsRequiringSafetyInspection(
+        $queueFilter: MaterialSafetyInspectionQueueFilters
+        $first: Int
+        $skip: Int
+        $search: String
+        $ownerPartyId: UUID
+        $groupIds: [UUID!]
+        $filter: FilterGroupInput
+      ) {
+        materialsRequiringSafetyInspection(
+          filter: $queueFilter
+          first: $first
+          skip: $skip
+        ) {
+          nodes {
+            id typeId typeName code name lastInspectedAt nextDueDate
+            daysRemaining status activeInspectionId hasChecklist
+          }
+          totalCount
+        }
+        summary: materialsRequiringSafetyInspectionSummary(
+          search: $search
+          ownerPartyId: $ownerPartyId
+          groupIds: $groupIds
+          filter: $filter
+        ) {
+          groupCounts total due upcoming inProgress groupCountsTotal
+          ownerFilter { types departmentId teamId }
+          inspectionTypes { id name }
+        }
+      }`,
+      {
+        queueFilter: filters,
+        first: pageSize,
+        skip: (page - 1) * pageSize,
+        search: filters.search,
+        ownerPartyId: filters.ownerPartyId,
+        groupIds: filters.groupIds,
+        filter: filters.filter,
+      },
+      signal,
+    );
+  const {
+    groupCounts,
+    groupCountsTotal,
+    ownerFilter,
+    inspectionTypes,
+    ...counts
+  } = summary;
+  return {
+    items: queue.nodes ?? [],
+    total: queue.totalCount,
+    page,
+    pageSize,
+    summary: counts,
+    groupCounts,
+    groupCountsTotal,
+    ownerFilter,
+    inspectionTypes,
+  };
 }
 
 export async function loadMaterialSafetyInspectionPlan(
   filters: MaterialSafetyInspectionPlanFilters,
   signal?: AbortSignal,
 ): Promise<MaterialSafetyInspectionPlanResult> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/get_material_safety_inspection_plan',
-      { p_filters: filters },
-      { signal },
-    ),
+  const { materialSafetyInspectionPlan } = await epsGraphql<{
+    materialSafetyInspectionPlan: MaterialSafetyInspectionPlanResult;
+  }>(
+    `query ($filter: MaterialSafetyInspectionPlanFilters) {
+      materialSafetyInspectionPlan(filter: $filter) {
+        year
+        items { month notInspected inProgress completed }
+      }
+    }`,
+    { filter: toEpsFilter(filters) },
+    signal,
   );
+  return materialSafetyInspectionPlan;
 }
 
-export async function loadSafetyInspectionList(
-  filters: SafetyInspectionListFilters,
+export function loadSafetyInspectionList(
+  { page, pageSize, ...filters }: SafetyInspectionListFilters,
   signal?: AbortSignal,
 ): Promise<SafetyInspectionListResult<SafetyInspectionListRow>> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/list_material_safety_inspections',
-      { p_filters: filters },
-      { signal },
-    ),
+  return loadEpsPage<SafetyInspectionListRow>(
+    `query MaterialSafetyInspections(
+      $filter: SafetyInspectionListFilters
+      $first: Int
+      $skip: Int
+    ) {
+      materialSafetyInspections(filter: $filter, first: $first, skip: $skip) {
+        nodes {
+          id code materialId inspectionTypeId inspectionTypeName
+          materialCode materialName inspectedAt inspectorName status
+          overallResult
+        }
+        totalCount
+      }
+    }`,
+    { filter: toEpsFilter(filters) },
+    { page, pageSize },
+    signal,
   );
 }
 
@@ -137,32 +209,56 @@ export async function loadSafetyInspectionFilterSummary(
   filter?: SafetyInspectionListFilters['filter'],
   signal?: AbortSignal,
 ): Promise<SafetyInspectionListSummary> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/get_safety_inspection_filter_summary',
-      {
-        p_search: search.trim() || null,
-        p_inspection_type_id: inspectionTypeId || null,
-        p_filter: filter ?? null,
-      },
-      { signal },
-    ),
+  const { safetyInspectionFilterSummary } = await epsGraphql<{
+    safetyInspectionFilterSummary: SafetyInspectionListSummary;
+  }>(
+    `query (
+      $search: String
+      $inspectionTypeId: UUID
+      $filter: FilterGroupInput
+    ) {
+      safetyInspectionFilterSummary(
+        search: $search
+        inspectionTypeId: $inspectionTypeId
+        filter: $filter
+      ) {
+        total inProgress completed passed failed noResult relatedToMe
+        needsAction
+        inspectionTypes { id name }
+      }
+    }`,
+    {
+      search: search.trim() || null,
+      inspectionTypeId: inspectionTypeId || null,
+      filter: filter ?? null,
+    },
+    signal,
   );
+  return safetyInspectionFilterSummary;
 }
 
 export async function loadMaterialSafetyInspectionTypes(
   materialId: string,
   signal?: AbortSignal,
 ): Promise<MaterialSafetyInspectionType[]> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/list_material_safety_inspection_types_for_material',
-      { p_material_id: materialId },
-      { signal },
-    ),
+  const { materialSafetyInspectionTypes } = await epsGraphql<{
+    materialSafetyInspectionTypes: MaterialSafetyInspectionType[];
+  }>(
+    `query ($materialId: UUID!) {
+      materialSafetyInspectionTypes(materialId: $materialId) {
+      typeId catalogTypeId typeName enabled intervalValue intervalUnit
+      startsOn dueDate daysRemaining lastInspectedAt activeInspectionId
+      status sourceKind sourceId
+      checklist { id name criteria { id content detail } }
+      }
+    }`,
+    { materialId },
+    signal,
   );
+  return materialSafetyInspectionTypes.map((type) => ({
+    ...type,
+    checklist: fromEpsChecklist(type.checklist as EpsChecklistGroup[]),
+  }));
 }
 
 export async function updateMaterialSafetyInspectionNextDueDate(
@@ -170,51 +266,37 @@ export async function updateMaterialSafetyInspectionNextDueDate(
   inspectionTypeId: string,
   nextDueDate: string,
 ): Promise<void> {
-  assertSupabaseConfigured();
-  const result = await request<{ removedAttachmentPaths?: string[] }>(
-    supabaseApi.post('/rpc/update_material_safety_inspection_next_due_date', {
-      p_material_id: materialId,
-      p_inspection_type_id: inspectionTypeId,
-      p_next_due_date: nextDueDate,
-    }),
+  await epsApi.put(
+    `/materials/${materialId}/safety-inspection-types/${inspectionTypeId}/next-due-date`,
+    { nextDueDate },
   );
-  const attachmentPaths = result.removedAttachmentPaths ?? [];
-  if (attachmentPaths.length > 0) {
-    await removeStorageObjects(
-      MATERIAL_SAFETY_INSPECTIONS_BUCKET,
-      attachmentPaths,
-    ).catch(() => undefined);
-  }
 }
 
 export async function loadMaterialSafetyInspectionHistoryTypes(
   materialId: string,
   signal?: AbortSignal,
 ): Promise<SafetyInspectionTypeOption[]> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/list_material_safety_inspection_history_types',
-      { p_material_id: materialId },
-      { signal },
-    ),
+  const { materialSafetyInspectionHistoryTypes } = await epsGraphql<{
+    materialSafetyInspectionHistoryTypes: SafetyInspectionTypeOption[];
+  }>(
+    `query ($materialId: UUID!) {
+      materialSafetyInspectionHistoryTypes(materialId: $materialId) { id name }
+    }`,
+    { materialId },
+    signal,
   );
+  return materialSafetyInspectionHistoryTypes;
 }
 
-export async function startMaterialSafetyInspectionDraft(
+export function startMaterialSafetyInspectionDraft(
   materialId: string,
   inspectionTypeId: string,
   inspectorName: string,
   inspectedAt: Date,
-): Promise<string> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post('/rpc/start_material_safety_inspection_draft', {
-      p_material_id: materialId,
-      p_inspection_type_id: inspectionTypeId,
-      p_inspector_name: inspectorName,
-      p_inspected_at: inspectedAt,
-    }),
+): Promise<SafetyInspection> {
+  return epsApi.post<SafetyInspection>(
+    `/materials/${materialId}/safety-inspections`,
+    { inspectionTypeId, inspectorName, inspectedAt },
   );
 }
 
@@ -222,61 +304,25 @@ export async function loadSafetyInspection(
   inspectionId: string,
   signal?: AbortSignal,
 ): Promise<SafetyInspection | null> {
-  assertSupabaseConfigured();
-  const rows = await request<SafetyInspectionRow[]>(
-    supabaseApi.get('/material_safety_inspections', {
-      params: { select: inspectionSelect, id: `eq.${inspectionId}` },
-      signal,
-    }),
+  const { materialSafetyInspection } = await epsGraphql<{
+    materialSafetyInspection: SafetyInspection | null;
+  }>(
+    `query MaterialSafetyInspection($id: UUID!) {
+      materialSafetyInspection(id: $id) { ...InspectionFields }
+    }
+    ${INSPECTION_FRAGMENT}`,
+    { id: inspectionId },
+    signal,
   );
-  const row = rows[0];
-  if (!row) return null;
-
-  const inspection = mapSafetyInspection(row);
-  return {
-    ...inspection,
-    attachments: await Promise.all(
-      inspection.attachments.map(async (attachment) => ({
-        ...attachment,
-        url: await createSignedStorageUrl(
-          MATERIAL_SAFETY_INSPECTIONS_BUCKET,
-          attachment.storagePath,
-          3600,
-        ).catch(() => ''),
-      })),
-    ),
-  };
+  return (
+    materialSafetyInspection && fromEpsInspection(materialSafetyInspection)
+  );
 }
 
 export async function deleteMaterialSafetyInspectionDraft(
   inspectionId: string,
 ): Promise<void> {
-  assertSupabaseConfigured();
-  const inspection = await loadSafetyInspection(inspectionId);
-  const deleted = await request<Array<{ id: string }>>(
-    supabaseApi.delete('/material_safety_inspections', {
-      params: {
-        id: `eq.${inspectionId}`,
-        status: 'eq.in_progress',
-      },
-      headers: { Prefer: 'return=representation' },
-    }),
-  );
-  if (!deleted.some((row) => row.id === inspectionId)) {
-    throw new Error('Phiếu đã được hoàn tất hoặc không còn tồn tại.');
-  }
-  const storagePaths =
-    inspection?.attachments.map((attachment) => attachment.storagePath) ?? [];
-  if (storagePaths.length > 0) {
-    await removeStorageObjects(
-      MATERIAL_SAFETY_INSPECTIONS_BUCKET,
-      storagePaths,
-    ).catch(() => undefined);
-  }
-}
-
-function safeFileName(fileName: string) {
-  return fileName.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-120) || 'file';
+  await epsApi.delete(`/material-safety-inspections/${inspectionId}`);
 }
 
 function resolveMimeType(file: File): string {
@@ -298,98 +344,48 @@ function resolveMimeType(file: File): string {
 
 export async function saveMaterialSafetyInspection(input: {
   inspectionId: string;
-  materialId: string;
+  expectedVersion: number;
   values: SafetyInspectionFormValues;
   attachments: SafetyInspectionAttachment[];
   files: File[];
   complete: boolean;
 }): Promise<void> {
-  assertSupabaseConfigured();
-  const { inspectionId, materialId, values, files, complete } = input;
-  const validated = safetyInspectionFormSchema.safeParse(values);
-  if (complete && !validated.success) {
+  const { inspectionId, expectedVersion, values, files, complete } = input;
+  if (complete && !safetyInspectionFormSchema.safeParse(values).success) {
     throw new Error(
       'Vui lòng chọn kết quả kiểm định trước khi hoàn tất phiếu.',
     );
   }
 
-  const retainedAttachments = input.attachments.map(
-    ({ url: _url, ...attachment }) => attachment,
-  );
-  const previousAttachments = await loadSafetyInspection(inspectionId);
-  const removedAttachments =
-    previousAttachments?.attachments.filter(
-      (attachment) =>
-        !retainedAttachments.some((retained) => retained.id === attachment.id),
-    ) ?? [];
-  const uploadedPaths: string[] = [];
-
-  try {
-    const newAttachments: SafetyInspectionAttachment[] = [];
-    for (const file of files) {
-      const storagePath = `${materialId}/${inspectionId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
-      const mimeType = resolveMimeType(file);
-      if (mimeType === 'application/octet-stream') {
-        throw new Error(`Không hỗ trợ định dạng tệp "${file.name}".`);
-      }
-      await uploadStorageObject({
-        bucket: MATERIAL_SAFETY_INSPECTIONS_BUCKET,
-        path: storagePath,
-        file: new File([file], file.name, { type: mimeType }),
-      });
-      uploadedPaths.push(storagePath);
-      newAttachments.push({
-        id: crypto.randomUUID(),
-        fileName: file.name,
-        mimeType,
-        sizeBytes: file.size,
-        storagePath,
-      });
+  const attachments = input.attachments.map(({ fileId }) => ({ fileId }));
+  for (const file of files) {
+    const type = resolveMimeType(file);
+    if (type === 'application/octet-stream') {
+      throw new Error(`Không hỗ trợ định dạng tệp "${file.name}".`);
     }
-
-    const updatedRows = await request<Array<{ id: string }>>(
-      supabaseApi.patch(
-        '/material_safety_inspections',
-        {
-          inspected_at: values.inspectedAt,
-          inspector_name: values.inspectorName.trim(),
-          checklist_result: values.checklistResult,
-          overall_note: values.overallNote.trim(),
-          overall_result: complete
-            ? values.overallResult
-            : (values.overallResult ?? null),
-          status: complete ? 'completed' : 'in_progress',
-          attachments: [...retainedAttachments, ...newAttachments],
-        },
-        {
-          params: {
-            id: `eq.${inspectionId}`,
-            status: 'eq.in_progress',
-          },
-          headers: { Prefer: 'return=representation' },
-        },
-      ),
+    const { id } = await uploadEpsFile(
+      new File([file], file.name, { type }),
+      'material-safety-inspection-attachment',
     );
-    if (!updatedRows.some((row) => row.id === inspectionId)) {
-      throw new Error('Phiếu đã được hoàn tất hoặc không còn tồn tại.');
-    }
-  } catch (error) {
-    if (uploadedPaths.length > 0) {
-      await removeStorageObjects(
-        MATERIAL_SAFETY_INSPECTIONS_BUCKET,
-        uploadedPaths,
-      ).catch(() => undefined);
-    }
-    throw error;
+    attachments.push({ fileId: id });
   }
 
-  const removedPaths = removedAttachments.map(
-    (attachment) => attachment.storagePath,
-  );
-  if (removedPaths.length > 0) {
-    await removeStorageObjects(
-      MATERIAL_SAFETY_INSPECTIONS_BUCKET,
-      removedPaths,
-    ).catch(() => undefined);
-  }
+  const payload = {
+    inspectedAt: values.inspectedAt,
+    inspectorName: values.inspectorName.trim(),
+    checklistResult: values.checklistResult,
+    overallNote: values.overallNote.trim(),
+    overallResult: values.overallResult ?? null,
+    attachments,
+  };
+  await (complete
+    ? epsApi.post(`/material-safety-inspections/${inspectionId}/complete`, {
+        ...payload,
+        expectedVersion,
+      })
+    : patchEps(
+        `/material-safety-inspections/${inspectionId}`,
+        payload,
+        expectedVersion,
+      ));
 }

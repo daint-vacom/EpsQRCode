@@ -71,8 +71,8 @@ export interface SafetyInspectionAttachment {
   fileName: string;
   mimeType: string;
   sizeBytes: number;
-  storagePath: string;
-  url?: string;
+  fileId: string;
+  url: string;
 }
 
 export interface SafetyInspection {
@@ -90,6 +90,7 @@ export interface SafetyInspection {
   overallResult: SafetyInspectionResult | null;
   attachments: SafetyInspectionAttachment[];
   createdAt: Date;
+  version: number;
 }
 
 export type SafetyInspectionStatus = 'in_progress' | 'completed';
@@ -231,7 +232,11 @@ export interface MaterialSafetyInspectionPlanResult {
 }
 
 export type MaterialSafetyInspectionQueueOwnerFilterType =
-  'department' | 'team' | 'person' | 'warehouse' | 'external';
+  | 'department'
+  | 'team'
+  | 'person'
+  | 'warehouse'
+  | 'external';
 
 export interface MaterialSafetyInspectionQueueOwnerFilter {
   types: MaterialSafetyInspectionQueueOwnerFilterType[];

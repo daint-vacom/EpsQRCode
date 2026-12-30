@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMaterialGroupsQuery } from '@/project/material-groups/hooks/use-material-groups';
-import { loadMaterials } from '@/project/materials/api/materials.api';
+import { loadAllMaterials } from '@/project/materials/api/materials.api';
 import type { Material } from '@/project/materials/model/material';
 import { loadSpreadsheetTemplate } from '@/project/spreadsheets/api/spreadsheet-templates.api';
 import {
@@ -64,19 +64,8 @@ function downloadBlob(blob: Blob, fileName: string) {
 }
 
 async function fetchAllMaterialsMap(): Promise<Map<string, Material>> {
-  const byId = new Map<string, Material>();
-  let page = 1;
-  while (true) {
-    const result = await loadMaterials({ page, pageSize: 500 }, undefined, {
-      resolveImages: false,
-    });
-    for (const item of result.items) {
-      byId.set(item.id, item);
-    }
-    if (result.items.length === 0 || byId.size >= result.total) break;
-    page += 1;
-  }
-  return byId;
+  const materials = await loadAllMaterials();
+  return new Map(materials.map((material) => [material.id, material]));
 }
 
 async function fetchInspectionDetailsInBatches(

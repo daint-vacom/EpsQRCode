@@ -155,16 +155,6 @@ export const receiptMessagesVi: Record<string, string> = {
   'receipts.errors.damagedMaterialNote':
     'Vui lòng nhập ghi chú chung khi có thiết bị hỏng.',
   'receipts.errors.adjustmentReason': 'Vui lòng nhập lý do hiệu chỉnh.',
-  'receipts.errors.excelInvalidRecipient':
-    'Dòng {line}: đơn vị nhận không hợp lệ hoặc đã ngừng hoạt động.',
-  'receipts.errors.excelInactiveAllocation':
-    'Thiết bị đã ngừng sử dụng ở dòng {line} chỉ có thể nhập kho.',
-  'receipts.errors.excelDuplicateCode':
-    'Dòng {line}: mã thiết bị “{code}” đã được sử dụng trong danh mục hoặc tệp nhập.',
-  'receipts.errors.excelRequestChanged':
-    'Nội dung nhập đã thay đổi sau lần thử trước. Vui lòng gửi lại nội dung hiện tại.',
-  'receipts.errors.excelDuplicateCodeUnknown':
-    'Mã chính bị trùng trong danh mục thiết bị. Hãy kiểm tra lại mã trong tệp Excel.',
   'receipts.errors.blockedAdjustment':
     'Một số thiết bị đã có giao dịch hoặc không còn thuộc kho nên không thể loại khỏi phiếu.',
   'receipts.errors.confirmAffected':
@@ -394,16 +384,6 @@ export const receiptMessagesEn: Record<string, string> = {
   'receipts.errors.damagedMaterialNote':
     'Enter a general note when the receipt contains damaged materials.',
   'receipts.errors.adjustmentReason': 'Enter a reason for the adjustment.',
-  'receipts.errors.excelInvalidRecipient':
-    'Row {line}: the receiving unit is invalid or inactive.',
-  'receipts.errors.excelInactiveAllocation':
-    'Inactive material on row {line} can only be received into stock.',
-  'receipts.errors.excelDuplicateCode':
-    'Row {line}: material code “{code}” is already used in the catalog or import file.',
-  'receipts.errors.excelRequestChanged':
-    'The import content changed after the previous attempt. Submit the current content again.',
-  'receipts.errors.excelDuplicateCodeUnknown':
-    'A primary material code is already used in the catalog. Review the codes in the Excel file.',
   'receipts.errors.blockedAdjustment':
     'Some materials have transactions or are no longer owned by this warehouse and cannot be removed.',
   'receipts.errors.confirmAffected':

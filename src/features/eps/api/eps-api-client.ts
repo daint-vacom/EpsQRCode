@@ -135,8 +135,6 @@ interface EpsConnection<T> {
   pageInfo: { hasNextPage: boolean; endCursor: string | null };
 }
 
-const EPS_MAX_PAGE_SIZE = 200;
-
 /**
  * Tải hết một danh mục. Query phải có đúng một field gốc dạng connection và nhận
  * `$first`, `$after`.
@@ -168,6 +166,48 @@ export async function loadAllEpsNodes<T>(
   return nodes;
 }
 
+/** Kích thước trang lớn nhất BE nhận. */
+export const EPS_MAX_PAGE_SIZE = 200;
+
+export interface EpsPageResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** Tải một trang theo số trang. Query nhận `$first`, `$skip` và có một field gốc. */
+export async function loadEpsPage<T>(
+  query: string,
+  variables: Record<string, unknown>,
+  { page = 1, pageSize = 20 }: { page?: number; pageSize?: number },
+  signal?: AbortSignal,
+): Promise<EpsPageResult<T>> {
+  const data = await epsGraphql<
+    Record<string, { nodes: T[] | null; totalCount: number }>
+  >(
+    query,
+    { ...variables, first: pageSize, skip: (page - 1) * pageSize },
+    signal,
+  );
+  const [connection] = Object.values(data);
+  return {
+    items: connection.nodes ?? [],
+    total: connection.totalCount,
+    page,
+    pageSize,
+  };
+}
+
+/** Bộ lọc của FE để trống bằng chuỗi rỗng; BE chỉ hiểu `null` là không lọc. */
+export function toEpsFilter<T extends object>(filters: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(filters).filter(
+      ([, value]) => value !== '' && value !== undefined,
+    ),
+  ) as Partial<T>;
+}
+
 /** Danh mục BE trả `updatedAt = null` khi bản ghi chưa từng sửa. */
 export type EpsRecord<T extends { updatedAt: Date }> = Omit<T, 'updatedAt'> & {
   updatedAt: Date | null;
@@ -191,6 +231,14 @@ export function uploadEpsFile(file: File, purpose: string): Promise<EpsFile> {
   body.append('purpose', purpose);
   body.append('file', file);
   return epsApi.post<EpsFile>('/files', body);
+}
+
+/** Link tải sống 10 phút, mở được cả khi không có cookie đăng nhập. */
+export async function getEpsSignedFileUrl(fileId: string): Promise<string> {
+  const { url } = await epsApi.get<{ url: string }>(
+    `/files/${fileId}/signed-url`,
+  );
+  return url;
 }
 
 function toGraphqlApiError(response: GraphqlResponse<unknown>): ApiError {

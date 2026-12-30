@@ -1,9 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useUser } from '@/providers/user-provider';
-import {
-  loadWarehouseStockReceiptCodes,
-  loadWarehouseStockSummary,
-} from '../api/warehouse-stock.api';
+import { loadWarehouseStockSummary } from '../api/warehouse-stock.api';
 import type { WarehouseStockSummaryFilters } from '../model/warehouse-stock';
 
 export const warehouseStockKeys = {
@@ -22,19 +19,6 @@ export function useWarehouseStockSummaryQuery(
     queryKey: warehouseStockKeys.summary(userId, filters),
     queryFn: ({ signal }) => loadWarehouseStockSummary(filters, signal),
     enabled,
-    retry: 0,
-  });
-}
-
-export function useWarehouseStockReceiptCodesQuery(
-  materialIds: string[],
-  enabled = true,
-) {
-  return useQuery({
-    queryKey: [...warehouseStockKeys.all, 'receipt-codes', materialIds],
-    queryFn: ({ signal }) =>
-      loadWarehouseStockReceiptCodes(materialIds, signal),
-    enabled: enabled && materialIds.length > 0,
     retry: 0,
   });
 }

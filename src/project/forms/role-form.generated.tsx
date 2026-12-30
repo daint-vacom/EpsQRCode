@@ -90,7 +90,7 @@ export function RoleForm({
                   </FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="ví dụ: manager"
+                      placeholder="ví dụ: MANAGER"
                       variant="md"
                       {...field}
                     />

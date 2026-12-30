@@ -29,22 +29,15 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
 import { MultiSelect } from '@/components/ui/multi-select';
 import type { MultiSelectOption } from '@/components/ui/multi-select';
 import { OptionSelect } from '@/components/ui/option-select';
-import type { SelectOption } from '@/components/ui/option-select';
 import { ShortcutTooltip } from '@/components/ui/shortcut-tooltip';
 import {
   accountFormSchema,
   type Account,
   type AccountFormValues,
 } from '../model/account';
-
-const accountTypeOptions = [
-  { value: 'eps', label: 'EPS' },
-  { value: 'external', label: 'Bên ngoài' },
-];
 
 const statusOptions = [
   { value: 'active', label: 'Đang hoạt động' },
@@ -53,18 +46,11 @@ const statusOptions = [
 ];
 
 export const accountDefaultValues: AccountFormValues = {
-  accountType: 'eps',
-  epsEmployeeId: '',
-  externalOrganizationId: '',
-  displayName: '',
-  username: '',
-  password: '',
   status: 'active',
   roleIds: [],
   warehouseIds: [],
 };
 
-// TODO(scaffold): replace with the real entity type used for edit-mode mapping.
 type AccountFormSource = Account;
 
 export function useAccountForm(
@@ -81,11 +67,6 @@ export function mapAccountToFormValues(
   entity: AccountFormSource,
 ): AccountFormValues {
   return {
-    ...accountDefaultValues,
-    accountType: entity.accountType === 'unmapped' ? 'eps' : entity.accountType,
-    epsEmployeeId: entity.epsEmployeeId ?? '',
-    externalOrganizationId: entity.externalOrganizationId ?? '',
-    displayName: entity.accountType === 'external' ? entity.displayName : '',
     status: entity.status,
     roleIds: entity.roleIds,
     warehouseIds: entity.warehouseIds,
@@ -96,9 +77,6 @@ interface AccountFormProps {
   form: UseFormReturn<AccountFormValues>;
   onSubmit: (values: AccountFormValues) => void;
   id?: string;
-  mode: 'create' | 'edit';
-  epsEmployeeIdOptions: SelectOption[];
-  externalOrganizationIdOptions: SelectOption[];
   roleIdsOptions: MultiSelectOption[];
   warehouseIdsOptions: MultiSelectOption[];
 }
@@ -107,174 +85,14 @@ export function AccountForm({
   form,
   onSubmit,
   id = 'account-form',
-  mode,
-  epsEmployeeIdOptions,
-  externalOrganizationIdOptions,
   roleIdsOptions,
   warehouseIdsOptions,
 }: AccountFormProps) {
   const intl = useIntl();
-  const accountType = form.watch('accountType');
   return (
     <Form {...form}>
       <form id={id} onSubmit={form.handleSubmit(onSubmit)}>
         <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-12">
-          <FormField
-            control={form.control}
-            name="accountType"
-            render={({ field }) => (
-              <FormItem
-                className="md:col-span-12"
-                layout="horizontal"
-                labelWidth="md"
-              >
-                <FormLabel>
-                  {intl.formatMessage({ id: 'accounts.fields.type' })}
-                  <span className="text-destructive"> *</span>
-                </FormLabel>
-                <FormControl>
-                  <OptionSelect
-                    value={field.value}
-                    onChange={(value) => {
-                      field.onChange(value);
-                      if (value === 'eps')
-                        form.setValue('externalOrganizationId', '');
-                      if (value === 'external')
-                        form.setValue('epsEmployeeId', '');
-                    }}
-                    options={accountTypeOptions}
-                    searchable={false}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {accountType === 'eps' ? (
-            <FormField
-              control={form.control}
-              name="epsEmployeeId"
-              render={({ field }) => (
-                <FormItem
-                  className="md:col-span-12"
-                  layout="horizontal"
-                  labelWidth="md"
-                >
-                  <FormLabel>
-                    {intl.formatMessage({ id: 'accounts.fields.epsEmployee' })}
-                  </FormLabel>
-                  <FormControl>
-                    <OptionSelect
-                      value={field.value}
-                      onChange={field.onChange}
-                      options={epsEmployeeIdOptions}
-                      searchable
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          ) : null}
-
-          {accountType === 'external' ? (
-            <FormField
-              control={form.control}
-              name="externalOrganizationId"
-              render={({ field }) => (
-                <FormItem
-                  className="md:col-span-12"
-                  layout="horizontal"
-                  labelWidth="md"
-                >
-                  <FormLabel>
-                    {intl.formatMessage({
-                      id: 'accounts.fields.externalOrganization',
-                    })}
-                  </FormLabel>
-                  <FormControl>
-                    <OptionSelect
-                      value={field.value}
-                      onChange={field.onChange}
-                      options={externalOrganizationIdOptions}
-                      searchable
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          ) : null}
-
-          {accountType === 'external' ? (
-            <FormField
-              control={form.control}
-              name="displayName"
-              render={({ field }) => (
-                <FormItem
-                  className="md:col-span-12"
-                  layout="horizontal"
-                  labelWidth="md"
-                >
-                  <FormLabel>
-                    {intl.formatMessage({ id: 'accounts.fields.displayName' })}
-                  </FormLabel>
-                  <FormControl>
-                    <Input variant="md" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          ) : null}
-
-          {mode === 'create' && (
-            <FormField
-              control={form.control}
-              name="username"
-              render={({ field }) => (
-                <FormItem
-                  className="md:col-span-12"
-                  layout="horizontal"
-                  labelWidth="md"
-                >
-                  <FormLabel>
-                    {intl.formatMessage({ id: 'accounts.fields.username' })}
-                    <span className="text-destructive"> *</span>
-                  </FormLabel>
-                  <FormControl>
-                    <Input variant="md" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
-
-          {mode === 'create' && (
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem
-                  className="md:col-span-12"
-                  layout="horizontal"
-                  labelWidth="md"
-                >
-                  <FormLabel>
-                    {intl.formatMessage({ id: 'accounts.fields.password' })}
-                    <span className="text-destructive"> *</span>
-                  </FormLabel>
-                  <FormControl>
-                    <Input type="password" variant="md" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
-
           <FormField
             control={form.control}
             name="status"
@@ -361,8 +179,6 @@ interface AccountFormDialogProps {
   onSubmit: (values: AccountFormValues) => void;
   isSaving?: boolean;
   title?: string;
-  epsEmployeeIdOptions: SelectOption[];
-  externalOrganizationIdOptions: SelectOption[];
   roleIdsOptions: MultiSelectOption[];
   warehouseIdsOptions: MultiSelectOption[];
 }
@@ -375,8 +191,6 @@ export function AccountFormDialog({
   onSubmit,
   isSaving = false,
   title,
-  epsEmployeeIdOptions,
-  externalOrganizationIdOptions,
   roleIdsOptions,
   warehouseIdsOptions,
 }: AccountFormDialogProps) {
@@ -428,9 +242,6 @@ export function AccountFormDialog({
               form={form}
               onSubmit={onSubmit}
               id="account-form"
-              mode={mode}
-              epsEmployeeIdOptions={epsEmployeeIdOptions}
-              externalOrganizationIdOptions={externalOrganizationIdOptions}
               roleIdsOptions={roleIdsOptions}
               warehouseIdsOptions={warehouseIdsOptions}
             />

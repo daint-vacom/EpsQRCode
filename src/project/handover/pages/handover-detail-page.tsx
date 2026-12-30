@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { ROUTES } from '@/constants/routes';
+import { getEpsSignedFileUrl } from '@/features/eps/api/eps-api-client';
 import {
   useCustodiansQuery,
   useHandoverCounterpartyOptionsQuery,
 } from '@/project/custodians/hooks/use-custodians';
-import { loadFileStorageReference } from '@/project/files/api/file-manager.api';
 import { HandoverRecipientReview } from '@/project/handover/components/handover-recipient-review';
 import type { HandoverRecipientResult } from '@/project/handover/components/handover-recipient-review';
 import { HandoverSignatureInfoRow } from '@/project/handover/components/handover-signature-info-row';
@@ -21,7 +21,6 @@ import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
 import { navigateBackOrFallback } from '@/lib/navigation';
-import { createSignedStorageUrl } from '@/lib/storage';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Button } from '@/components/ui/button';
@@ -63,6 +62,7 @@ import {
   useWarehouseHandoverActionMutation,
 } from '../hooks/use-handovers';
 import type { HandoverAction, HandoverDocument } from '../model/handover';
+import { isExternalAllocation } from '../model/handover';
 import { HANDOVER_PERMISSION_CODES } from '../model/handover-permissions';
 
 type ReasonAction = 'reject' | 'cancel';
@@ -93,7 +93,7 @@ export function HandoverDetailPage({
   const intl = useIntl();
   const navigate = useNavigate();
   const { id = '' } = useParams<{ id: string }>();
-  const { userId, hasPermission } = useUser();
+  const { userId, user, hasPermission } = useUser();
   const { isPermissionsPending } = useWorkspace();
   const canView = hasPermission(HANDOVER_PERMISSION_CODES.view);
   const canManage = hasPermission(HANDOVER_PERMISSION_CODES.manage);
@@ -141,6 +141,7 @@ export function HandoverDetailPage({
     Boolean(
       document &&
       document.type !== 'loan' &&
+      document.recipientCanRepresent &&
       canManage &&
       document.status === 'pending',
     ),
@@ -161,6 +162,12 @@ export function HandoverDetailPage({
     !document?.recipientParty.isHandoverCustom &&
     (recipientParty?.canRepresent || document?.recipientCanRepresent),
   );
+  const externalAllocation = Boolean(
+    document && isExternalAllocation(document),
+  );
+  // ADMIN lập, gửi, hủy và hoàn tất phiếu này dù không đại diện kho.
+  const adminRuns = externalAllocation && Boolean(user?.isAdmin);
+  const actsAsSender = isSender || adminRuns;
   const items = document?.items ?? EMPTY_ITEMS;
   const itemMaterialIds = useMemo(
     () => [...new Set(items.map((item) => item.materialId))],
@@ -408,7 +415,8 @@ export function HandoverDetailPage({
   const recipientSigned = Boolean(
     document &&
     ((document.status === 'completed' &&
-      (document.mode !== 'standard' || document.recipientHasQrAccount)) ||
+      (document.mode !== 'standard' || document.recipientHasQrAccount) &&
+      !externalAllocation) ||
       (document.mode === 'warehouse_request' &&
         (currentHistoryAfterEdit.some((entry) => entry.action === 'sent') ||
           document.status === 'pending' ||
@@ -417,12 +425,12 @@ export function HandoverDetailPage({
   const canEditOrSend = Boolean(
     canManage &&
     document?.status === 'draft' &&
-    (document.mode === 'warehouse_request' ? isReceiver : isSender),
+    (document.mode === 'warehouse_request' ? isReceiver : actsAsSender),
   );
   const canEditPending = Boolean(
     canManage &&
     document?.status === 'pending' &&
-    (document.mode === 'warehouse_request' ? isReceiver : isSender),
+    (document.mode === 'warehouse_request' ? isReceiver : actsAsSender),
   );
   const canCancel = Boolean(
     canManage &&
@@ -433,14 +441,15 @@ export function HandoverDetailPage({
           isReceiver) ||
         (document.mode === 'warehouse_allocation' &&
           document.status === 'draft' &&
-          isSender) ||
+          actsAsSender) ||
         (document.status === 'pending' &&
-          isSender &&
+          actsAsSender &&
           (document.mode !== 'warehouse_request' || warehouseApproved))
       : isSender && ['draft', 'pending'].includes(document.status)),
   );
   const canConfirm = Boolean(
     canManage &&
+    !externalAllocation &&
     document?.status === 'pending' &&
     (document.mode !== 'warehouse_request' || warehouseApproved) &&
     (hasOtherParty
@@ -449,6 +458,7 @@ export function HandoverDetailPage({
   );
   const canReject = Boolean(
     canManage &&
+    !externalAllocation &&
     document?.status === 'pending' &&
     (document.mode === 'warehouse_request'
       ? warehouseApproved
@@ -460,12 +470,13 @@ export function HandoverDetailPage({
   );
   const canCompleteOffline = Boolean(
     canManage &&
-    isSender &&
-    document?.mode === 'standard' &&
-    document.status === 'pending' &&
-    document.recipientHasQrAccount === false &&
-    !hasOtherParty &&
-    !isReceiver,
+    document?.status === 'pending' &&
+    (adminRuns ||
+      (isSender &&
+        document.mode === 'standard' &&
+        document.recipientHasQrAccount === false &&
+        !hasOtherParty &&
+        !isReceiver)),
   );
   const canCreateReverse = Boolean(
     canManage &&
@@ -588,11 +599,7 @@ export function HandoverDetailPage({
     }
     targetWindow.opener = null;
     try {
-      const reference = await loadFileStorageReference(fileId);
-      targetWindow.location.href = await createSignedStorageUrl(
-        reference.storageBucket,
-        reference.storagePath,
-      );
+      targetWindow.location.href = await getEpsSignedFileUrl(fileId);
     } catch (error) {
       targetWindow.close();
       toast.error(getApiErrorMessage(error));

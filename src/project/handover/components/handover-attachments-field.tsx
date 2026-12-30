@@ -21,7 +21,10 @@ export function HandoverAttachmentsField({
   isUploading = false,
   readOnly = false,
 }: {
-  attachments: HandoverAttachment[];
+  attachments: Pick<
+    HandoverAttachment,
+    'fileId' | 'fileName' | 'mimeType' | 'sizeBytes'
+  >[];
   files: File[];
   onFilesChange: (files: File[]) => void;
   onRemove: (fileId: string) => void;

@@ -644,11 +644,7 @@ async function loadAllMaterials(
   onProgress: (progress: ExportProgress) => void,
 ): Promise<Material[]> {
   const pageSize = 100;
-  const firstPage = await loadMaterials(
-    { ...filters, page: 1, pageSize },
-    undefined,
-    { resolveImages: false },
-  );
+  const firstPage = await loadMaterials({ ...filters, page: 1, pageSize });
   onProgress({ processed: firstPage.items.length, total: firstPage.total });
   if (firstPage.total > MAX_SPREADSHEET_ROWS) {
     throw new SpreadsheetError('common.spreadsheets.errors.exportLimit');
@@ -657,11 +653,7 @@ async function loadAllMaterials(
   const materials = [...firstPage.items];
   const pageCount = Math.ceil(firstPage.total / pageSize);
   for (let page = 2; page <= pageCount; page += 1) {
-    const result = await loadMaterials(
-      { ...filters, page, pageSize },
-      undefined,
-      { resolveImages: false },
-    );
+    const result = await loadMaterials({ ...filters, page, pageSize });
     materials.push(...result.items);
     onProgress({ processed: materials.length, total: firstPage.total });
   }

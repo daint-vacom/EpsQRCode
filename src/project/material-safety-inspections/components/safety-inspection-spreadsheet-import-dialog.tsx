@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { pendingDocumentCountsKey } from '@/project/layout/use-my-pending-document-counts';
-import { loadMaterials } from '@/project/materials/api/materials.api';
+import { loadAllMaterials } from '@/project/materials/api/materials.api';
 import type { Material } from '@/project/materials/model/material';
 import { safetyInspectionReportKeys } from '@/project/reports/hooks/use-safety-inspection-report';
 import { downloadSpreadsheetTemplateFile } from '@/project/spreadsheets/api/spreadsheet-templates.api';
@@ -93,20 +93,6 @@ function downloadBlob(blob: Blob, fileName: string) {
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-async function fetchAllMaterialsForMatching(): Promise<Material[]> {
-  const all: Material[] = [];
-  let page = 1;
-  while (true) {
-    const res = await loadMaterials({ page, pageSize: 500 }, undefined, {
-      resolveImages: false,
-    });
-    all.push(...res.items);
-    if (res.items.length === 0 || all.length >= res.total) break;
-    page += 1;
-  }
-  return all;
 }
 
 export function SafetyInspectionSpreadsheetImportDialog({
@@ -346,7 +332,7 @@ export function SafetyInspectionSpreadsheetImportDialog({
     setPreparingPreview(true);
     setUploadError('');
     try {
-      const fetchedMaterials = await fetchAllMaterialsForMatching();
+      const fetchedMaterials = await loadAllMaterials();
       const matchedIds = Array.from(
         new Set(
           allEntries
@@ -397,15 +383,16 @@ export function SafetyInspectionSpreadsheetImportDialog({
           throw new Error('Thiếu thiết bị hoặc loại kiểm định.');
         }
         const values = toSafetyInspectionFormValues(row);
-        const inspectionId = await startMaterialSafetyInspectionDraft(
-          row.materialId,
-          row.inspectionTypeId,
-          values.inspectorName,
-          values.inspectedAt,
-        );
+        const { id: inspectionId, version } =
+          await startMaterialSafetyInspectionDraft(
+            row.materialId,
+            row.inspectionTypeId,
+            values.inspectorName,
+            values.inspectedAt,
+          );
         await saveMaterialSafetyInspection({
           inspectionId,
-          materialId: row.materialId,
+          expectedVersion: version,
           values,
           attachments: [],
           files: [],

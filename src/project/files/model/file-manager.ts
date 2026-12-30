@@ -1,22 +1,11 @@
 import { z } from 'zod';
 
-export type FileFolderType = 'system_root' | 'entity' | 'custom';
-export type FileSubjectType = string;
-
 export interface FileFolder {
   id: string;
   parentId: string | null;
-  folderType: FileFolderType;
-  systemKey: string | null;
-  subjectType: FileSubjectType | null;
-  subjectId: string | null;
-  /** Resolved display name; entity folders are joined to their source record. */
   name: string;
-  displayName: string;
-  sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
   children: FileFolder[];
   depth: number;
 }
@@ -32,14 +21,7 @@ export interface FileManagerItem {
   sizeLabel: string;
   modifiedAt: Date;
   modifiedAtLabel: string;
-  folderType?: FileFolderType;
-  systemKey?: string | null;
-  subjectType?: FileSubjectType | null;
-  subjectId?: string | null;
-  linkedEntity?: string | null;
   folderId: string | null;
-  storageBucket?: string;
-  storagePath?: string;
 }
 
 export const fileFolderCreateFormSchema = z.object({
@@ -70,11 +52,7 @@ export function buildFileFolderTree(folders: FileFolder[]): FileFolder[] {
   }
 
   const sort = (nodes: FileFolder[], depth: number) => {
-    nodes.sort(
-      (left, right) =>
-        left.sortOrder - right.sortOrder ||
-        left.displayName.localeCompare(right.displayName, 'vi'),
-    );
+    nodes.sort((left, right) => left.name.localeCompare(right.name, 'vi'));
     for (const node of nodes) {
       node.depth = depth;
       sort(node.children, depth + 1);

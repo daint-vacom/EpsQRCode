@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ROUTES } from '@/constants/routes';
+import { getEpsSignedFileUrl } from '@/features/eps/api/eps-api-client';
 import { useMaterialGroupsQuery } from '@/project/material-groups/hooks/use-material-groups';
 import { MaterialSelectionDialog } from '@/project/materials/components/material-selection-dialog';
 import { useMaterialsByIdsQuery } from '@/project/materials/hooks/use-materials';
@@ -61,7 +62,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useDetailEntryLayoutHeader } from '@/components/layouts/detail-entry-layout';
-import { createMaterialLabelLbxSignedUrl } from '../api/material-label-templates.api';
 import {
   executePrintAgentBatch,
   fetchPrintAgentHealth,
@@ -543,9 +543,7 @@ export function MaterialLabelPrintPage() {
       try {
         let downloadUrl: string | null = null;
         if (selectedTemplate.lbxFileId) {
-          downloadUrl = await createMaterialLabelLbxSignedUrl(
-            selectedTemplate.lbxFileId,
-          );
+          downloadUrl = await getEpsSignedFileUrl(selectedTemplate.lbxFileId);
         }
 
         const requestPayload = {

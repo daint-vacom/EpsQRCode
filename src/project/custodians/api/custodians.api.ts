@@ -4,7 +4,6 @@ import {
   getEpsUpdatedAt,
   loadAllEpsNodes,
 } from '@/features/eps/api/eps-api-client';
-import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
 import type {
   Custodian,
   EpsEmployeeCatalogEntry,
@@ -250,29 +249,46 @@ export async function replaceCustodianRepresentatives(
   });
 }
 
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
-}
-
 export async function loadHandoverCounterpartyOptions(
   partyId: string,
   signal?: AbortSignal,
 ): Promise<HandoverCounterpartyOption[]> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/list_handover_counterparty_options',
-      { p_party_id: partyId },
-      { signal },
-    ),
+  const { handoverCounterpartyOptions } = await epsGraphql<{
+    handoverCounterpartyOptions: HandoverCounterpartyOption[];
+  }>(
+    `query HandoverCounterpartyOptions($partyId: UUID!) {
+      handoverCounterpartyOptions(partyId: $partyId) { id type code name }
+    }`,
+    { partyId },
+    signal,
   );
+  return handoverCounterpartyOptions;
 }
 
 export async function loadHandoverCustomParties(
   signal?: AbortSignal,
 ): Promise<HandoverCustomParty[]> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post('/rpc/list_handover_custom_parties', {}, { signal }),
+  const { handoverCustomParties } = await epsGraphql<{
+    handoverCustomParties: (Omit<
+      HandoverCustomParty,
+      'id' | 'parentId' | 'canRepresent' | 'isActive'
+    > & { id: string | null })[];
+  }>(
+    `query HandoverCustomParties {
+      handoverCustomParties {
+        id type code name phone email isHandoverCustom representativeName
+        handoverScopePartyId
+      }
+    }`,
+    undefined,
+    signal,
   );
+  return handoverCustomParties.map((party) => ({
+    ...party,
+    // Đối tượng nhập tay không có bản ghi danh mục nên BE không trả id.
+    id: party.id ?? `${party.handoverScopePartyId}:${party.name}`,
+    parentId: null,
+    canRepresent: false,
+    isActive: true,
+  }));
 }

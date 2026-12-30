@@ -1,14 +1,12 @@
 import { loadCustomFields } from '@/project/data-configuration/api/custom-fields.api';
 import type { CustomField } from '@/project/data-configuration/model/custom-field';
 import {
-  getPublicStorageUrl,
-  uploadStorageObject,
-  WORKSPACE_ASSETS_BUCKET,
-} from '@/lib/storage';
-import {
   assertSupabaseConfigured,
+  getPublicStorageUrl,
   supabaseApi,
   supabaseFunctionApi,
+  uploadStorageObject,
+  WORKSPACE_ASSETS_BUCKET,
 } from '@/lib/supabase';
 import type {
   Employee,

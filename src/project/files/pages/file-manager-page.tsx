@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getEpsSignedFileUrl } from '@/features/eps/api/eps-api-client';
 import {
   buildOfficeViewerUrl,
   isOfficeDocument,
@@ -24,7 +25,6 @@ import { useIntl } from 'react-intl';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
-import { createSignedStorageUrl } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -67,7 +67,7 @@ import {
   listFileFolders,
   listFileManagerItems,
   renameFileManagerItem,
-  uploadFilesToFolder,
+  uploadFileToFolder,
 } from '../api/file-manager.api';
 import { FileRenameDialogShell } from '../components/file-rename-dialog-shell.generated';
 import {
@@ -80,6 +80,15 @@ import {
   type FileFolderCreateFormValues,
   type FileManagerItem,
 } from '../model/file-manager';
+
+// Chỉ các kiểu này được mở xem ngay: blob URL mang origin của FE, HTML/SVG sẽ chạy script.
+const INLINE_PREVIEW_TYPES = [
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+];
 
 type UploadQueueItemStatus = 'queued' | 'uploading' | 'success' | 'error';
 
@@ -224,9 +233,6 @@ function FileManagerItemMenu({
   onDelete: (item: FileManagerItem) => void;
   canManage: boolean;
 }) {
-  const canEdit =
-    canManage && (item.kind === 'file' || item.folderType === 'custom');
-
   return (
     <DropdownMenu>
       <Tooltip>
@@ -249,14 +255,14 @@ function FileManagerItemMenu({
         <TooltipContent>Tùy chọn</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" className="w-40">
-        <DropdownMenuItem disabled={!canEdit} onSelect={() => onRename(item)}>
+        <DropdownMenuItem disabled={!canManage} onSelect={() => onRename(item)}>
           <Pencil />
           Đổi tên
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
-          disabled={!canEdit}
+          disabled={!canManage}
           onSelect={() => onDelete(item)}
         >
           <Trash2 />
@@ -361,8 +367,8 @@ function FileManagerTile({
             <FileThumbnail
               mimeType={item.mimeType}
               fileName={item.name}
-              storageBucket={item.storageBucket}
-              storagePath={item.storagePath}
+              fileId={item.id}
+              loadUrl={getEpsSignedFileUrl}
               className="size-full"
             />
           </div>
@@ -470,7 +476,7 @@ function FolderPath({
               <BreadcrumbItem>
                 {isCurrent ? (
                   <BreadcrumbPage className="font-semibold">
-                    {folder.displayName}
+                    {folder.name}
                   </BreadcrumbPage>
                 ) : (
                   <BreadcrumbLink
@@ -480,7 +486,7 @@ function FolderPath({
                       onSelect(folder.id);
                     }}
                   >
-                    {folder.displayName}
+                    {folder.name}
                   </BreadcrumbLink>
                 )}
               </BreadcrumbItem>
@@ -494,7 +500,7 @@ function FolderPath({
 
 export function FileManagerPage() {
   const intl = useIntl();
-  const { userId, hasPermission } = useUser();
+  const { hasPermission } = useUser();
   const { isPermissionsPending } = useWorkspace();
   const canView = hasPermission('files:file_manager:view');
   const canManage = hasPermission('files:file_manager:manage');
@@ -526,24 +532,6 @@ export function FileManagerPage() {
     queryFn: () => listFileManagerItems(selectedFolderId),
     enabled: !isPermissionsPending && canView,
   });
-  const selectedFolder = useMemo(
-    () =>
-      selectedFolderId
-        ? (foldersQuery.data?.find(
-            (folder) => folder.id === selectedFolderId,
-          ) ?? null)
-        : null,
-    [foldersQuery.data, selectedFolderId],
-  );
-  const canUploadToCurrentFolder =
-    canManage &&
-    (selectedFolderId === null ||
-      selectedFolder?.folderType === 'entity' ||
-      selectedFolder?.folderType === 'custom');
-  const canCreateFolderInCurrentFolder =
-    canManage &&
-    (selectedFolderId === null || selectedFolder?.folderType === 'custom');
-
   const beginCreateFolder = useCallback((parentId: string | null) => {
     setNewFolderParentId(parentId);
     setIsCreatingFolder(true);
@@ -567,18 +555,8 @@ export function FileManagerPage() {
         }),
       );
   }, [itemsQuery.data, keyword]);
-  const visibleSystemFolders = useMemo(
-    () =>
-      visibleItems.filter(
-        (item) => item.kind === 'folder' && item.folderType === 'system_root',
-      ),
-    [visibleItems],
-  );
-  const visibleOtherFolders = useMemo(
-    () =>
-      visibleItems.filter(
-        (item) => item.kind === 'folder' && item.folderType !== 'system_root',
-      ),
+  const visibleFolders = useMemo(
+    () => visibleItems.filter((item) => item.kind === 'folder'),
     [visibleItems],
   );
   const visibleFiles = useMemo(
@@ -587,12 +565,8 @@ export function FileManagerPage() {
   );
 
   const folderMutation = useMutation({
-    mutationFn: (values: FileFolderCreateFormValues) => {
-      if (!userId) {
-        throw new Error('Chưa xác định người dùng.');
-      }
-      return createCustomFileFolder(newFolderParentId, values.name, userId);
-    },
+    mutationFn: (values: FileFolderCreateFormValues) =>
+      createCustomFileFolder(newFolderParentId, values.name),
     onSuccess: () => {
       toast.success('Đã tạo thư mục.');
       folderForm.reset(fileFolderCreateDefaultValues);
@@ -626,10 +600,6 @@ export function FileManagerPage() {
 
   const uploadMutation = useMutation({
     mutationFn: async ({ folderId, items }: UploadBatch) => {
-      if (!userId) {
-        throw new Error('Chưa xác định người dùng.');
-      }
-
       let successCount = 0;
       let failedCount = 0;
 
@@ -637,10 +607,9 @@ export function FileManagerPage() {
         updateUploadItem(item.id, { status: 'uploading', progress: 0 });
 
         try {
-          await uploadFilesToFolder(folderId, userId, [item.file], {
-            onProgress: (_, progress) =>
-              updateUploadItem(item.id, { progress }),
-          });
+          await uploadFileToFolder(folderId, item.file, (progress) =>
+            updateUploadItem(item.id, { progress }),
+          );
           updateUploadItem(item.id, { status: 'success', progress: 100 });
           successCount += 1;
         } catch (error) {
@@ -736,7 +705,7 @@ export function FileManagerPage() {
 
   const onDrop = useCallback(
     (files: File[]) => {
-      if (!canManage || !canUploadToCurrentFolder || files.length === 0) return;
+      if (!canManage || files.length === 0) return;
 
       const items = files.map<UploadQueueItem>((file) => ({
         id: crypto.randomUUID(),
@@ -748,7 +717,7 @@ export function FileManagerPage() {
       setIsUploadPanelExpanded(true);
       uploadMutation.mutate({ folderId: selectedFolderId, items });
     },
-    [canManage, canUploadToCurrentFolder, selectedFolderId, uploadMutation],
+    [canManage, selectedFolderId, uploadMutation],
   );
   const dropzone = useDropzone({
     onDrop,
@@ -766,11 +735,6 @@ export function FileManagerPage() {
       return;
     }
 
-    if (!item.storageBucket || !item.storagePath) {
-      toast.error('Không tìm thấy đường dẫn lưu trữ của tệp.');
-      return;
-    }
-
     const previewWindow = window.open('', '_blank');
     if (!previewWindow) {
       toast.error(
@@ -783,16 +747,21 @@ export function FileManagerPage() {
     setOpeningItemId(item.id);
 
     try {
-      const signedUrl = await createSignedStorageUrl(
-        item.storageBucket,
-        item.storagePath,
-      );
-      previewWindow.location.href = isOfficeDocument({
-        fileName: item.name,
-        mimeType: item.mimeType,
-      })
-        ? buildOfficeViewerUrl(signedUrl)
-        : signedUrl;
+      const signedUrl = await getEpsSignedFileUrl(item.id);
+      if (isOfficeDocument({ fileName: item.name, mimeType: item.mimeType })) {
+        previewWindow.location.href = buildOfficeViewerUrl(signedUrl);
+      } else if (INLINE_PREVIEW_TYPES.includes(item.mimeType)) {
+        // Link tải của BE luôn là attachment nên phải mở qua blob để xem được.
+        const response = await fetch(signedUrl);
+        if (!response.ok) throw new Error('Không tải được tệp.');
+        const blobUrl = URL.createObjectURL(
+          new Blob([await response.blob()], { type: item.mimeType }),
+        );
+        previewWindow.location.href = blobUrl;
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+      } else {
+        previewWindow.location.href = signedUrl;
+      }
     } catch (error) {
       previewWindow.close();
       toast.error(getApiErrorMessage(error));
@@ -920,14 +889,7 @@ export function FileManagerPage() {
                 </TooltipTrigger>
                 <TooltipContent variant="light">Tìm kiếm</TooltipContent>
               </Tooltip>
-              <ShortcutTooltip
-                label={
-                  canUploadToCurrentFolder
-                    ? 'Thêm tệp'
-                    : 'Không thể thêm tệp trong thư mục hệ thống'
-                }
-                shortcut="Alt + U"
-              >
+              <ShortcutTooltip label="Thêm tệp" shortcut="Alt + U">
                 <span className="inline-flex">
                   <Button
                     type="button"
@@ -937,9 +899,7 @@ export function FileManagerPage() {
                     aria-label="Thêm tệp"
                     aria-keyshortcuts="Alt+U"
                     data-shortcut-action="upload"
-                    disabled={
-                      !canUploadToCurrentFolder || uploadMutation.isPending
-                    }
+                    disabled={!canManage || uploadMutation.isPending}
                     loading={uploadMutation.isPending}
                     onClick={dropzone.open}
                   >
@@ -947,16 +907,7 @@ export function FileManagerPage() {
                   </Button>
                 </span>
               </ShortcutTooltip>
-              <ShortcutTooltip
-                label={
-                  canCreateFolderInCurrentFolder
-                    ? 'Tạo thư mục'
-                    : selectedFolder?.folderType === 'entity'
-                      ? 'Không thể tạo thư mục trong thư mục đối tượng'
-                      : 'Không thể tạo thư mục trong thư mục hệ thống'
-                }
-                shortcut="Alt + N"
-              >
+              <ShortcutTooltip label="Tạo thư mục" shortcut="Alt + N">
                 <span className="inline-flex">
                   <Button
                     type="button"
@@ -966,7 +917,7 @@ export function FileManagerPage() {
                     aria-label="Tạo thư mục"
                     aria-keyshortcuts="Alt+N"
                     data-shortcut-action="create"
-                    disabled={!canCreateFolderInCurrentFolder}
+                    disabled={!canManage}
                     onClick={() => beginCreateFolder(selectedFolderId)}
                   >
                     <FolderPlus className="size-4" />
@@ -1008,13 +959,11 @@ export function FileManagerPage() {
             dropzone.isDragActive &&
               'border-primary bg-primary/5 ring-2 ring-primary/20',
           ),
-          'aria-label': canUploadToCurrentFolder
-            ? 'Khu vực tải tệp lên'
-            : 'Danh sách tệp',
+          'aria-label': canManage ? 'Khu vực tải tệp lên' : 'Danh sách tệp',
         })}
       >
         <input {...dropzone.getInputProps()} />
-        {dropzone.isDragActive && canUploadToCurrentFolder ? (
+        {dropzone.isDragActive && canManage ? (
           <div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-lg border-2 border-dashed border-primary bg-primary/10 backdrop-blur-sm">
             <div className="flex flex-col items-center gap-2 text-center text-primary">
               <Upload className="size-8" />
@@ -1029,24 +978,9 @@ export function FileManagerPage() {
             <FileManagerLoadingSkeleton />
           ) : visibleItems.length > 0 ? (
             <div className="space-y-7">
-              {visibleSystemFolders.length > 0 ? (
+              {visibleFolders.length > 0 ? (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
-                  {visibleSystemFolders.map((item) => (
-                    <FileManagerTile
-                      key={item.id}
-                      item={item}
-                      onOpen={openItem}
-                      onRename={requestRename}
-                      onDelete={requestDelete}
-                      canManage={canManage}
-                      isOpening={openingItemId === item.id}
-                    />
-                  ))}
-                </div>
-              ) : null}
-              {visibleOtherFolders.length > 0 ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
-                  {visibleOtherFolders.map((item) => (
+                  {visibleFolders.map((item) => (
                     <FileManagerTile
                       key={item.id}
                       item={item}
@@ -1092,9 +1026,7 @@ export function FileManagerPage() {
               <p className="mt-1 max-w-sm text-sm text-muted-foreground">
                 {keyword
                   ? 'Thử tìm với từ khóa khác hoặc xóa bộ lọc tìm kiếm.'
-                  : selectedFolderId
-                    ? 'Tải tệp lên hoặc tạo thư mục con để bắt đầu lưu trữ.'
-                    : 'Tải tệp lên hoặc mở một thư mục chức năng để bắt đầu lưu trữ.'}
+                  : 'Tải tệp lên hoặc tạo thư mục để bắt đầu lưu trữ.'}
               </p>
             </div>
           )}

@@ -197,6 +197,7 @@ function makeInspection(
     overallResult: 'passed',
     attachments: [],
     createdAt: new Date(2026, 11, 17, 9, 30),
+    version: 1,
     ...overrides,
   };
 }

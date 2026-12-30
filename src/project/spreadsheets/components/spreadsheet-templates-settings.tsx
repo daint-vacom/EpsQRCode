@@ -10,7 +10,6 @@ import { useIntl } from 'react-intl';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/errors';
 import { SpreadsheetError } from '@/lib/spreadsheets/xlsx';
-import { useUser } from '@/providers/user-provider';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -45,7 +44,6 @@ export function SpreadsheetTemplatesSettings({
   canManage: boolean;
 }) {
   const intl = useIntl();
-  const { userId } = useUser();
   const templateQueries = {
     materialsImport: useSpreadsheetTemplatesQuery('materialsImport'),
     materialsExport: useSpreadsheetTemplatesQuery('materialsExport'),
@@ -70,9 +68,9 @@ export function SpreadsheetTemplatesSettings({
   const isLoading = templateKeys.some((key) => templateQueries[key].isPending);
 
   const handleFile = (key: SpreadsheetTemplateKey, file?: File) => {
-    if (!file || !userId) return;
+    if (!file) return;
     saveMutation.mutate(
-      { key, file, userId },
+      { key, file },
       {
         onSuccess: () =>
           toast.success(
@@ -194,7 +192,7 @@ export function SpreadsheetTemplatesSettings({
                             type="button"
                             variant="outline"
                             size="md"
-                            disabled={saveMutation.isPending || !userId}
+                            disabled={saveMutation.isPending}
                             onClick={() => {
                               const input = document.getElementById(
                                 `spreadsheet-template-${key}`,

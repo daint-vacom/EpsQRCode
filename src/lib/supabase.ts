@@ -1,3 +1,4 @@
+import type { AxiosProgressEvent } from 'axios';
 import { env } from '@/config/env';
 import { createApiClient, getConfiguredApiToken } from './axios';
 
@@ -107,4 +108,38 @@ export function assertSupabaseConfigured(): void {
       'Supabase chưa được cấu hình. Hãy thiết lập VITE_SUPABASE_URL và VITE_SUPABASE_ANON_KEY.',
     );
   }
+}
+
+export const WORKSPACE_ASSETS_BUCKET = 'workspace-assets';
+
+export interface StorageObjectInput {
+  bucket: string;
+  path: string;
+  file: File;
+  upsert?: boolean;
+  onProgress?: (progress: { loaded: number; total?: number }) => void;
+}
+
+export async function uploadStorageObject({
+  bucket,
+  path,
+  file,
+  upsert = false,
+  onProgress,
+}: StorageObjectInput): Promise<void> {
+  assertSupabaseConfigured();
+
+  await supabaseStorageApi.post(`/object/${bucket}/${path}`, file, {
+    headers: {
+      'Content-Type': file.type || 'application/octet-stream',
+      'x-upsert': String(upsert),
+    },
+    onUploadProgress: (event: AxiosProgressEvent) => {
+      onProgress?.({ loaded: event.loaded, total: event.total });
+    },
+  });
+}
+
+export function getPublicStorageUrl(bucket: string, path: string): string {
+  return `${env.supabaseUrl}/storage/v1/object/public/${bucket}/${path}`;
 }

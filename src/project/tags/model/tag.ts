@@ -81,17 +81,9 @@ export interface TagSelectOption {
   isActive: boolean;
 }
 
-export interface TagAssignment {
-  id: string;
-  tagId: string;
-  subjectType: string;
-  subjectId: string;
-}
-
 export interface TagWorkspace {
   groups: TagGroup[];
   tags: Tag[];
-  assignments: TagAssignment[];
 }
 
 export const emptyTagGroupForm: TagGroupFormValues = {
@@ -107,33 +99,3 @@ export const emptyTagForm: TagFormValues = {
   code: '',
   color: '#2563eb',
 };
-
-export interface TagGroupRow {
-  id: string;
-  code: string;
-  name: string;
-  description: string;
-  module_code: string | null;
-  is_system: boolean;
-  sort_order: number;
-  is_active: boolean;
-  kind: TagGroupKind;
-}
-
-export interface TagRow {
-  id: string;
-  group_id: string;
-  code: string;
-  name: string;
-  description: string;
-  color: string | null;
-  sort_order: number;
-  is_active: boolean;
-}
-
-export interface TagAssignmentRow {
-  id: string;
-  tag_id: string;
-  subject_type: string;
-  subject_id: string;
-}

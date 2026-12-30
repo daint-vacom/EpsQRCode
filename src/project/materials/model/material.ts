@@ -48,18 +48,6 @@ export interface MaterialModelSnapshot {
   capturedAt: Date;
 }
 
-export interface MaterialModelImageReference {
-  storagePath: string | null;
-  externalUrl: string | null;
-}
-
-export interface MaterialModelImageRecord extends MaterialModelImageReference {
-  id: string;
-  sortOrder: number;
-  isCover: boolean;
-  url?: string;
-}
-
 export type MaterialModelSafetyInspectionConfig = Pick<
   MaterialModelSnapshot,
   | 'requiresInspection'
@@ -196,9 +184,9 @@ export interface Material {
   receiptCode?: string | null;
   modelId: string;
   modelSnapshot: MaterialModelSnapshot;
-  modelImage: MaterialModelImageReference | null;
+  modelImage: Pick<MaterialModelImage, 'url'> | null;
   modelImageUrl?: string | null;
-  modelImages: MaterialModelImageRecord[];
+  modelImages: MaterialModelImage[];
   useModelImages: boolean;
   placedIntoServiceDate: string | null;
   manufacturedDate: string | null;
@@ -302,19 +290,13 @@ export type SaveMaterialInput = {
   expectedVersion: number | null;
   values: MaterialFormValues;
   images: MaterialImageDraft[];
-  previousImages: MaterialImage[];
   publicDisplaySettings: MaterialPublicDisplaySettings;
   publicSpecificationSettings: Record<string, boolean>;
   inspectionConfigs: SaveSafetyInspectionTypeConfigInput[];
 };
 
-export interface MaterialImage extends MaterialModelImage {
-  storageBucket: string | null;
-}
-
-export interface MaterialImageDraft extends MaterialModelImageDraft {
-  storageBucket?: string | null;
-}
+export type MaterialImage = MaterialModelImage;
+export type MaterialImageDraft = MaterialModelImageDraft;
 
 export interface MaterialListFilters {
   excludedMaterialIds?: readonly string[];
@@ -419,7 +401,7 @@ export interface MaterialGroupedRow {
   modelId: string;
   modelName: string;
   modelCode: string;
-  modelImage: MaterialModelImageReference | null;
+  modelImage: Pick<MaterialModelImage, 'url'> | null;
   modelImageUrl?: string | null;
   ownerName: string | null;
   condition: MaterialCondition | null;
@@ -443,7 +425,11 @@ export interface MaterialListResult {
 }
 
 export type MaterialOwnerFilterType =
-  'department' | 'team' | 'person' | 'warehouse' | 'external';
+  | 'department'
+  | 'team'
+  | 'person'
+  | 'warehouse'
+  | 'external';
 
 export interface MaterialOwnerFilter {
   types: MaterialOwnerFilterType[];
@@ -479,11 +465,14 @@ export interface ApplyMaterialModelSyncInput {
 }
 
 export type MaterialHistoryAction =
-  'created' | 'updated' | 'model_synced' | 'handover';
+  | 'created'
+  | 'updated'
+  | 'model_synced'
+  | 'handover';
 export interface MaterialHistoryEntry {
   id: string;
   materialId: string;
-  actorUserId: string;
+  actorUserId: string | null;
   actorDisplayName: string | null;
   action: MaterialHistoryAction;
   note: string | null;

@@ -1,12 +1,21 @@
-import { MATERIAL_IMAGES_BUCKET } from '@/project/materials/api/materials.api';
 import {
-  createSignedStorageUrl,
-  getStorageItem,
-  removeStorageObjects,
-  setStorageItem,
-  uploadStorageObject,
-} from '@/lib/storage';
-import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
+  epsApi,
+  epsGraphql,
+  loadEpsPage,
+  toEpsFilter,
+  uploadEpsFile,
+} from '@/features/eps/api/eps-api-client';
+import { toEpsImages } from '@/project/material-models/api/material-models.api';
+import { toEpsInspectionConfig } from '@/project/material-safety-inspections/api/safety-inspection-type-configs.api';
+import {
+  fromEpsChecklist,
+  type EpsChecklistGroup,
+} from '@/project/material-safety-inspections/model/safety-inspection-checklist';
+import { toEpsMaterialValues } from '@/project/materials/api/materials.api';
+import type { MaterialImageDraft } from '@/project/materials/model/material';
+import type { ApiError } from '@/types/api.types';
+import { env } from '@/config/env';
+import { getStorageItem, setStorageItem } from '@/lib/storage';
 import type {
   MaterialReceipt,
   MaterialReceiptFilterSummary,
@@ -16,44 +25,78 @@ import type {
   MaterialReceiptLineInput,
   MaterialReceiptListFilters,
   MaterialReceiptListResult,
+  MaterialReceiptRepresentative,
   MaterialReceiptRepresentativeInput,
   MaterialReceiptRequestListResult,
   MaterialReceiptSelectResult,
 } from '../model/material-receipt';
 
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
-}
+/** File lớn chạy hơn 15 giây, có thể vượt mức mặc định 30 giây. */
+const IMPORT_TIMEOUT_MS = 5 * 60_000;
 
-export async function loadMaterialReceipts(
-  filters: MaterialReceiptListFilters = {},
+const RECEIPT_FIELDS = `
+  id code status warehouseId warehouse { id code name type } note receivedOn
+  version createdBy confirmedBy completedBy createdAt confirmedAt completedAt
+  updatedAt totalItems receivedItems pendingAllocationItems allocationsClosed
+  requestRegistrationScope requestRegistrationPartyIds
+`;
+
+const RECEIPT_QUERY = `
+  query MaterialReceipt($id: UUID!) {
+    materialReceipt(id: $id) {
+      ${RECEIPT_FIELDS}
+      lines {
+        id modelId externalCode quantity sortOrder receivingPartyId
+        specificationOverrides specificationOverrideLabels representative
+        model {
+          id code name groupId requiresInspection externalCodes
+          specifications { id dataType name isList isPublic values valueLabels }
+        }
+        items {
+          id materialId serialNumber condition conditionNote note status
+          voidReason material currentSpecificationOverrides
+          currentSpecificationOverrideLabels
+        }
+      }
+    }
+  }
+`;
+
+export function loadMaterialReceipts(
+  { page, pageSize, ...filters }: MaterialReceiptListFilters = {},
   signal?: AbortSignal,
-) {
-  assertSupabaseConfigured();
-  return request<MaterialReceiptListResult>(
-    supabaseApi.post(
-      '/rpc/list_material_receipts',
-      { p_filters: filters },
-      { signal },
-    ),
+): Promise<MaterialReceiptListResult> {
+  return loadEpsPage<MaterialReceipt>(
+    `query MaterialReceipts($filter: MaterialReceiptListFilters, $first: Int, $skip: Int) {
+      materialReceipts(filter: $filter, first: $first, skip: $skip) {
+        nodes { ${RECEIPT_FIELDS} }
+        totalCount
+      }
+    }`,
+    { filter: toEpsFilter({ ...filters, search: filters.search?.trim() }) },
+    { page, pageSize },
+    signal,
   );
 }
 
-export async function loadAvailableMaterialReceiptRequests(
+export function loadAvailableMaterialReceiptRequests(
   filters: { search?: string; page?: number; pageSize?: number } = {},
   signal?: AbortSignal,
-) {
-  assertSupabaseConfigured();
-  return request<MaterialReceiptRequestListResult>(
-    supabaseApi.post(
-      '/rpc/list_available_material_receipt_requests',
-      { p_filters: filters },
-      { signal },
-    ),
+): Promise<MaterialReceiptRequestListResult> {
+  return loadEpsPage<MaterialReceipt>(
+    `query AvailableMaterialReceiptRequests($filter: MaterialReceiptRequestFilterDtoInput, $first: Int, $skip: Int) {
+      availableMaterialReceiptRequests(filter: $filter, first: $first, skip: $skip) {
+        nodes { ${RECEIPT_FIELDS} }
+        totalCount
+      }
+    }`,
+    { filter: { search: filters.search?.trim() || null } },
+    filters,
+    signal,
   );
 }
 
-export async function loadMaterialReceiptOptions(
+export function loadMaterialReceiptOptions(
   filters: {
     search?: string;
     statuses?: Array<'draft' | 'handover'>;
@@ -62,67 +105,208 @@ export async function loadMaterialReceiptOptions(
   },
   signal?: AbortSignal,
 ): Promise<MaterialReceiptSelectResult> {
-  assertSupabaseConfigured();
-  return request<MaterialReceiptSelectResult>(
-    supabaseApi.post(
-      '/rpc/list_incomplete_material_receipt_options',
-      { p_filters: filters },
-      { signal },
-    ),
+  return loadEpsPage(
+    `query IncompleteMaterialReceiptOptions($filter: MaterialReceiptOptionFilterDtoInput, $first: Int, $skip: Int) {
+      incompleteMaterialReceiptOptions(filter: $filter, first: $first, skip: $skip) {
+        nodes { id code status warehouseId warehouseCode warehouseName createdAt }
+        totalCount
+      }
+    }`,
+    {
+      filter: {
+        search: filters.search?.trim() || null,
+        statuses: filters.statuses ?? null,
+      },
+    },
+    filters,
+    signal,
   );
 }
 
 export async function loadMaterialReceiptFilterSummary(
-  filters: { search?: string; warehouseId?: string } = {},
+  filters: {
+    search?: string;
+    warehouseId?: string;
+    filter?: MaterialReceiptListFilters['filter'];
+  } = {},
   signal?: AbortSignal,
 ): Promise<MaterialReceiptFilterSummary> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/get_material_receipt_filter_summary',
-      {
-        p_filters: {
-          search: filters.search?.trim() || null,
-          warehouseId: filters.warehouseId || null,
-        },
-      },
-      { signal },
-    ),
+  const { materialReceiptFilterSummary } = await epsGraphql<{
+    materialReceiptFilterSummary: MaterialReceiptFilterSummary;
+  }>(
+    `query MaterialReceiptFilterSummary($search: String, $warehouseId: UUID, $filter: FilterGroupInput) {
+      materialReceiptFilterSummary(search: $search, warehouseId: $warehouseId, filter: $filter) {
+        total draft handover completed cancelled relatedToMe needsAction
+      }
+    }`,
+    {
+      search: filters.search?.trim() || null,
+      warehouseId: filters.warehouseId || null,
+      filter: filters.filter ?? null,
+    },
+    signal,
   );
+  return materialReceiptFilterSummary;
 }
 
-export async function loadMaterialReceipt(id: string, signal?: AbortSignal) {
-  assertSupabaseConfigured();
-  const receipt = await request<MaterialReceipt>(
-    supabaseApi.post('/rpc/get_material_receipt', { p_id: id }, { signal }),
-  );
-  return {
-    ...receipt,
-    lines: await Promise.all(
-      receipt.lines.map(async (line) => ({
-        ...line,
-        representative: line.representative
-          ? {
-              ...line.representative,
-              images: await Promise.all(
-                line.representative.images.map(async (image) => ({
-                  ...image,
-                  url:
-                    image.externalUrl ??
-                    (image.storageBucket && image.storagePath
-                      ? await createSignedStorageUrl(
-                          image.storageBucket,
-                          image.storagePath,
-                          3600,
-                        )
-                      : image.url),
-                })),
-              ),
-            }
-          : null,
-      })),
-    ),
+type EpsRepresentative = {
+  id: string;
+  materialValues: Record<string, unknown> & {
+    safetyInspectionChecklistOverride?: EpsChecklistGroup[] | null;
+    inspectionConfigs?: Array<
+      Record<string, unknown> & {
+        checklist: EpsChecklistGroup[] | null;
+        checklistMode: string | null;
+      }
+    > | null;
   };
+  images: Array<{
+    fileId: string | null;
+    externalUrl: string | null;
+    isCover: boolean;
+  }>;
+  publicDisplaySettings: MaterialReceiptRepresentative['publicDisplaySettings'];
+  publicSpecificationSettings: Record<string, boolean>;
+};
+
+/** BE lưu JSON thô: ảnh chỉ có `fileId`, ô trống là `null`, không có mã và chủ sở hữu. */
+function fromEpsRepresentative({
+  materialValues,
+  images,
+  ...representative
+}: EpsRepresentative): MaterialReceiptRepresentative {
+  const {
+    safetyInspectionChecklistOverride,
+    inspectionConfigs,
+    unitPriceOverride = null,
+    ...values
+  } = materialValues;
+  return {
+    ...representative,
+    materialValues: {
+      code: '',
+      ownerPartyId: '',
+      nameOverride: '',
+      descriptionOverride: '',
+      serialNumber: '',
+      note: '',
+      placedIntoServiceDate: '',
+      manufacturedDate: '',
+      expiryDate: '',
+      capitalSourceId: '',
+      // Bỏ ô `null` để giữ giá trị trống của form ở trên.
+      ...Object.fromEntries(
+        Object.entries(values).filter(([, value]) => value !== null),
+      ),
+      unitPriceOverride,
+      safetyInspectionChecklistOverride: fromEpsChecklist(
+        safetyInspectionChecklistOverride ?? [],
+      ),
+      ...(inspectionConfigs
+        ? {
+            inspectionConfigs: inspectionConfigs.map(
+              ({ checklist, checklistMode, ...config }) => ({
+                ...config,
+                scopeKind: 'material',
+                scopeId: '',
+                removed: checklistMode === 'remove',
+                checklist: checklist && fromEpsChecklist(checklist),
+              }),
+            ),
+          }
+        : {}),
+    } as MaterialReceiptRepresentative['materialValues'],
+    images: images.map((image, sortOrder) => ({
+      ...image,
+      id: `${representative.id}-${sortOrder}`,
+      sortOrder,
+      url: image.fileId
+        ? `${env.apiUrl}/files/${image.fileId}`
+        : (image.externalUrl ?? ''),
+    })),
+  };
+}
+
+export async function loadMaterialReceipt(
+  id: string,
+  signal?: AbortSignal,
+): Promise<MaterialReceipt> {
+  const { materialReceipt } = await epsGraphql<{
+    materialReceipt:
+      | (Omit<MaterialReceipt, 'lines'> & {
+          lines: Array<
+            Omit<MaterialReceipt['lines'][number], 'representative'> & {
+              representative: EpsRepresentative | null;
+            }
+          >;
+        })
+      | null;
+  }>(RECEIPT_QUERY, { id }, signal);
+  if (!materialReceipt) throw new Error('Không tìm thấy phiếu nhập.');
+  return {
+    ...materialReceipt,
+    lines: materialReceipt.lines.map((line) => ({
+      ...line,
+      representative:
+        line.representative && fromEpsRepresentative(line.representative),
+    })),
+  };
+}
+
+// Mỗi File chỉ tải lên một lần: preview và apply, hay lần gửi lại, phải dùng cùng fileId.
+const uploadedImageIds = new WeakMap<File, Promise<string>>();
+
+function uploadImageOnce(file: File) {
+  let fileId = uploadedImageIds.get(file);
+  if (!fileId) {
+    fileId = uploadEpsFile(file, 'material-image').then(({ id }) => id);
+    uploadedImageIds.set(file, fileId);
+    fileId.catch(() => uploadedImageIds.delete(file));
+  }
+  return fileId;
+}
+
+async function toEpsRepresentative({
+  materialValues,
+  images,
+  publicDisplaySettings,
+  publicSpecificationSettings,
+}: MaterialReceiptRepresentativeInput) {
+  const uploaded: MaterialImageDraft[] = [];
+  for (const image of images) {
+    uploaded.push(
+      image.file && !image.isModelImage
+        ? {
+            ...image,
+            file: undefined,
+            fileId: await uploadImageOnce(image.file),
+          }
+        : image,
+    );
+  }
+  return {
+    materialValues: {
+      ...toEpsMaterialValues(materialValues),
+      modelId: materialValues.modelId,
+      inspectionConfigs: materialValues.inspectionConfigs?.map(
+        toEpsInspectionConfig,
+      ),
+    },
+    images: await toEpsImages(uploaded, 'material-image'),
+    publicDisplaySettings,
+    publicSpecificationSettings,
+  };
+}
+
+function toEpsLines(lines: MaterialReceiptLineInput[]) {
+  return Promise.all(
+    lines.map(async ({ representative, ...line }) => ({
+      ...line,
+      ...(representative
+        ? { representative: await toEpsRepresentative(representative) }
+        : {}),
+    })),
+  );
 }
 
 export async function saveMaterialReceipt(
@@ -136,100 +320,12 @@ export async function saveMaterialReceipt(
     expectedVersion?: number;
     lines: MaterialReceiptLineInput[];
   },
-) {
-  assertSupabaseConfigured();
-  const previous = id ? await loadMaterialReceipt(id) : null;
-  const savedId = await request<string>(
-    supabaseApi.post('/rpc/save_material_receipt', {
-      p_id: id,
-      p_values: values,
-    }),
-  );
-  const savedReceipt = await loadMaterialReceipt(savedId);
-  const uploadedPaths: string[] = [];
-  try {
-    for (const [index, line] of values.lines.entries()) {
-      const representative = line.representative;
-      const targetLine = savedReceipt.lines[index];
-      if (!representative || !targetLine) continue;
-      const images = [];
-      for (const [sortOrder, image] of representative.images.entries()) {
-        let storageBucket = image.storageBucket ?? null;
-        let storagePath = image.storagePath ?? null;
-        let externalUrl = image.externalUrl ?? null;
-        if (image.file) {
-          const safeName =
-            image.file.name.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-120) ||
-            'image';
-          storageBucket = MATERIAL_IMAGES_BUCKET;
-          storagePath = `parties/${representative.materialValues.ownerPartyId || savedReceipt.warehouseId}/objects/${crypto.randomUUID()}/${safeName}`;
-          await uploadStorageObject({
-            bucket: storageBucket,
-            path: storagePath,
-            file: image.file,
-          });
-          uploadedPaths.push(storagePath);
-          externalUrl = null;
-        }
-        images.push({
-          id: image.id,
-          storageBucket,
-          storagePath,
-          externalUrl: storagePath ? null : externalUrl,
-          sortOrder,
-          isCover: image.isCover,
-        });
-      }
-      await request<string>(
-        supabaseApi.post('/rpc/save_material_receipt_representative', {
-          p_receipt_id: savedId,
-          p_line_id: targetLine.id,
-          p_expected_version: savedReceipt.version,
-          p_material_values: representative.materialValues,
-          p_images: images,
-          p_public_display_settings: representative.publicDisplaySettings,
-          p_public_specification_settings:
-            representative.publicSpecificationSettings,
-          p_reason: null,
-        }),
-      );
-    }
-  } catch (error) {
-    if (uploadedPaths.length) {
-      await removeStorageObjects(MATERIAL_IMAGES_BUCKET, uploadedPaths).catch(
-        () => undefined,
-      );
-    }
-    throw error;
-  }
-
-  if (previous) {
-    const retained = new Set(
-      values.lines.flatMap(
-        (line) =>
-          line.representative?.images
-            .filter((image) => image.storageBucket === MATERIAL_IMAGES_BUCKET)
-            .map((image) => image.storagePath)
-            .filter((path): path is string => Boolean(path)) ?? [],
-      ),
-    );
-    const removed = previous.lines.flatMap((line) =>
-      (line.representative?.images ?? [])
-        .filter(
-          (image) =>
-            image.storageBucket === MATERIAL_IMAGES_BUCKET &&
-            image.storagePath &&
-            !retained.has(image.storagePath),
-        )
-        .map((image) => image.storagePath as string),
-    );
-    if (removed.length) {
-      await removeStorageObjects(MATERIAL_IMAGES_BUCKET, removed).catch(
-        () => undefined,
-      );
-    }
-  }
-  return savedId;
+): Promise<string> {
+  const body = { ...values, lines: await toEpsLines(values.lines) };
+  const receipt = id
+    ? await epsApi.put<{ id: string }>(`/material-receipts/${id}`, body)
+    : await epsApi.post<{ id: string }>('/material-receipts', body);
+  return receipt.id;
 }
 
 type MaterialReceiptExcelLineInput = MaterialReceiptLineInput & {
@@ -259,14 +355,6 @@ function toHex(buffer: ArrayBuffer) {
   ).join('');
 }
 
-function isStorageObjectAlreadyPresent(error: unknown) {
-  if (typeof error !== 'object' || error === null || !('response' in error)) {
-    return false;
-  }
-  const response = (error as { response?: { status?: number } }).response;
-  return response?.status === 409;
-}
-
 async function materialReceiptImportFingerprint(
   values: MaterialReceiptExcelImportValues,
 ) {
@@ -278,14 +366,11 @@ async function materialReceiptImportFingerprint(
             ...line.representative,
             images: await Promise.all(
               line.representative.images.map(async (image) => ({
-                id: image.id,
-                fileName: image.file?.name ?? null,
-                fileType: image.file?.type ?? null,
-                storageBucket: image.storageBucket ?? null,
-                storagePath: image.storagePath ?? null,
+                fileId: image.fileId ?? null,
                 externalUrl: image.externalUrl ?? null,
-                sortOrder: image.sortOrder,
                 isCover: image.isCover,
+                isModelImage: image.isModelImage ?? false,
+                fileName: image.file?.name ?? null,
                 fileHash: image.file
                   ? toHex(
                       await crypto.subtle.digest(
@@ -300,25 +385,26 @@ async function materialReceiptImportFingerprint(
         : undefined,
     })),
   );
-  const bytes = new TextEncoder().encode(
-    JSON.stringify({
-      warehouseId: values.warehouseId,
-      note: values.note,
-      receivedOn: values.receivedOn,
-      requestRegistrationScope: values.requestRegistrationScope,
-      requestRegistrationPartyIds: values.requestRegistrationPartyIds,
-      lines,
-    }),
-  );
+  const bytes = new TextEncoder().encode(JSON.stringify({ ...values, lines }));
   return toHex(await crypto.subtle.digest('SHA-256', bytes));
 }
 
-/** Saves an Excel receipt and its pending allocations in one idempotent RPC. */
+/** Lỗi mạng, timeout, 408, 425, 429 và 5xx có thể đã tạo phiếu: giữ requestId. */
+function isDefinitiveClientFailure(error: unknown) {
+  const status = (error as Partial<ApiError> | null)?.status;
+  return Boolean(
+    status &&
+    status >= 400 &&
+    status < 500 &&
+    ![408, 425, 429].includes(status),
+  );
+}
+
+/** Lưu, xác nhận và phân bổ phiếu nhập từ Excel trong một request idempotent. */
 export async function importMaterialReceiptFromExcel(
   actorUserId: string,
   values: MaterialReceiptExcelImportValues,
-) {
-  assertSupabaseConfigured();
+): Promise<string> {
   const fingerprint = await materialReceiptImportFingerprint(values);
   const requestStorageKey = `material-receipt-excel-request:${actorUserId}:${fingerprint}`;
   let requestId =
@@ -329,95 +415,29 @@ export async function importMaterialReceiptFromExcel(
     inMemoryReceiptImportRequestIds.set(requestStorageKey, requestId);
     setStorageItem(requestStorageKey, requestId);
   }
-
-  const uploadedPaths: string[] = [];
-  const lines = await Promise.all(
-    values.lines.map(async (line, lineIndex) => {
-      const representative = line.representative;
-      if (!representative) return line;
-      const images = await Promise.all(
-        representative.images.map(async (image, imageIndex) => {
-          let storageBucket = image.storageBucket ?? null;
-          let storagePath = image.storagePath ?? null;
-          let externalUrl = image.externalUrl ?? null;
-          if (image.file) {
-            const safeName =
-              image.file.name.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-100) ||
-              'image';
-            storageBucket = MATERIAL_IMAGES_BUCKET;
-            storagePath = `parties/${values.warehouseId}/objects/receipt-imports/${actorUserId}/${requestId}/line${lineIndex}-image${imageIndex}-${safeName}`;
-            externalUrl = null;
-            try {
-              await uploadStorageObject({
-                bucket: storageBucket,
-                path: storagePath,
-                file: image.file,
-              });
-            } catch (error) {
-              // A previous attempt with this content/request key may already
-              // have staged the file. The deterministic path binds that object
-              // to the same fingerprint, so a storage 409 is safe to reuse.
-              if (!isStorageObjectAlreadyPresent(error)) throw error;
-            }
-            uploadedPaths.push(storagePath);
-          }
-          return {
-            ...(image.id ? { id: image.id } : {}),
-            storageBucket,
-            storagePath,
-            externalUrl: storagePath ? null : externalUrl,
-            sortOrder: imageIndex,
-            isCover: image.isCover,
-          };
-        }),
-      );
-      return {
-        ...line,
-        representative: { ...representative, images },
-      };
-    }),
-  );
-
-  try {
-    const receiptId = await request<string>(
-      supabaseApi.post('/rpc/import_material_receipt_from_excel', {
-        p_request_id: requestId,
-        p_values: { ...values, lines },
-      }),
-    );
+  const forgetRequestId = () => {
     try {
       globalThis.localStorage.removeItem(requestStorageKey);
     } catch {
-      // The RPC result is authoritative if browser storage is unavailable.
+      // Kết quả của BE mới là chuẩn, không xóa được thì thôi.
     }
     inMemoryReceiptImportRequestIds.delete(requestStorageKey);
-    return receiptId;
-  } catch (error) {
-    const response =
-      typeof error === 'object' && error !== null && 'response' in error
-        ? (error as { response?: { status?: number } }).response
-        : undefined;
-    const isDefinitiveClientFailure = Boolean(
-      response?.status &&
-      response.status >= 400 &&
-      response.status < 500 &&
-      ![408, 425, 429].includes(response.status),
+  };
+
+  const body = {
+    requestId,
+    values: { ...values, lines: await toEpsLines(values.lines) },
+  };
+  try {
+    const receipt = await epsApi.post<{ id: string }>(
+      '/material-receipts/import',
+      body,
+      { timeout: IMPORT_TIMEOUT_MS },
     );
-    if (isDefinitiveClientFailure) {
-      try {
-        globalThis.localStorage.removeItem(requestStorageKey);
-      } catch {
-        // Best effort; a subsequent retry still reuses the server request key.
-      }
-      inMemoryReceiptImportRequestIds.delete(requestStorageKey);
-      if (uploadedPaths.length) {
-        await removeStorageObjects(MATERIAL_IMAGES_BUCKET, uploadedPaths).catch(
-          () => undefined,
-        );
-      }
-    }
-    // Preserve the request key and staged paths for network/5xx retries. A
-    // retry with the same content reuses both and cannot create a second receipt.
+    forgetRequestId();
+    return receipt.id;
+  } catch (error) {
+    if (isDefinitiveClientFailure(error)) forgetRequestId();
     throw error;
   }
 }
@@ -426,150 +446,92 @@ export async function saveMaterialReceiptRepresentative(input: {
   receiptId: string;
   lineId: string;
   expectedVersion: number;
-  warehouseId: string;
   representative: MaterialReceiptRepresentativeInput;
   reason?: string;
-}) {
-  assertSupabaseConfigured();
-  const previous = await loadMaterialReceipt(input.receiptId);
-  const previousImages =
-    previous.lines.find((line) => line.id === input.lineId)?.representative
-      ?.images ?? [];
-  const uploadedPaths: string[] = [];
-  try {
-    const images = [];
-    for (const [sortOrder, image] of input.representative.images.entries()) {
-      let storageBucket = image.storageBucket ?? null;
-      let storagePath = image.storagePath ?? null;
-      let externalUrl = image.externalUrl ?? null;
-      if (image.file) {
-        const safeName =
-          image.file.name.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-120) ||
-          'image';
-        storageBucket = MATERIAL_IMAGES_BUCKET;
-        storagePath = `parties/${input.representative.materialValues.ownerPartyId || input.warehouseId}/objects/${crypto.randomUUID()}/${safeName}`;
-        await uploadStorageObject({
-          bucket: storageBucket,
-          path: storagePath,
-          file: image.file,
-        });
-        uploadedPaths.push(storagePath);
-        externalUrl = null;
-      }
-      images.push({
-        id: image.id,
-        storageBucket,
-        storagePath,
-        externalUrl: storagePath ? null : externalUrl,
-        sortOrder,
-        isCover: image.isCover,
-      });
-    }
-    const savedId = await request<string>(
-      supabaseApi.post('/rpc/save_material_receipt_representative', {
-        p_receipt_id: input.receiptId,
-        p_line_id: input.lineId,
-        p_expected_version: input.expectedVersion,
-        p_material_values: input.representative.materialValues,
-        p_images: images,
-        p_public_display_settings: input.representative.publicDisplaySettings,
-        p_public_specification_settings:
-          input.representative.publicSpecificationSettings,
-        p_reason: input.reason ?? null,
-      }),
-    );
-    const savedReceipt = await loadMaterialReceipt(input.receiptId);
-    const retainedPaths = new Set(
-      savedReceipt.lines.flatMap((line) =>
-        (line.representative?.images ?? [])
-          .filter((image) => image.storageBucket === MATERIAL_IMAGES_BUCKET)
-          .map((image) => image.storagePath)
-          .filter((path): path is string => Boolean(path)),
-      ),
-    );
-    const removedPaths = previousImages
-      .filter(
-        (image) =>
-          image.storageBucket === MATERIAL_IMAGES_BUCKET &&
-          image.storagePath &&
-          !retainedPaths.has(image.storagePath),
-      )
-      .map((image) => image.storagePath as string);
-    if (removedPaths.length) {
-      await removeStorageObjects(MATERIAL_IMAGES_BUCKET, removedPaths).catch(
-        () => undefined,
-      );
-    }
-    return savedId;
-  } catch (error) {
-    if (uploadedPaths.length) {
-      await removeStorageObjects(MATERIAL_IMAGES_BUCKET, uploadedPaths).catch(
-        () => undefined,
-      );
-    }
-    throw error;
-  }
+}): Promise<string> {
+  await epsApi.put(
+    `/material-receipts/${input.receiptId}/lines/${input.lineId}/representative`,
+    {
+      expectedVersion: input.expectedVersion,
+      reason: input.reason ?? null,
+      representative: await toEpsRepresentative(input.representative),
+    },
+  );
+  return input.receiptId;
 }
 
-export async function actOnMaterialReceipt(input: {
+export async function actOnMaterialReceipt({
+  id,
+  action,
+  expectedVersion,
+  reason,
+}: {
   id: string;
   action: 'confirm' | 'complete' | 'reopen' | 'cancel';
   expectedVersion: number;
   reason?: string;
-}) {
-  assertSupabaseConfigured();
-  return request<string>(
-    supabaseApi.post('/rpc/act_material_receipt', {
-      p_id: input.id,
-      p_action: input.action,
-      p_expected_version: input.expectedVersion,
-      p_reason: input.reason ?? null,
-    }),
-  );
+}): Promise<string> {
+  await epsApi.post(`/material-receipts/${id}/${action}`, {
+    expectedVersion,
+    reason: reason || null,
+  });
+  return id;
 }
 
 export async function deleteMaterialReceipt(input: {
   id: string;
   expectedVersion: number;
-}) {
-  assertSupabaseConfigured();
-  return request<string>(
-    supabaseApi.post('/rpc/delete_material_receipt', {
-      p_id: input.id,
-      p_expected_version: input.expectedVersion,
-    }),
+}): Promise<string> {
+  await epsApi.delete(
+    `/material-receipts/${input.id}?expectedVersion=${input.expectedVersion}`,
   );
+  return input.id;
 }
 
 export async function loadMaterialReceiptHistory(
   id: string,
   signal?: AbortSignal,
-) {
-  assertSupabaseConfigured();
-  return request<MaterialReceiptHistoryEntry[]>(
-    supabaseApi.post(
-      '/rpc/list_material_receipt_history',
-      { p_receipt_id: id },
-      { signal },
-    ),
+): Promise<MaterialReceiptHistoryEntry[]> {
+  const { materialReceiptHistory } = await epsGraphql<{
+    materialReceiptHistory: MaterialReceiptHistoryEntry[];
+  }>(
+    `query MaterialReceiptHistory($receiptId: UUID!) {
+      materialReceiptHistory(receiptId: $receiptId) {
+        id actorUserId actorDisplayName action reason fromStatus toStatus
+        createdAt beforeState afterState
+      }
+    }`,
+    { receiptId: id },
+    signal,
   );
+  return materialReceiptHistory;
 }
 
-export async function loadMaterialReceiptItems(
+export function loadMaterialReceiptItems(
   id: string,
   filters: { page: number; pageSize: number; status?: string; search?: string },
   signal?: AbortSignal,
-) {
-  assertSupabaseConfigured();
-  return request<MaterialReceiptItemsResult>(
-    supabaseApi.post(
-      '/rpc/list_material_receipt_items',
-      {
-        p_receipt_id: id,
-        p_filters: filters,
+): Promise<MaterialReceiptItemsResult> {
+  return loadEpsPage(
+    `query MaterialReceiptItems($receiptId: UUID!, $filter: MaterialReceiptItemListFilters, $first: Int, $skip: Int) {
+      materialReceiptItems(receiptId: $receiptId, filter: $filter, first: $first, skip: $skip) {
+        nodes {
+          id receiptId lineId materialId materialCode materialName modelCode
+          modelName serialNumber condition conditionNote note status voidReason
+          receiverOutcome
+        }
+        totalCount
+      }
+    }`,
+    {
+      receiptId: id,
+      filter: {
+        search: filters.search?.trim() || null,
+        status: filters.status || null,
       },
-      { signal },
-    ),
+    },
+    filters,
+    signal,
   );
 }
 
@@ -578,19 +540,29 @@ export async function previewMaterialReceiptInlineUpdate(input: {
   expectedVersion: number;
   warehouseId: string;
   lines: MaterialReceiptLineInput[];
-}) {
-  assertSupabaseConfigured();
-  return request<MaterialReceiptInlineUpdatePreview>(
-    supabaseApi.post('/rpc/preview_material_receipt_inline_update', {
-      p_id: input.id,
-      p_expected_version: input.expectedVersion,
-      p_warehouse_id: input.warehouseId,
-      p_lines: input.lines,
-    }),
+}): Promise<MaterialReceiptInlineUpdatePreview> {
+  const { materialReceiptInlineUpdatePreview } = await epsGraphql<{
+    materialReceiptInlineUpdatePreview: MaterialReceiptInlineUpdatePreview;
+  }>(
+    `query MaterialReceiptInlineUpdatePreview($id: UUID!, $expectedVersion: Int!, $warehouseId: UUID!, $lines: Any!) {
+      materialReceiptInlineUpdatePreview(id: $id, expectedVersion: $expectedVersion, warehouseId: $warehouseId, lines: $lines) {
+        basePreviewToken warehouseId warehouseChanged receiptId receiptVersion
+        previewToken addCount removeCount
+        removedItems { id materialId code }
+        affectedHandovers { id code status version }
+        blockedItems { receiptItemId materialId code reason }
+      }
+    }`,
+    { ...input, lines: await toEpsLines(input.lines) },
   );
+  return materialReceiptInlineUpdatePreview;
 }
 
-export async function applyMaterialReceiptInlineUpdate(input: {
+export async function applyMaterialReceiptInlineUpdate({
+  id,
+  lines,
+  ...input
+}: {
   id: string;
   expectedVersion: number;
   previewToken: string;
@@ -601,23 +573,10 @@ export async function applyMaterialReceiptInlineUpdate(input: {
   requestRegistrationScope: 'all' | 'selected';
   requestRegistrationPartyIds: string[];
   cancelHandoverIds: string[];
-}) {
-  assertSupabaseConfigured();
-  return request<string>(
-    supabaseApi.post(
-      '/rpc/apply_material_receipt_inline_update_with_registration',
-      {
-        p_id: input.id,
-        p_expected_version: input.expectedVersion,
-        p_preview_token: input.previewToken,
-        p_warehouse_id: input.warehouseId,
-        p_note: input.note,
-        p_received_on: input.receivedOn,
-        p_lines: input.lines,
-        p_cancel_handover_ids: input.cancelHandoverIds,
-        p_request_registration_scope: input.requestRegistrationScope,
-        p_request_registration_party_ids: input.requestRegistrationPartyIds,
-      },
-    ),
-  );
+}): Promise<string> {
+  await epsApi.post(`/material-receipts/${id}/inline-updates`, {
+    ...input,
+    lines: await toEpsLines(lines),
+  });
+  return id;
 }

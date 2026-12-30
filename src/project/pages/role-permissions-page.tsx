@@ -20,6 +20,7 @@ import {
 import { FormattedMessage, useIntl } from 'react-intl';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
+import { getApiErrorMessage } from '@/lib/errors';
 import { queryClient } from '@/lib/query-client';
 import { cn } from '@/lib/utils';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
@@ -234,11 +235,6 @@ export function RolePermissionsPage() {
     [modules, savedModules],
   );
   const hasUnsavedChanges = changeCount > 0;
-  const { requestNavigation, unsavedDialogProps } = useUnsavedChangesGuard({
-    hasUnsavedChanges,
-    isBusy: savePermissionsMutation.isPending,
-  });
-
   const totalPermissions = useMemo(
     () => countAllPermissions(modules),
     [modules],
@@ -333,14 +329,12 @@ export function RolePermissionsPage() {
         queryKey: ['project', 'role-permissions', userId],
       });
     },
-    onError: (error) =>
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage({
-              id: 'permissions.roles.toasts.permissionsSaveError',
-            }),
-      ),
+    onError: (error) => toast.error(getApiErrorMessage(error)),
+  });
+
+  const { requestNavigation, unsavedDialogProps } = useUnsavedChangesGuard({
+    hasUnsavedChanges,
+    isBusy: savePermissionsMutation.isPending,
   });
 
   const saveRoleMutation = useMutation({
@@ -365,7 +359,7 @@ export function RolePermissionsPage() {
         });
       }
 
-      const code = values.code.trim().toLowerCase();
+      const code = values.code.trim().toUpperCase();
       if (!code) {
         throw new Error(
           intl.formatMessage({ id: 'permissions.roles.errors.codeRequired' }),
@@ -389,12 +383,7 @@ export function RolePermissionsPage() {
         queryKey: ['project', 'role-permissions', userId],
       });
     },
-    onError: (error) =>
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage({ id: 'permissions.roles.toasts.saveError' }),
-      ),
+    onError: (error) => toast.error(getApiErrorMessage(error)),
   });
 
   const deleteRoleMutation = useMutation({
@@ -409,12 +398,7 @@ export function RolePermissionsPage() {
         queryKey: ['project', 'role-permissions', userId],
       });
     },
-    onError: (error) =>
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage({ id: 'permissions.roles.toasts.deleteError' }),
-      ),
+    onError: (error) => toast.error(getApiErrorMessage(error)),
   });
 
   const handleSaveRole = (values: RoleFormValues) => {
@@ -463,11 +447,7 @@ export function RolePermissionsPage() {
         <ErrorState
           className="flex-1"
           title={intl.formatMessage({ id: 'permissions.page.loadError' })}
-          description={
-            workspaceQuery.error instanceof Error
-              ? workspaceQuery.error.message
-              : undefined
-          }
+          description={getApiErrorMessage(workspaceQuery.error)}
           onRetry={() => void workspaceQuery.refetch()}
         />
       </div>

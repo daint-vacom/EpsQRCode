@@ -136,10 +136,6 @@ export const handoverMessagesVi: Record<string, string> = {
   'project.handover.errors.historyTitle': 'Không tải được diễn biến xử lý',
   'project.handover.errors.duplicateMaterial': 'Thiết bị đã có trong phiếu.',
   'project.handover.errors.fileTooLarge': 'Tệp “{fileName}” vượt quá 20 MB.',
-  'project.handover.errors.missingUploader':
-    'Không xác định được tài khoản tải tệp lên.',
-  'project.handover.errors.uploadIncomplete':
-    'Không nhận đủ thông tin các tệp đã tải lên. Hãy thử lưu lại.',
   'project.handover.errors.popupBlocked':
     'Trình duyệt đang chặn cửa sổ xem tệp. Hãy cho phép cửa sổ bật lên rồi thử lại.',
   'project.handover.errors.unauthorized':
@@ -484,10 +480,6 @@ export const handoverMessagesEn: Record<string, string> = {
   'project.handover.errors.duplicateMaterial':
     'This material is already in the handover.',
   'project.handover.errors.fileTooLarge': 'File “{fileName}” exceeds 20 MB.',
-  'project.handover.errors.missingUploader':
-    'Could not identify the account uploading the files.',
-  'project.handover.errors.uploadIncomplete':
-    'Some uploaded file details are missing. Please save again.',
   'project.handover.errors.popupBlocked':
     'The browser blocked the file window. Allow pop-ups and try again.',
   'project.handover.errors.unauthorized':

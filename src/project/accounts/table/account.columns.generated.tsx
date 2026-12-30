@@ -51,20 +51,9 @@ export function useAccountColumns(params: {
               {row.displayName}
             </span>
             <span className="truncate text-xs text-muted-foreground">
-              {row.username ?? row.userId}
+              {row.username}
             </span>
           </div>
-        ),
-      }),
-      col.custom({
-        id: 'accountType',
-        header: intl.formatMessage({ id: 'accounts.columns.type' }),
-        size: 160,
-        enableSorting: false,
-        cell: (row) => (
-          <span className="text-sm">
-            {intl.formatMessage({ id: `accounts.types.${row.accountType}` })}
-          </span>
         ),
       }),
       col.custom({
@@ -75,13 +64,9 @@ export function useAccountColumns(params: {
         cell: (row) => (
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="truncate text-sm font-medium">
-              {row.accountType === 'eps'
-                ? (row.epsDepartmentName ?? '—')
-                : row.accountType === 'external'
-                  ? (row.externalOrganizationName ?? '—')
-                  : '—'}
+              {row.epsDepartmentName ?? '—'}
             </span>
-            {row.accountType === 'eps' && row.epsTeamName ? (
+            {row.epsTeamName ? (
               <span className="truncate text-xs text-muted-foreground">
                 {row.epsTeamName}
               </span>

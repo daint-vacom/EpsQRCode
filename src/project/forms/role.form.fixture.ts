@@ -14,7 +14,7 @@ const spec: FormSpec = {
       label: 'Mã vai trò',
       width: 'full',
       required: true,
-      placeholder: 'ví dụ: manager',
+      placeholder: 'ví dụ: MANAGER',
     },
     {
       kind: 'text',

@@ -11,9 +11,6 @@ import type { Material } from '../model/material';
 const mocks = vi.hoisted(() => ({
   material: null as Material | null,
   headerActions: null as ReactNode | null,
-  createSignedStorageUrl: vi.fn(() =>
-    Promise.resolve('https://example.test/signed-image'),
-  ),
 }));
 
 vi.mock(
@@ -32,10 +29,6 @@ vi.mock(
     ),
   }),
 );
-
-vi.mock('@/lib/storage', () => ({
-  createSignedStorageUrl: mocks.createSignedStorageUrl,
-}));
 
 vi.mock('@/providers/user-provider', () => ({
   useUser: () => ({ userId: 'user-1', hasPermission: () => true }),
@@ -307,7 +300,6 @@ describe('production material pages', () => {
   beforeEach(() => {
     mocks.material = sample;
     mocks.headerActions = null;
-    mocks.createSignedStorageUrl.mockClear();
   });
 
   it('renders the create form in the two-column gallery and tab layout', async () => {
@@ -517,14 +509,14 @@ describe('production material pages', () => {
         images: [
           {
             id: 'image-1',
-            storagePath: 'material-1/image-1.jpg',
+            fileId: 'file-1',
             externalUrl: null,
             sortOrder: 0,
             isCover: true,
           },
           {
             id: 'image-2',
-            storagePath: 'material-1/image-2.jpg',
+            fileId: 'file-2',
             externalUrl: null,
             sortOrder: 1,
             isCover: false,
@@ -542,8 +534,6 @@ describe('production material pages', () => {
     fireEvent.click(imageButtons[1]);
     expect(imageButtons[1]).toHaveAttribute('aria-current', 'true');
 
-    const signedUrlRequestCount =
-      mocks.createSignedStorageUrl.mock.calls.length;
     const generalTab = screen.getByRole('tab', { name: /Thông tin chung/ });
     const generalPanel = document.getElementById(
       generalTab.getAttribute('aria-controls') ?? '',
@@ -565,8 +555,5 @@ describe('production material pages', () => {
         screen.getAllByRole('button', { name: 'Xem ảnh Máy đo' })[1],
       ).toHaveAttribute('aria-current', 'true');
     });
-    expect(mocks.createSignedStorageUrl).toHaveBeenCalledTimes(
-      signedUrlRequestCount,
-    );
   });
 });

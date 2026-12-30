@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildPath, ROUTES } from '@/constants/routes';
 import { useCustodiansQuery } from '@/project/custodians/hooks/use-custodians';
-import { MATERIAL_MODEL_IMAGES_BUCKET } from '@/project/material-models/api/material-models.api';
 import { MaterialModelGalleryCard } from '@/project/material-models/forms/material-model-gallery-card';
 import { useMaterialModelsQuery } from '@/project/material-models/hooks/use-material-models';
 import {
@@ -39,7 +38,6 @@ import { PageLoading } from '@/components/ui/loading';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { useDetailEntryLayoutHeader } from '@/components/layouts/detail-entry-layout';
-import { MATERIAL_IMAGES_BUCKET } from '../api/materials.api';
 import { MaterialOwnerCard } from '../components/material-owner-card';
 import {
   materialDefaultValues,
@@ -128,8 +126,8 @@ export function MaterialEditorPage() {
     return modelImages.map((image, index) => ({
       ...image,
       id: image.id,
-      url: image.url ?? image.externalUrl ?? '',
-      storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
+      url: image.url,
+      isModelImage: true,
       sortOrder: index,
       isCover: ownCoverExists ? false : image.isCover,
     }));
@@ -241,10 +239,7 @@ export function MaterialEditorPage() {
         ),
       );
 
-      const uploadedImages = galleryImages.filter(
-        (image) => image.storageBucket !== MATERIAL_MODEL_IMAGES_BUCKET,
-      );
-      setGalleryImages(uploadedImages);
+      setGalleryImages(galleryImages.filter((image) => !image.isModelImage));
     }
 
     if (shouldHydrateModelValues) {
@@ -505,7 +500,6 @@ export function MaterialEditorPage() {
         expectedVersion: isEdit ? editingMaterial!.version : null,
         values: payload,
         images: galleryImages,
-        previousImages: editingMaterial?.images ?? [],
         publicDisplaySettings,
         publicSpecificationSettings: cleanedPublicSpecificationSettings,
         inspectionConfigs,
@@ -616,18 +610,7 @@ export function MaterialEditorPage() {
             readOnlyImageIds={modelGalleryImages.map((image) => image.id)}
             messagePrefix="project.materials.gallery"
             onImagesChange={(images) =>
-              setGalleryImages(
-                images
-                  .map((image) =>
-                    image.file
-                      ? { ...image, storageBucket: MATERIAL_IMAGES_BUCKET }
-                      : image,
-                  )
-                  .filter(
-                    (image) =>
-                      image.storageBucket !== MATERIAL_MODEL_IMAGES_BUCKET,
-                  ),
-              )
+              setGalleryImages(images.filter((image) => !image.isModelImage))
             }
           />
           <Tabs

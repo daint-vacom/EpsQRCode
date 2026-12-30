@@ -22,13 +22,6 @@ const spec: TableSpec = {
     },
     {
       kind: 'custom',
-      id: 'accountType',
-      header: 'Loại tài khoản',
-      headerMessageId: 'accounts.columns.type',
-      sizePreset: 'compact',
-    },
-    {
-      kind: 'custom',
       id: 'organization',
       header: 'Đơn vị',
       headerMessageId: 'accounts.columns.organization',

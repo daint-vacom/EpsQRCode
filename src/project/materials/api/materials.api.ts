@@ -1,36 +1,41 @@
-import { epsGraphql } from '@/features/eps/api/eps-api-client';
-import { MATERIAL_MODEL_IMAGES_BUCKET } from '@/project/material-models/api/material-models.api';
 import {
-  DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
+  EPS_MAX_PAGE_SIZE,
+  epsApi,
+  epsGraphql,
+  getEpsUpdatedAt,
+  loadEpsPage,
+  patchEps,
+  toEpsFilter,
+  toJsonPatch,
+  type EpsRecord,
+} from '@/features/eps/api/eps-api-client';
+import { toEpsImages } from '@/project/material-models/api/material-models.api';
+import {
   normalizeMaterialSpecificationEntry,
-  type MaterialPublicDisplaySettings,
+  type MaterialModelImage,
 } from '@/project/material-models/model/material-model';
-import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
+import { toEpsInspectionConfig } from '@/project/material-safety-inspections/api/safety-inspection-type-configs.api';
 import {
-  createSignedStorageUrl,
-  removeStorageObjects,
-  uploadStorageObject,
-} from '@/lib/storage';
-import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
+  fromEpsChecklist,
+  type EpsChecklistGroup,
+} from '@/project/material-safety-inspections/model/safety-inspection-checklist';
 import { normalizeLinkedCodes } from '../model/linked-code';
 import type {
   Material,
   MaterialFilterSummary,
   MaterialFormValues,
   MaterialGroupedListResult,
+  MaterialGroupedRow,
   MaterialGroupMaterialCounts,
   MaterialHistoryEntry,
-  MaterialImage,
-  MaterialImageDraft,
   MaterialListFilters,
   MaterialListResult,
   MaterialModelSyncPreview,
   MaterialPublicDetail,
   SaveMaterialInput,
 } from '../model/material';
+import { normalizeMaterialAssetType } from '../model/material-asset-type';
 import type { MaterialQrTrackingMetric } from '../model/material-qr-tracking';
-
-export const MATERIAL_IMAGES_BUCKET = 'material-images';
 
 export interface BulkMaterialCreateResult {
   rowNumber: number;
@@ -40,146 +45,164 @@ export interface BulkMaterialCreateResult {
   error: string | null;
 }
 
-interface MaterialImagePayload {
-  storage_bucket: string | null;
-  storage_path: string | null;
-  external_url: string | null;
-  sort_order: number;
-  is_cover: boolean;
-}
+/** Số dòng tối đa của một lần `POST /materials/bulk`. */
+const BULK_CREATE_LIMIT = 500;
 
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
-}
+/** Vật tư như BE trả về: checklist có `detail = null`, danh sách không có `modelImages`. */
+export type EpsMaterial = Omit<
+  EpsRecord<Material>,
+  'modelImageUrl' | 'modelImages'
+> & { modelImages?: MaterialModelImage[] };
 
-export async function resolveListMaterialImages(
-  materials: readonly Material[],
-): Promise<Material[]> {
-  const modelImageUrls = new Map<string, Promise<string | null>>();
-  const materialsWithOwnImagesOnly = materials.map((material) => ({
+/** Fragment dùng chung cho mọi query trả `Material`. */
+export const MATERIAL_FRAGMENT = `
+  fragment MaterialFields on Material {
+    specificationOverrides specificationOverrideLabels
+    publicSpecificationSettings id code modelId placedIntoServiceDate
+    capitalSourceId capitalSourceName unitPriceOverride
+    inspectionSettingsOverrideEnabled requiresInspectionOverride
+    inspectionIntervalValueOverride inspectionIntervalUnitOverride
+    safetyInspectionChecklistOverrideEnabled nameOverride
+    descriptionOverride serialNumber ownerPartyId borrowerPartyId condition
+    note status isActive reservedHandoverId reservationStatus
+    activeLoanHandoverId version createdAt updatedAt assetType
+    useModelImages manufacturedDate expiryDate receiptCode
+    modelSnapshot { id code name groupId description linkedCodes { label value } externalCodes manufacturer unit unitPriceDefault requiresInspection inspectionIntervalValue inspectionIntervalUnit skipInitialInspection useGroupSafetyInspectionChecklist specifications { id dataType name isList isPublic values valueLabels } customSpecifications { id dataType name isList isPublic values valueLabels } hiddenSpecificationIds safetyInspectionChecklist { id name criteria { id content detail } } publicDisplaySettings { basicInfo specifications safetyInspection } images { id fileId externalUrl sortOrder isCover } capturedAt }
+    modelSafetyInspectionConfig { requiresInspection inspectionIntervalValue inspectionIntervalUnit skipInitialInspection safetyInspectionChecklist { id name criteria { id content detail } } }
+    safetyInspectionChecklistOverride { id name criteria { id content detail } }
+    images { id fileId externalUrl url sortOrder isCover }
+    ownerSnapshot { kind type partyId catalogPartyId departmentId departmentCode departmentName teamId teamCode teamName employeeId employeeCode employeeName sourceType sourceId departmentSourceId teamSourceId employeeSourceId externalOrganizationId warehouseId scopePartyId code name representativeName phone email capturedAt }
+    borrowerSnapshot { kind type partyId catalogPartyId departmentId departmentCode departmentName teamId teamCode teamName employeeId employeeCode employeeName sourceType sourceId departmentSourceId teamSourceId employeeSourceId externalOrganizationId warehouseId scopePartyId code name representativeName phone email capturedAt }
+    publicDisplaySettings { basicInfo specifications safetyInspection }
+    linkedCodes { label value }
+    modelImage { id fileId externalUrl url sortOrder isCover }
+  }
+`;
+
+const checklistFromEps = (checklist: unknown) =>
+  fromEpsChecklist(checklist as EpsChecklistGroup[]);
+
+export function fromEpsMaterial(material: EpsMaterial): Material {
+  const { modelSnapshot, modelSafetyInspectionConfig } = material;
+  return {
     ...material,
-    images: (material.images ?? []).filter(
-      (image) => image.storageBucket !== MATERIAL_MODEL_IMAGES_BUCKET,
-    ),
-    modelImages: [],
-  }));
-  return Promise.all(
-    materialsWithOwnImagesOnly.map(async (material) => {
-      let modelImageUrl = material.useModelImages
-        ? modelImageUrls.get(material.modelId)
-        : undefined;
-      if (!modelImageUrl) {
-        modelImageUrl = material.useModelImages
-          ? material.modelImage?.externalUrl
-            ? Promise.resolve(material.modelImage.externalUrl)
-            : material.modelImage?.storagePath
-              ? createSignedStorageUrl(
-                  MATERIAL_MODEL_IMAGES_BUCKET,
-                  material.modelImage.storagePath,
-                  3600,
-                ).catch(() => null)
-              : Promise.resolve(null)
-          : Promise.resolve(null);
-        if (material.useModelImages) {
-          modelImageUrls.set(material.modelId, modelImageUrl);
-        }
-      }
-      const [resolvedMaterial, resolvedModelImageUrl] = await Promise.all([
-        resolveMaterialImages(material, true, false),
-        modelImageUrl,
-      ]);
-      return {
-        ...resolvedMaterial,
-        modelImageUrl: resolvedModelImageUrl,
-      };
-    }),
-  );
+    assetType: normalizeMaterialAssetType(material.assetType),
+    modelSnapshot: {
+      ...modelSnapshot,
+      safetyInspectionChecklist: checklistFromEps(
+        modelSnapshot.safetyInspectionChecklist,
+      ),
+    },
+    modelSafetyInspectionConfig: {
+      ...modelSafetyInspectionConfig,
+      safetyInspectionChecklist: checklistFromEps(
+        modelSafetyInspectionConfig.safetyInspectionChecklist,
+      ),
+    },
+    safetyInspectionChecklistOverride:
+      material.safetyInspectionChecklistOverride &&
+      checklistFromEps(material.safetyInspectionChecklistOverride),
+    modelImages: material.modelImages ?? [],
+    modelImageUrl: material.useModelImages
+      ? (material.modelImage?.url ?? null)
+      : null,
+    updatedAt: getEpsUpdatedAt(material),
+  };
 }
+
+/** Phân trang và cỡ trang đi riêng, không nằm trong `MaterialListFilters` của BE. */
+export function toEpsMaterialFilter({
+  page: _page,
+  pageSize: _pageSize,
+  groupPage: _groupPage,
+  groupPageSize: _groupPageSize,
+  ...filters
+}: MaterialListFilters) {
+  return toEpsFilter(filters);
+}
+
+const MATERIALS_QUERY = `
+  query Materials($filter: MaterialListFilters, $first: Int, $skip: Int) {
+    materials(filter: $filter, first: $first, skip: $skip) {
+      nodes { ...MaterialFields }
+      totalCount
+    }
+  }
+  ${MATERIAL_FRAGMENT}
+`;
 
 export async function loadMaterials(
   filters: MaterialListFilters = {},
   signal?: AbortSignal,
-  options: { resolveImages?: boolean } = {},
 ): Promise<MaterialListResult> {
-  assertSupabaseConfigured();
-  const result = await request<MaterialListResult>(
-    supabaseApi.post('/rpc/list_materials', { p_filters: filters }, { signal }),
+  const result = await loadEpsPage<EpsMaterial>(
+    MATERIALS_QUERY,
+    { filter: toEpsMaterialFilter(filters) },
+    filters,
+    signal,
   );
-  const items =
-    options.resolveImages === false
-      ? result.items.map((material) => ({
-          ...material,
-          images: material.images.filter(
-            (image) => image.storageBucket !== MATERIAL_MODEL_IMAGES_BUCKET,
-          ),
-          modelImages: [],
-        }))
-      : await resolveListMaterialImages(result.items);
-  return {
-    ...result,
-    items,
-  };
+  return { ...result, items: result.items.map(fromEpsMaterial) };
+}
+
+export async function loadAllMaterials(): Promise<Material[]> {
+  const materials: Material[] = [];
+  for (let page = 1; ; page += 1) {
+    const result = await loadMaterials({ page, pageSize: EPS_MAX_PAGE_SIZE });
+    materials.push(...result.items);
+    if (result.items.length === 0 || materials.length >= result.total) {
+      return materials;
+    }
+  }
 }
 
 export async function loadGroupedMaterials(
   filters: MaterialListFilters,
   signal?: AbortSignal,
 ): Promise<MaterialGroupedListResult> {
-  assertSupabaseConfigured();
-  const result = await request<MaterialGroupedListResult>(
-    supabaseApi.post(
-      '/rpc/list_materials_grouped',
-      { p_filters: filters },
-      { signal },
-    ),
+  const result = await loadEpsPage<MaterialGroupedRow>(
+    `query MaterialsGrouped(
+      $filter: MaterialListFilters
+      $first: Int
+      $skip: Int
+    ) {
+      materialsGrouped(filter: $filter, first: $first, skip: $skip) {
+        nodes {
+          groupKey modelId modelName modelCode modelImage { url }
+          ownerName condition quantity common
+        }
+        totalCount
+      }
+    }`,
+    { filter: toEpsMaterialFilter(filters) },
+    { page: filters.groupPage, pageSize: filters.groupPageSize },
+    signal,
   );
-  const modelImageUrls = new Map<string, Promise<string | null>>();
   return {
     ...result,
-    items: await Promise.all(
-      result.items.map(async (row) => {
-        let imageUrl = modelImageUrls.get(row.modelId);
-        if (!imageUrl) {
-          imageUrl = row.modelImage?.externalUrl
-            ? Promise.resolve(row.modelImage.externalUrl)
-            : row.modelImage?.storagePath
-              ? createSignedStorageUrl(
-                  MATERIAL_MODEL_IMAGES_BUCKET,
-                  row.modelImage.storagePath,
-                  3600,
-                )
-              : Promise.resolve(null);
-          modelImageUrls.set(row.modelId, imageUrl);
-        }
-        return { ...row, modelImageUrl: await imageUrl };
-      }),
-    ),
+    items: result.items.map((row) => ({
+      ...row,
+      modelImageUrl: row.modelImage?.url ?? null,
+    })),
   };
 }
 
+const FILTER_SUMMARY_FIELDS =
+  'total active inactive good damaged qrTotal qrScanned qrNotScanned ownerFilter { types departmentId teamId }';
+
 export async function loadMaterialFilterSummary(
-  filters: Pick<
-    MaterialListFilters,
-    | 'search'
-    | 'status'
-    | 'groupIds'
-    | 'modelIds'
-    | 'assetTypes'
-    | 'statuses'
-    | 'scanStates'
-    | 'updatedFrom'
-    | 'updatedTo'
-  > = {},
+  filters: MaterialListFilters = {},
   signal?: AbortSignal,
 ): Promise<MaterialFilterSummary> {
-  assertSupabaseConfigured();
-  return request<MaterialFilterSummary>(
-    supabaseApi.post(
-      '/rpc/get_material_filter_summary',
-      { p_filters: filters },
-      { signal },
-    ),
+  const { materialFilterSummary } = await epsGraphql<{
+    materialFilterSummary: MaterialFilterSummary;
+  }>(
+    `query ($filter: MaterialListFilters) {
+      materialFilterSummary(filter: $filter) { ${FILTER_SUMMARY_FIELDS} }
+    }`,
+    { filter: toEpsMaterialFilter(filters) },
+    signal,
   );
+  return materialFilterSummary;
 }
 
 export async function loadMaterialGroupMaterialCounts(
@@ -192,328 +215,246 @@ export async function loadMaterialGroupMaterialCounts(
 }
 
 export async function loadMaterialQrTrackingFilterSummary(
-  filters: Pick<
-    MaterialListFilters,
-    'search' | 'status' | 'ownerPartyId' | 'groupIds'
-  > = {},
+  filters: MaterialListFilters = {},
   signal?: AbortSignal,
 ): Promise<MaterialFilterSummary> {
-  assertSupabaseConfigured();
-  return request<MaterialFilterSummary>(
-    supabaseApi.post(
-      '/rpc/get_material_qr_tracking_filter_summary',
-      { p_filters: filters },
-      { signal },
-    ),
+  const { materialQrTrackingFilterSummary } = await epsGraphql<{
+    materialQrTrackingFilterSummary: MaterialFilterSummary;
+  }>(
+    `query ($filter: MaterialListFilters) {
+      materialQrTrackingFilterSummary(filter: $filter) {
+        ${FILTER_SUMMARY_FIELDS}
+      }
+    }`,
+    { filter: toEpsMaterialFilter(filters) },
+    signal,
   );
+  return materialQrTrackingFilterSummary;
 }
 
 export async function loadMaterialQrTrackingMetrics(
   materialIds: string[],
   signal?: AbortSignal,
 ): Promise<MaterialQrTrackingMetric[]> {
-  assertSupabaseConfigured();
   const uniqueMaterialIds = [...new Set(materialIds)];
-  const metrics = await request<MaterialQrTrackingMetric[]>(
-    supabaseApi.post(
-      '/rpc/list_material_qr_tracking',
-      { p_material_ids: uniqueMaterialIds },
-      { signal },
-    ),
+  const { materialQrTracking } = await epsGraphql<{
+    materialQrTracking: MaterialQrTrackingMetric[];
+  }>(
+    `query ($materialIds: [UUID!]!) {
+      materialQrTracking(materialIds: $materialIds) {
+        materialId scanCount lastPrintedAt
+      }
+    }`,
+    { materialIds: uniqueMaterialIds },
+    signal,
   );
-  const metricIds = new Set(metrics.map((metric) => metric.materialId));
+  const metricIds = new Set(
+    materialQrTracking.map((metric) => metric.materialId),
+  );
   if (metricIds.size !== uniqueMaterialIds.length) {
     throw new Error(
       'Không tải đủ thông tin theo dõi mã QR cho trang hiện tại.',
     );
   }
-  return metrics;
+  return materialQrTracking;
 }
 
 export async function recordMaterialQrScan(
   materialId: string,
 ): Promise<boolean> {
-  assertSupabaseConfigured();
-  return request<boolean>(
-    supabaseApi.post('/rpc/record_material_qr_scan', { p_id: materialId }),
+  const { recorded } = await epsApi.post<{ recorded: boolean }>(
+    `/materials/${materialId}/qr-scans`,
   );
-}
-
-export async function createMaterialsBulk(
-  values: MaterialFormValues[],
-): Promise<BulkMaterialCreateResult[]> {
-  assertSupabaseConfigured();
-  const rows = await request<BulkMaterialCreateResult[]>(
-    supabaseApi.post('/rpc/create_materials_bulk', {
-      p_items: values.map((item) => ({
-        ...item,
-        specificationOverrideLabels: item.specificationOverrideLabels ?? {},
-        images: [],
-      })),
-    }),
-  );
-  return rows;
+  return recorded;
 }
 
 export async function loadMaterial(
   id: string,
   signal?: AbortSignal,
 ): Promise<Material> {
-  assertSupabaseConfigured();
-  return resolveMaterialImages(
-    await request<Material>(
-      supabaseApi.post('/rpc/get_material', { p_id: id }, { signal }),
-    ),
+  const { material } = await epsGraphql<{ material: EpsMaterial | null }>(
+    `query Material($id: UUID!) {
+      material(id: $id) {
+        ...MaterialFields
+        modelImages { id fileId externalUrl url sortOrder isCover }
+      }
+    }
+    ${MATERIAL_FRAGMENT}`,
+    { id },
+    signal,
   );
+  if (!material) throw new Error('Không tìm thấy thiết bị.');
+  return fromEpsMaterial(material);
 }
 
 export async function loadPublicMaterialDetail(
   id: string,
   signal?: AbortSignal,
 ): Promise<MaterialPublicDetail | null> {
-  assertSupabaseConfigured();
-  const detail = await request<MaterialPublicDetail | null>(
-    supabaseApi.post(
-      '/rpc/get_material_public_detail',
-      { p_id: id },
-      { signal },
-    ),
+  const { publicMaterialDetail } = await epsGraphql<{
+    publicMaterialDetail: MaterialPublicDetail | null;
+  }>(
+    `query PublicMaterialDetail($id: UUID!) {
+      publicMaterialDetail(id: $id) {
+        basicInfo { code name description condition status note groupName ownerName representativeName images { id fileId externalUrl url sortOrder isCover } lastPrintedLabel { widthMm heightMm previewSvg } assetType }
+        specifications { id name dataType isList values valueLabels }
+        safetyInspection { schedules { typeId typeName enabled intervalValue intervalUnit nextDueDate daysRemaining status } history { id typeName inspectedAt result } }
+      }
+    }`,
+    { id },
+    signal,
   );
-  if (!detail?.basicInfo) return detail;
+  return publicMaterialDetail;
+}
 
-  const images = await Promise.all(
-    detail.basicInfo.images.map(async (image) => ({
-      ...image,
-      url:
-        image.externalUrl ??
-        (image.storageBucket && image.storagePath
-          ? await createSignedStorageUrl(
-              image.storageBucket,
-              image.storagePath,
-              300,
-            ).catch(() => '')
-          : ''),
-    })),
-  );
-
+/** Các field sửa được. Đơn vị giữ và mẫu chỉ gửi khi tạo. */
+export function toEpsMaterialValues(values: MaterialFormValues) {
   return {
-    ...detail,
-    basicInfo: { ...detail.basicInfo, images },
+    assetType: normalizeMaterialAssetType(values.assetType),
+    useModelImages: values.useModelImages,
+    nameOverride: values.nameOverride || null,
+    descriptionOverride: values.descriptionOverride || null,
+    unit: values.unit,
+    specificationOverrides: values.specificationOverrides,
+    specificationOverrideLabels: values.specificationOverrideLabels ?? {},
+    customSpecifications: values.customSpecifications?.map(
+      normalizeMaterialSpecificationEntry,
+    ),
+    hiddenSpecificationIds: values.hiddenSpecificationIds ?? [],
+    serialNumber: values.serialNumber || null,
+    linkedCodes: normalizeLinkedCodes(values.linkedCodes ?? []),
+    placedIntoServiceDate: values.placedIntoServiceDate || null,
+    manufacturedDate: values.manufacturedDate || null,
+    expiryDate: values.expiryDate || null,
+    capitalSourceId: values.capitalSourceId || null,
+    unitPriceOverride: values.unitPriceOverride,
+    isActive: values.isActive,
+    condition: values.condition,
+    note: values.note || null,
+    inspectionSettingsOverrideEnabled: values.inspectionSettingsOverrideEnabled,
+    requiresInspectionOverride: values.requiresInspectionOverride,
+    inspectionIntervalValueOverride: values.inspectionIntervalValueOverride,
+    inspectionIntervalUnitOverride: values.inspectionIntervalUnitOverride,
+    safetyInspectionChecklistOverrideEnabled:
+      values.safetyInspectionChecklistOverrideEnabled,
+    safetyInspectionChecklistOverride: values.safetyInspectionChecklistOverride,
   };
 }
 
-async function resolveMaterialImages(
-  material: Material,
-  coverOnly = false,
-  resolveModelGallery = true,
-): Promise<Material> {
-  const images = await Promise.all(
-    material.images
-      .filter((image) => image.storageBucket !== MATERIAL_MODEL_IMAGES_BUCKET)
-      .map(async (image) => {
-        if (coverOnly && !image.isCover) return { ...image, url: '' };
-        return {
-          ...image,
-          url:
-            image.externalUrl ??
-            (image.storageBucket && image.storagePath
-              ? await createSignedStorageUrl(
-                  image.storageBucket,
-                  image.storagePath,
-                  3600,
-                )
-              : ''),
-        };
-      }),
-  );
-  const modelImages = resolveModelGallery
-    ? await Promise.all(
-        material.modelImages.map(async (image) => ({
-          ...image,
-          storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
-          url:
-            image.externalUrl ??
-            (image.storagePath
-              ? await createSignedStorageUrl(
-                  MATERIAL_MODEL_IMAGES_BUCKET,
-                  image.storagePath,
-                  3600,
-                ).catch(() => '')
-              : ''),
-        })),
-      )
-    : [];
-  return { ...material, images, modelImages };
+function toEpsNewMaterial(values: MaterialFormValues) {
+  return {
+    ...toEpsMaterialValues(values),
+    code: values.code.trim() || null,
+    modelId: values.modelId,
+    ownerPartyId: values.ownerPartyId || null,
+    ownerSnapshot: values.ownerSnapshot,
+  };
 }
 
-function safeFileName(fileName: string) {
-  return fileName.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-120) || 'image';
+export async function createMaterialsBulk(
+  values: MaterialFormValues[],
+): Promise<BulkMaterialCreateResult[]> {
+  const results: BulkMaterialCreateResult[] = [];
+  for (let start = 0; start < values.length; start += BULK_CREATE_LIMIT) {
+    const batch = await epsApi.post<BulkMaterialCreateResult[]>(
+      '/materials/bulk',
+      {
+        items: values
+          .slice(start, start + BULK_CREATE_LIMIT)
+          .map(toEpsNewMaterial),
+      },
+      { timeout: 0 },
+    );
+    results.push(
+      ...batch.map((row) => ({ ...row, rowNumber: row.rowNumber + start })),
+    );
+  }
+  return results;
 }
 
-async function uploadMaterialImage(
-  file: File,
-  ownerPartyId: string,
-): Promise<string> {
-  const path = `parties/${ownerPartyId || 'unassigned'}/objects/${crypto.randomUUID()}/${safeFileName(file.name)}`;
-  await uploadStorageObject({
-    bucket: MATERIAL_IMAGES_BUCKET,
-    path,
-    file,
+async function toEpsMaterialRelations(input: SaveMaterialInput) {
+  return {
+    images: await toEpsImages(input.images, 'material-image'),
+    publicDisplaySettings: input.publicDisplaySettings,
+    publicSpecificationSettings: input.publicSpecificationSettings,
+    inspectionConfigs: input.inspectionConfigs.map(toEpsInspectionConfig),
+  };
+}
+
+export async function saveMaterial(input: SaveMaterialInput): Promise<string> {
+  const { id, values, expectedVersion } = input;
+  if (id) {
+    await patchEps(
+      `/materials/${id}`,
+      {
+        code: values.code.trim(),
+        ...toEpsMaterialValues(values),
+        ...(await toEpsMaterialRelations(input)),
+      },
+      expectedVersion ?? undefined,
+    );
+    return id;
+  }
+
+  const material = await epsApi.post<{ id: string }>('/materials', {
+    ...toEpsNewMaterial(values),
+    ...(await toEpsMaterialRelations(input)),
   });
-  return path;
+  return material.id;
 }
 
-export async function saveMaterial(
-  id: string | null,
-  expectedVersion: number | null,
-  values: MaterialFormValues,
-  images: MaterialImageDraft[],
-  previousImages: MaterialImage[],
-  publicDisplaySettings: MaterialPublicDisplaySettings = DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
-  publicSpecificationSettings: Record<string, boolean> = {},
-  inspectionConfigs: SaveSafetyInspectionTypeConfigInput[] = [],
-  handoverId: string | null = null,
-): Promise<string> {
-  assertSupabaseConfigured();
-  if (handoverId && !id) {
-    throw new Error('An existing material is required for handover editing');
-  }
-  const uploadedPaths: string[] = [];
-
-  try {
-    const imagePayload: MaterialImagePayload[] = [];
-    const imageOwnerPartyId =
-      values.ownerSnapshot?.kind === 'other'
-        ? (values.ownerSnapshot.scopePartyId ?? '')
-        : values.ownerPartyId;
-    for (const [sortOrder, image] of images.entries()) {
-      const storageBucket = image.file
-        ? MATERIAL_IMAGES_BUCKET
-        : (image.storageBucket ?? null);
-      const storagePath = image.file
-        ? await uploadMaterialImage(
-            image.file,
-            imageOwnerPartyId || values.ownerSnapshot?.scopePartyId || '',
-          )
-        : (image.storagePath ?? null);
-      if (image.file && storagePath) uploadedPaths.push(storagePath);
-      imagePayload.push({
-        storage_bucket: storagePath ? storageBucket : null,
-        storage_path: storagePath,
-        external_url: storagePath ? null : (image.externalUrl ?? null),
-        sort_order: sortOrder,
-        is_cover: image.isCover,
-      });
-    }
-
-    const savedId = await request<string>(
-      supabaseApi.post(
-        handoverId
-          ? '/rpc/save_handover_material_with_safety_inspection_type_configs'
-          : '/rpc/save_material_with_safety_inspection_type_configs',
-        {
-          ...(handoverId ? { p_handover_id: handoverId } : {}),
-          p_id: id,
-          p_expected_version: expectedVersion,
-          p_values: {
-            ...values,
-            ...(values.customSpecifications !== undefined
-              ? {
-                  customSpecifications: values.customSpecifications.map(
-                    normalizeMaterialSpecificationEntry,
-                  ),
-                }
-              : {}),
-            specificationOverrideLabels:
-              values.specificationOverrideLabels ?? {},
-            hiddenSpecificationIds: values.hiddenSpecificationIds ?? [],
-            images: imagePayload,
-          },
-          p_public_display_settings: publicDisplaySettings,
-          p_public_specification_settings: publicSpecificationSettings,
-          p_linked_codes: normalizeLinkedCodes(values.linkedCodes ?? []),
-          p_inspection_configs: inspectionConfigs.map(
-            ({
-              typeId,
-              removed,
-              catalogTypeId,
-              typeName,
-              checklist,
-              intervalValue,
-              intervalUnit,
-              enabled,
-              startsOn,
-            }) => ({
-              typeId,
-              catalogTypeId,
-              typeName,
-              checklist,
-              checklistMode: removed ? 'remove' : 'replace',
-              intervalValue,
-              intervalUnit,
-              enabled,
-              startsOn,
-            }),
-          ),
-        },
-      ),
-    );
-
-    const retainedPaths = new Set(
-      imagePayload
-        .filter((image) => image.storage_bucket === MATERIAL_IMAGES_BUCKET)
-        .map((image) => image.storage_path)
-        .filter((path): path is string => path !== null),
-    );
-    const removedPaths = previousImages
-      .filter((image) => image.storageBucket === MATERIAL_IMAGES_BUCKET)
-      .map((image) => image.storagePath)
-      .filter(
-        (path): path is string => path !== null && !retainedPaths.has(path),
-      );
-    if (removedPaths.length > 0) {
-      await removeStorageObjects(MATERIAL_IMAGES_BUCKET, removedPaths).catch(
-        () => undefined,
-      );
-    }
-    return savedId;
-  } catch (error) {
-    if (uploadedPaths.length > 0) {
-      await removeStorageObjects(MATERIAL_IMAGES_BUCKET, uploadedPaths).catch(
-        () => undefined,
-      );
-    }
-    throw error;
-  }
-}
-
-export function saveHandoverMaterial(
+/** Sửa thiết bị ngay trong phiếu bàn giao đang mở. */
+export async function saveHandoverMaterial(
   handoverId: string,
   input: SaveMaterialInput,
 ): Promise<string> {
-  if (!input.id) {
+  const { id, values, expectedVersion } = input;
+  if (!id) {
     throw new Error('An existing material is required for handover editing');
   }
-  return saveMaterial(
-    input.id,
-    input.expectedVersion,
-    input.values,
-    input.images,
-    input.previousImages,
-    input.publicDisplaySettings,
-    input.publicSpecificationSettings,
-    input.inspectionConfigs,
-    handoverId,
+  await epsApi.put(
+    `/handovers/${handoverId}/materials/${id}`,
+    toJsonPatch(
+      {
+        code: values.code.trim(),
+        ...toEpsMaterialValues(values),
+        ...(await toEpsMaterialRelations(input)),
+      },
+      expectedVersion ?? undefined,
+    ),
+    { headers: { 'Content-Type': 'application/json-patch+json' } },
   );
+  return id;
 }
 
 export async function previewMaterialModelSync(
   id: string,
 ): Promise<MaterialModelSyncPreview> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post('/rpc/preview_material_model_sync', { p_id: id }),
+  const { materialModelSyncPreview } = await epsGraphql<{
+    materialModelSyncPreview: MaterialModelSyncPreview;
+  }>(
+    `query MaterialModelSyncPreview($id: UUID!) {
+      materialModelSyncPreview(id: $id) {
+        materialId preservedOverrides changedFields modelUpdatedAt
+        currentSnapshot { ...SnapshotFields }
+        proposedSnapshot { ...SnapshotFields }
+      }
+    }
+    fragment SnapshotFields on MaterialModelSnapshotDto {
+      id code name groupId description externalCodes manufacturer unit
+      unitPriceDefault requiresInspection inspectionIntervalValue
+      inspectionIntervalUnit skipInitialInspection
+      useGroupSafetyInspectionChecklist hiddenSpecificationIds capturedAt
+      linkedCodes { label value }
+      specifications { id dataType name isList isPublic values valueLabels }
+      customSpecifications { id dataType name isList isPublic values valueLabels }
+      safetyInspectionChecklist { id name criteria { id content detail } }
+      publicDisplaySettings { basicInfo specifications safetyInspection }
+      images { id fileId externalUrl sortOrder isCover }
+    }`,
+    { id },
   );
+  return materialModelSyncPreview;
 }
 
 export async function applyMaterialModelSync(
@@ -521,47 +462,32 @@ export async function applyMaterialModelSync(
   expectedVersion: number,
   expectedModelUpdatedAt: string,
 ): Promise<string> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post('/rpc/apply_material_model_sync', {
-      p_id: id,
-      p_expected_version: expectedVersion,
-      p_expected_model_updated_at: expectedModelUpdatedAt,
-    }),
-  );
+  await epsApi.post(`/materials/${id}/model-sync`, {
+    expectedVersion,
+    expectedModelUpdatedAt,
+  });
+  return id;
 }
 
 export async function updateMaterialAvailability(
   id: string,
   isActive: boolean,
 ): Promise<Pick<Material, 'id' | 'isActive' | 'updatedAt' | 'version'>> {
-  assertSupabaseConfigured();
-  return request<Pick<Material, 'id' | 'isActive' | 'updatedAt' | 'version'>>(
-    supabaseApi.post('/rpc/set_material_availability', {
-      p_id: id,
-      p_is_active: isActive,
-    }),
-  );
-}
-
-export async function deleteMaterial(material: Material): Promise<void> {
-  assertSupabaseConfigured();
-  await request(
-    supabaseApi.post('/rpc/delete_material', { p_id: material.id }),
-  );
-  const imagePaths = material.images
-    .filter((image) => image.storageBucket === MATERIAL_IMAGES_BUCKET)
-    .map((image) => image.storagePath)
-    .filter((path): path is string => Boolean(path));
-  if (imagePaths.length > 0) {
-    await removeStorageObjects(MATERIAL_IMAGES_BUCKET, imagePaths).catch(
-      () => undefined,
-    );
-  }
+  const material = await patchEps<EpsRecord<Material>>(`/materials/${id}`, {
+    isActive,
+  });
+  return {
+    id: material.id,
+    isActive: material.isActive,
+    version: material.version,
+    updatedAt: getEpsUpdatedAt(material),
+  };
 }
 
 export async function deleteMaterials(materials: Material[]): Promise<void> {
-  const results = await Promise.allSettled(materials.map(deleteMaterial));
+  const results = await Promise.allSettled(
+    materials.map(({ id }) => epsApi.delete(`/materials/${id}`)),
+  );
   const failure = results.find(
     (result): result is PromiseRejectedResult => result.status === 'rejected',
   );
@@ -572,12 +498,17 @@ export async function loadMaterialHistory(
   materialId: string,
   signal?: AbortSignal,
 ): Promise<MaterialHistoryEntry[]> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/list_material_history',
-      { p_material_id: materialId },
-      { signal },
-    ),
+  const { materialHistory } = await epsGraphql<{
+    materialHistory: MaterialHistoryEntry[];
+  }>(
+    `query MaterialHistory($materialId: UUID!) {
+      materialHistory(materialId: $materialId) {
+        id materialId actorUserId actorDisplayName action note
+        fromState toState createdAt
+      }
+    }`,
+    { materialId },
+    signal,
   );
+  return materialHistory;
 }

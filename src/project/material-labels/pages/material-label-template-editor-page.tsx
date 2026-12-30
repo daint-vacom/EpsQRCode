@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildPath, ROUTES } from '@/constants/routes';
+import { getEpsSignedFileUrl } from '@/features/eps/api/eps-api-client';
 import { useMaterialGroupsQuery } from '@/project/material-groups/hooks/use-material-groups';
 import { getMaterialGroupPath } from '@/project/material-groups/model/material-group-tree';
 import { MaterialSelectionDialog } from '@/project/materials/components/material-selection-dialog';
@@ -41,10 +42,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useDetailEntryLayoutHeader } from '@/components/layouts/detail-entry-layout';
-import {
-  createMaterialLabelLbxSignedUrl,
-  uploadMaterialLabelLbxFile,
-} from '../api/material-label-templates.api';
+import { uploadMaterialLabelLbxFile } from '../api/material-label-templates.api';
 import {
   fetchPrintAgentExactPreview,
   fetchPrintAgentHealth,
@@ -295,7 +293,7 @@ export function MaterialLabelTemplateEditorPage() {
         return;
       }
       if (!form.lbxFileId) return;
-      const signedUrl = await createMaterialLabelLbxSignedUrl(form.lbxFileId);
+      const signedUrl = await getEpsSignedFileUrl(form.lbxFileId);
       const anchor = document.createElement('a');
       anchor.href = signedUrl;
       anchor.download = form.lbxFileName ?? 'template.lbx';
@@ -361,7 +359,7 @@ export function MaterialLabelTemplateEditorPage() {
     setIsLoadingBpacPreview(true);
     try {
       await fetchPrintAgentHealth();
-      const signedUrl = await createMaterialLabelLbxSignedUrl(form.lbxFileId);
+      const signedUrl = await getEpsSignedFileUrl(form.lbxFileId);
       const { textFields, barcodeFields } = resolvePrintPayloadFields(
         form.lbxSchema.mappings,
         activePreviewMaterial,

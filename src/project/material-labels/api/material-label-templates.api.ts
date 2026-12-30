@@ -1,13 +1,13 @@
 import {
   epsApi,
   epsGraphql,
+  getEpsSignedFileUrl,
   getEpsUpdatedAt,
   loadAllEpsNodes,
   patchEps,
   uploadEpsFile,
   type EpsRecord,
 } from '@/features/eps/api/eps-api-client';
-import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
 import type {
   MaterialLabelPrintSnapshot,
   MaterialLabelTemplate,
@@ -23,10 +23,6 @@ export interface UploadedLbxFile {
   fileName: string;
   fileHash: string;
   fileSize: number;
-}
-
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
 }
 
 export async function uploadMaterialLabelLbxFile(
@@ -45,21 +41,11 @@ export async function uploadMaterialLabelLbxFile(
   };
 }
 
-/** Link tải sống 10 phút, dùng được cho plugin in không có cookie đăng nhập. */
-export async function createMaterialLabelLbxSignedUrl(
-  fileId: string,
-): Promise<string> {
-  const { url } = await epsApi.get<{ url: string }>(
-    `/files/${fileId}/signed-url`,
-  );
-  return url;
-}
-
 export async function downloadMaterialLabelLbxBuffer(
   fileId: string,
   signal?: AbortSignal,
 ): Promise<ArrayBuffer> {
-  const signedUrl = await createMaterialLabelLbxSignedUrl(fileId);
+  const signedUrl = await getEpsSignedFileUrl(fileId);
   const response = await fetch(signedUrl, { signal });
   if (!response.ok) {
     throw new Error(`Không tải được file mẫu nhãn (${response.status}).`);
@@ -147,46 +133,68 @@ export async function saveMaterialLabelTemplate({
   return { ...template, updatedAt: getEpsUpdatedAt(template) };
 }
 
+// Giới hạn mỗi lần gọi của BE.
+const MAX_PREFERENCE_IDS = 200;
+const MAX_PRINT_SNAPSHOT_IDS = 100;
+
+function toBatches<T>(items: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(index * size, (index + 1) * size),
+  );
+}
+
 export async function loadMaterialLabelTemplatePreferences(
   materialIds: string[],
   signal?: AbortSignal,
 ): Promise<MaterialLabelTemplatePreference[]> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/list_material_label_template_preferences',
-      { p_material_ids: materialIds },
-      { signal },
+  const batches = await Promise.all(
+    toBatches(materialIds, MAX_PREFERENCE_IDS).map((ids) =>
+      epsGraphql<{
+        materialLabelPreferences: MaterialLabelTemplatePreference[];
+      }>(
+        `query ($materialIds: [UUID!]!) {
+          materialLabelPreferences(materialIds: $materialIds) {
+            materialId templateId lastPrintedAt
+          }
+        }`,
+        { materialIds: ids },
+        signal,
+      ),
     ),
   );
+  return batches.flatMap((batch) => batch.materialLabelPreferences);
 }
 
 export async function loadMaterialLabelPrintSnapshot(
   materialId: string,
   signal?: AbortSignal,
 ): Promise<MaterialLabelPrintSnapshot | null> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/get_material_last_label_print',
-      { p_material_id: materialId },
-      { signal },
-    ),
+  const { materialLastPrintedLabel } = await epsGraphql<{
+    materialLastPrintedLabel: MaterialLabelPrintSnapshot | null;
+  }>(
+    `query ($materialId: UUID!) {
+      materialLastPrintedLabel(materialId: $materialId) {
+        materialId templateId templateSnapshot previewSvg lastPrintedAt
+      }
+    }`,
+    { materialId },
+    signal,
   );
+  return materialLastPrintedLabel;
 }
 
+/** Trên 100 vật tư thì ghi theo từng đợt; mỗi đợt BE ghi nguyên khối. */
 export async function saveMaterialLabelTemplatePreferences(
   materialIds: string[],
   template: MaterialLabelTemplate,
   previews: Record<string, string>,
 ): Promise<void> {
-  assertSupabaseConfigured();
-  await request(
-    supabaseApi.post('/rpc/save_material_label_template_preferences', {
-      p_material_ids: materialIds,
-      p_template_id: template.id,
-      p_template_snapshot: template,
-      p_material_previews: previews,
-    }),
-  );
+  for (const ids of toBatches(materialIds, MAX_PRINT_SNAPSHOT_IDS)) {
+    await epsApi.post('/material-label-print-snapshots', {
+      materialIds: ids,
+      templateId: template.id,
+      templateSnapshot: template,
+      materialPreviews: Object.fromEntries(ids.map((id) => [id, previews[id]])),
+    });
+  }
 }

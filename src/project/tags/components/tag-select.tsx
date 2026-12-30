@@ -85,7 +85,6 @@ export function TagSelect({
     ],
     queryFn: ({ signal }) => {
       return loadTagSelectOptions(
-        userId!,
         {
           moduleCodes: normalizedModuleCodes,
           allowCustomGroups,

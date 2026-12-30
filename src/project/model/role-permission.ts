@@ -22,7 +22,14 @@ export const PERMISSION_SCOPES = [
 export type PermissionScope = (typeof PERMISSION_SCOPES)[number];
 
 export const roleFormSchema = z.object({
-  code: z.string().trim().min(1, 'Vui lòng nhập mã vai trò.'),
+  code: z
+    .string()
+    .trim()
+    .min(1, 'Vui lòng nhập mã vai trò.')
+    .regex(
+      /^[A-Za-z][A-Za-z0-9_]*$/,
+      'Mã chỉ gồm chữ không dấu, số, dấu gạch dưới và bắt đầu bằng chữ cái (lưu dạng chữ in hoa).',
+    ),
   name: z.string().trim().min(1, 'Vui lòng nhập tên vai trò.'),
   color: z.enum(ROLE_COLORS),
   description: z.string(),
@@ -38,9 +45,6 @@ export interface RoleSummary {
   description: string;
   userCount: number;
   isSystem?: boolean;
-  isActive?: boolean;
-  customerAssignable?: boolean;
-  grantAllPermissions?: boolean;
 }
 
 export interface PermissionItem {
@@ -64,64 +68,6 @@ export interface PermissionModule {
   name: string;
   description: string;
   groups: PermissionGroup[];
-}
-
-export interface PermissionDefinitionRow {
-  code: string;
-  module_code: string;
-  group_name: string;
-  group_id: string;
-  name: string;
-  action: string;
-  tags: PermissionTag[];
-  sensitive: boolean;
-  sort_order: number;
-  is_active: boolean;
-  scope_options: string[];
-}
-
-export interface PermissionModuleRow {
-  code: string;
-  name: string;
-  description: string;
-  sort_order: number;
-  is_active: boolean;
-}
-
-export interface PermissionGroupRow {
-  id: string;
-  module_code: string;
-  code: string;
-  name: string;
-  description: string;
-  sort_order: number;
-  is_active: boolean;
-}
-
-export interface RoleRow {
-  id: string;
-  code: string;
-  name: string;
-  color: RoleColor;
-  description: string | null;
-  is_system: boolean;
-  is_active: boolean;
-  sort_order: number;
-  customer_assignable: boolean;
-  grant_all_permissions: boolean;
-  created_at: Date;
-  updated_at: Date;
-}
-
-export interface RolePermissionRow {
-  role_id: string;
-  permission_code: string;
-  scope: PermissionScope | null;
-}
-
-export interface UserRoleRow {
-  user_id: string;
-  role_id: string;
 }
 
 export function applySelectedPermissionCodes(

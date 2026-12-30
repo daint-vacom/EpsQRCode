@@ -1,111 +1,138 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SaveMaterialInput } from '../model/material';
 import {
-  applyMaterialModelSync,
+  createMaterialsBulk,
   loadMaterials,
+  saveHandoverMaterial,
   saveMaterial,
 } from './materials.api';
 
-const { post } = vi.hoisted(() => ({ post: vi.fn() }));
-
-vi.mock('@/lib/supabase', () => ({
-  assertSupabaseConfigured: vi.fn(),
-  supabaseApi: { post },
+const { epsApi, loadEpsPage, patchEps } = vi.hoisted(() => ({
+  epsApi: { post: vi.fn(), put: vi.fn() },
+  loadEpsPage: vi.fn(),
+  patchEps: vi.fn(),
 }));
 
-describe('materials API RPC contract', () => {
-  beforeEach(() => post.mockReset());
+vi.mock('@/features/eps/api/eps-api-client', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  epsApi,
+  loadEpsPage,
+  patchEps,
+}));
 
-  it('sends list filters and the abort signal to the list RPC', async () => {
-    const filters = { groupId: 'group-1', status: 'loaned' as const, page: 2 };
-    const signal = new AbortController().signal;
-    post.mockResolvedValue({ items: [], total: 0, page: 2, pageSize: 20 });
+const values: SaveMaterialInput['values'] = {
+  code: 'MAT-001',
+  modelId: 'model-1',
+  useModelImages: true,
+  nameOverride: '',
+  descriptionOverride: '',
+  unit: 'cái',
+  specificationOverrides: {},
+  serialNumber: '',
+  linkedCodes: [],
+  placedIntoServiceDate: '',
+  capitalSourceId: '',
+  unitPriceOverride: 0,
+  ownerPartyId: 'party-1',
+  condition: 'good',
+  note: '',
+};
 
-    await loadMaterials(filters, signal);
+const input: SaveMaterialInput = {
+  id: null,
+  expectedVersion: null,
+  values,
+  images: [
+    {
+      fileId: 'model-file',
+      url: '',
+      sortOrder: 0,
+      isCover: true,
+      isModelImage: true,
+    },
+    { fileId: 'own-file', url: '', sortOrder: 1, isCover: false },
+  ],
+  publicDisplaySettings: {
+    basicInfo: true,
+    specifications: true,
+    safetyInspection: false,
+  },
+  publicSpecificationSettings: {},
+  inspectionConfigs: [],
+};
 
-    expect(post).toHaveBeenCalledWith(
-      '/rpc/list_materials',
-      { p_filters: filters },
-      { signal },
-    );
-  });
+describe('materials API', () => {
+  beforeEach(() => vi.clearAllMocks());
 
-  it('sends the expected version for edits and leaves it null for creation', async () => {
-    const values = {
-      code: 'MAT-001',
-      modelId: 'model-1',
-      nameOverride: '',
-      descriptionOverride: '',
-      specificationOverrides: {},
-      specificationOverrideLabels: { 'spec-color': ['Xanh'] },
-      serialNumber: '',
-      ownerPartyId: 'party-1',
-      condition: 'good' as const,
-      note: '',
-      inspectionSettingsOverrideEnabled: true,
-      requiresInspectionOverride: true,
-      inspectionIntervalValueOverride: 6,
-      inspectionIntervalUnitOverride: 'day' as const,
-    };
-    post.mockResolvedValue('material-1');
-
-    await saveMaterial(null, null, values, [], []);
-    await saveMaterial('material-1', 4, values, [], []);
-
-    expect(post).toHaveBeenNthCalledWith(
-      1,
-      '/rpc/save_material_with_safety_inspection_type_configs',
-      {
-        p_id: null,
-        p_expected_version: null,
-        p_values: {
-          ...values,
-          specificationOverrideLabels: { 'spec-color': ['Xanh'] },
-          hiddenSpecificationIds: [],
-          images: [],
-        },
-        p_public_display_settings: {
-          basicInfo: true,
-          specifications: true,
-          safetyInspection: false,
-        },
-        p_public_specification_settings: {},
-        p_linked_codes: [],
-        p_inspection_configs: [],
-      },
-    );
-    expect(post).toHaveBeenNthCalledWith(
-      2,
-      '/rpc/save_material_with_safety_inspection_type_configs',
-      {
-        p_id: 'material-1',
-        p_expected_version: 4,
-        p_values: {
-          ...values,
-          specificationOverrideLabels: { 'spec-color': ['Xanh'] },
-          hiddenSpecificationIds: [],
-          images: [],
-        },
-        p_public_display_settings: {
-          basicInfo: true,
-          specifications: true,
-          safetyInspection: false,
-        },
-        p_public_specification_settings: {},
-        p_linked_codes: [],
-        p_inspection_configs: [],
-      },
-    );
-  });
-
-  it('binds model sync approval to both material and model revisions', async () => {
-    post.mockResolvedValue('material-1');
-
-    await applyMaterialModelSync('material-1', 7, '2026-10-19T03:00:00Z');
-
-    expect(post).toHaveBeenCalledWith('/rpc/apply_material_model_sync', {
-      p_id: 'material-1',
-      p_expected_version: 7,
-      p_expected_model_updated_at: '2026-10-19T03:00:00Z',
+  it('tách phân trang và bỏ giá trị trống khỏi bộ lọc', async () => {
+    loadEpsPage.mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 2,
+      pageSize: 20,
     });
+    const filters = { groupId: 'group-1', search: '', page: 2, pageSize: 20 };
+
+    await loadMaterials(filters);
+
+    expect(loadEpsPage).toHaveBeenCalledWith(
+      expect.any(String),
+      { filter: { groupId: 'group-1' } },
+      filters,
+      undefined,
+    );
+  });
+
+  it('tạo mới gửi mẫu, đơn vị giữ và chỉ ảnh riêng của thiết bị', async () => {
+    epsApi.post.mockResolvedValue({ id: 'material-1' });
+
+    await expect(saveMaterial(input)).resolves.toBe('material-1');
+
+    const [url, body] = epsApi.post.mock.calls[0];
+    expect(url).toBe('/materials');
+    expect(body).toMatchObject({
+      modelId: 'model-1',
+      ownerPartyId: 'party-1',
+      placedIntoServiceDate: null,
+      capitalSourceId: null,
+      unitPriceOverride: 0,
+      images: [{ fileId: 'own-file', externalUrl: null, isCover: false }],
+    });
+  });
+
+  it('sửa kèm version và không gửi mẫu hay đơn vị giữ', async () => {
+    await saveMaterial({ ...input, id: 'material-1', expectedVersion: 4 });
+
+    const [url, body, version] = patchEps.mock.calls[0];
+    expect(url).toBe('/materials/material-1');
+    expect(version).toBe(4);
+    expect(body).not.toHaveProperty('modelId');
+    expect(body).not.toHaveProperty('ownerPartyId');
+  });
+
+  it('sửa trong phiếu bàn giao gửi JSON Patch có kiểm tra version', async () => {
+    await saveHandoverMaterial('handover-1', {
+      ...input,
+      id: 'material-1',
+      expectedVersion: 4,
+    });
+
+    const [url, operations] = epsApi.put.mock.calls[0];
+    expect(url).toBe('/handovers/handover-1/materials/material-1');
+    expect(operations[0]).toEqual({ op: 'test', path: '/version', value: 4 });
+  });
+
+  it('chia lô 500 dòng và giữ số dòng theo toàn bộ danh sách', async () => {
+    epsApi.post.mockImplementation(async (_url, body) =>
+      body.items.map((_item: unknown, index: number) => ({
+        rowNumber: index + 1,
+        success: true,
+      })),
+    );
+
+    const results = await createMaterialsBulk(Array(501).fill(values));
+
+    expect(epsApi.post).toHaveBeenCalledTimes(2);
+    expect(results[500].rowNumber).toBe(501);
   });
 });

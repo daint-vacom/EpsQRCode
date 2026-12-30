@@ -6,13 +6,12 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { LoaderCircle } from 'lucide-react';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { createSignedStorageUrl } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { FileIcon } from './file-icon';
 
 interface FileThumbnailProps extends FilePreviewSource {
-  storageBucket?: string;
-  storagePath?: string;
+  fileId: string;
+  loadUrl: (fileId: string) => Promise<string>;
   className?: string;
 }
 
@@ -107,17 +106,16 @@ function PdfThumbnail({
 export function FileThumbnail({
   fileName,
   mimeType,
-  storageBucket,
-  storagePath,
+  fileId,
+  loadUrl,
   className,
 }: FileThumbnailProps) {
   const kind = getFileThumbnailKind({ fileName, mimeType });
-  const canPreview =
-    kind !== 'unsupported' && Boolean(storageBucket && storagePath);
+  const canPreview = kind !== 'unsupported';
   const [previewFailed, setPreviewFailed] = useState(false);
   const signedUrlQuery = useQuery({
-    queryKey: ['file-thumbnail-url', storageBucket, storagePath],
-    queryFn: () => createSignedStorageUrl(storageBucket!, storagePath!),
+    queryKey: ['file-thumbnail-url', fileId],
+    queryFn: () => loadUrl(fileId),
     enabled: canPreview,
     staleTime: 4 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -140,7 +138,7 @@ export function FileThumbnail({
 
   useEffect(() => {
     setPreviewFailed(false);
-  }, [fileName, mimeType, storagePath]);
+  }, [fileName, mimeType, fileId]);
 
   const showFallback =
     !canPreview || previewFailed || signedUrlQuery.isError || textQuery.isError;

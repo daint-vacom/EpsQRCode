@@ -16,7 +16,7 @@ import {
   type SafetyInspectionSummaryOutput,
 } from './safety-inspection-report-xlsx';
 
-const EXPORT_PAGE_SIZE = 500;
+const EXPORT_PAGE_SIZE = 200;
 const STATIC_SHEET_NAMES = new Set([
   'thong ke',
   'summary',
@@ -97,9 +97,9 @@ function findHeaderRow(worksheet: SpreadsheetWorksheet) {
   return bestRow || 4;
 }
 
-function dateCellValue(value: string | null | undefined) {
+function dateCellValue(value: Date | string | null | undefined) {
   if (!value) return null;
-  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
   if (dateOnlyMatch) {
     return new Date(
       Date.UTC(

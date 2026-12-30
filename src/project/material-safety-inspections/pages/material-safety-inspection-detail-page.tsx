@@ -344,7 +344,7 @@ export function MaterialSafetyInspectionDetailPage() {
                 try {
                   await saveMutation.mutateAsync({
                     inspectionId: inspection.id,
-                    materialId: material.id,
+                    expectedVersion: inspection.version,
                     values,
                     attachments,
                     files,

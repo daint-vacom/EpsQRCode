@@ -235,23 +235,11 @@ export function Header() {
     enabled: isProjectShell && Boolean(authUser?.id),
   });
   const account = accountQuery.data;
-  const accountUnitLabel =
-    account?.accountType === 'external'
-      ? intl.formatMessage({ id: 'accounts.fields.externalOrganization' })
-      : account?.accountType === 'eps'
-        ? intl.formatMessage({ id: 'accounts.settings.profile.department' })
-        : intl.formatMessage({ id: 'settings.tabs.organization' });
-  const accountUnitName =
-    account?.accountType === 'external'
-      ? account.externalOrganizationName
-      : account?.accountType === 'eps'
-        ? account.epsDepartmentName
-        : null;
   const accountUnitValue = accountQuery.isPending
     ? intl.formatMessage({ id: 'common.state.loading' })
     : accountQuery.isError && !account
       ? intl.formatMessage({ id: 'accounts.settings.profile.error' })
-      : (accountUnitName ??
+      : (account?.epsDepartmentName ??
         intl.formatMessage({
           id: account
             ? 'accounts.settings.profile.unmapped'
@@ -559,9 +547,11 @@ export function Header() {
                   <ReadonlyAccountOption
                     icon={Building2}
                     label={accountUnitValue}
-                    description={accountUnitLabel}
+                    description={intl.formatMessage({
+                      id: 'accounts.settings.profile.department',
+                    })}
                   />
-                  {account?.accountType === 'eps' && account.epsTeamName ? (
+                  {account?.epsTeamName ? (
                     <ReadonlyAccountOption
                       icon={UsersRound}
                       label={account.epsTeamName}

@@ -77,7 +77,7 @@ export function TagsPage() {
   const queryClient = useQueryClient();
   const workspaceQuery = useQuery({
     queryKey: ['project', 'tags', userId],
-    queryFn: () => loadTagWorkspace(userId!),
+    queryFn: loadTagWorkspace,
     enabled: Boolean(userId),
   });
   const [groupDialogOpen, setGroupDialogOpen] = useState(false);
@@ -131,7 +131,7 @@ export function TagsPage() {
       if (editingGroup) {
         return updateTagGroup(editingGroup.id, values);
       }
-      return createTagGroup(userId, values);
+      return createTagGroup(values);
     },
     onSuccess: async () => {
       toast.success(
@@ -160,7 +160,7 @@ export function TagsPage() {
           intl.formatMessage({ id: 'common.errors.dataNotReady' }),
         );
       if (tag) return updateTag(tag.id, values);
-      return createTag(userId, values);
+      return createTag(values);
     },
     onSuccess: async (_, variables) => {
       toast.success(

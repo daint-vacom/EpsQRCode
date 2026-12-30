@@ -15,7 +15,6 @@ import { useHandoverDocumentColumns } from '@/project/handover/table/handover.co
 import { MaterialGroupFilterSidebar } from '@/project/material-groups/components/material-group-filter-tree';
 import { useMaterialGroupsQuery } from '@/project/material-groups/hooks/use-material-groups';
 import { getMaterialGroupDescendantIds } from '@/project/material-groups/model/material-group-tree';
-import { MATERIAL_MODEL_IMAGES_BUCKET } from '@/project/material-models/api/material-models.api';
 import { useMaterialModelsQuery } from '@/project/material-models/hooks/use-material-models';
 import {
   DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
@@ -48,9 +47,9 @@ import {
   X,
 } from 'lucide-react';
 import { useIntl } from 'react-intl';
-import type { IntlShape } from 'react-intl';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import type { ApiError } from '@/types/api.types';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
 import { toAbsoluteUrl } from '@/lib/helpers';
@@ -258,39 +257,13 @@ function getAllocationChartColor(id: string, index: number) {
   return `hsl(${hue.toFixed(0)} ${saturation}% ${lightness}%)`;
 }
 
-function getExcelImportErrorMessage(error: unknown, intl: IntlShape) {
-  const message = getApiErrorMessage(error);
-  const line = message.match(/Line\s+(\d+)/i)?.[1];
-  if (/invalid or inactive receiving unit/i.test(message) && line) {
-    return intl.formatMessage(
-      { id: 'receipts.errors.excelInvalidRecipient' },
-      { line },
-    );
-  }
-  if (/is inactive and cannot be allocated/i.test(message) && line) {
-    return intl.formatMessage(
-      { id: 'receipts.errors.excelInactiveAllocation' },
-      { line },
-    );
-  }
-  const duplicate = message.match(
-    /Line\s+(\d+)\s+(?:repeats internal code |internal code )(.+?)(?: in this file| already exists in the materials catalog)/i,
-  );
-  if (duplicate) {
-    return intl.formatMessage(
-      { id: 'receipts.errors.excelDuplicateCode' },
-      { line: duplicate[1], code: duplicate[2] },
-    );
-  }
-  if (/duplicate key value/i.test(message)) {
-    return intl.formatMessage({
-      id: 'receipts.errors.excelDuplicateCodeUnknown',
-    });
-  }
-  if (/request ID was already used with different content/i.test(message)) {
-    return intl.formatMessage({ id: 'receipts.errors.excelRequestChanged' });
-  }
-  return message;
+// BE để lý do cụ thể ở `errors` (từng dòng) hoặc `detail`; `message` chỉ là tiêu đề.
+function getReceiptErrorMessage(error: unknown) {
+  const { errors, details } = error as Partial<ApiError>;
+  const rows = Object.values(errors ?? {}).flat();
+  if (rows.length) return rows.slice(0, 5).join(' · ');
+  const detail = (details as { detail?: string } | undefined)?.detail;
+  return detail || getApiErrorMessage(error);
 }
 
 export function MaterialReceiptEditorPage() {
@@ -791,7 +764,7 @@ export function MaterialReceiptEditorPage() {
             materialValues: { ...values, inspectionConfigs: [] },
             images: (model?.images ?? []).map((image) => ({
               ...image,
-              storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
+              isModelImage: true,
             })),
             publicDisplaySettings:
               model?.publicDisplaySettings ??
@@ -1004,7 +977,7 @@ export function MaterialReceiptEditorPage() {
         },
         onError: (error) => {
           setPreview(result);
-          toast.error(getApiErrorMessage(error));
+          toast.error(getReceiptErrorMessage(error));
         },
       },
     );
@@ -1089,7 +1062,7 @@ export function MaterialReceiptEditorPage() {
           },
           onError: (error) => {
             setPreviewDialogOpen(false);
-            toast.error(getApiErrorMessage(error));
+            toast.error(getReceiptErrorMessage(error));
           },
         },
       );
@@ -1168,8 +1141,7 @@ export function MaterialReceiptEditorPage() {
               { replace: true },
             );
           },
-          onError: (error) =>
-            toast.error(getExcelImportErrorMessage(error, intl)),
+          onError: (error) => toast.error(getReceiptErrorMessage(error)),
         },
       );
       return;
@@ -1222,7 +1194,7 @@ export function MaterialReceiptEditorPage() {
             );
           }
         },
-        onError: (error) => toast.error(getApiErrorMessage(error)),
+        onError: (error) => toast.error(getReceiptErrorMessage(error)),
       },
     );
   };
@@ -1255,7 +1227,7 @@ export function MaterialReceiptEditorPage() {
           setActionDialog(null);
           setActionReason('');
         },
-        onError: (error) => toast.error(getApiErrorMessage(error)),
+        onError: (error) => toast.error(getReceiptErrorMessage(error)),
       },
     );
   };
@@ -1270,7 +1242,7 @@ export function MaterialReceiptEditorPage() {
           setDeleteDialogOpen(false);
           navigate(ROUTES.PROJECT.RECEIPTS);
         },
-        onError: (error) => toast.error(getApiErrorMessage(error)),
+        onError: (error) => toast.error(getReceiptErrorMessage(error)),
       },
     );
   };
@@ -1701,7 +1673,7 @@ export function MaterialReceiptEditorPage() {
                     },
                     images: (model?.images ?? []).map((image) => ({
                       ...image,
-                      storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
+                      isModelImage: true,
                     })),
                     publicDisplaySettings:
                       model?.publicDisplaySettings ??

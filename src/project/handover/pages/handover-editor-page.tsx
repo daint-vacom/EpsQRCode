@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ROUTES } from '@/constants/routes';
+import { uploadEpsFile } from '@/features/eps/api/eps-api-client';
 import {
   useCustodiansQuery,
   useHandoverCounterpartyOptionsQuery,
 } from '@/project/custodians/hooks/use-custodians';
-import type { Custodian } from '@/project/custodians/model/custodian';
-import { uploadFilesToFolder } from '@/project/files/api/file-manager.api';
 import { HandoverAttachmentsField } from '@/project/handover/components/handover-attachments-field';
 import { HandoverPartyCard } from '@/project/handover/components/handover-party-card';
 import { HandoverSenderMaterialDrawer } from '@/project/handover/components/handover-sender-material-drawer';
@@ -98,6 +97,7 @@ import type {
   HandoverMode,
   HandoverType,
 } from '../model/handover';
+import { isExternalAllocation } from '../model/handover';
 import type { HandoverFormValues } from '../model/handover-form-schema';
 import { HANDOVER_PERMISSION_CODES } from '../model/handover-permissions';
 import { HandoverDetailPage } from './handover-detail-page';
@@ -127,14 +127,7 @@ function materialDrawerModel(material: Material): MaterialModel {
     manufacturer: snapshot.manufacturer,
     unit: snapshot.unit,
     unitPriceDefault: snapshot.unitPriceDefault,
-    images: material.modelImages.map((image) => ({
-      id: image.id,
-      storagePath: image.storagePath,
-      externalUrl: image.externalUrl,
-      url: image.url ?? '',
-      sortOrder: image.sortOrder,
-      isCover: image.isCover,
-    })),
+    images: material.modelImages,
     imageUrl: material.modelImageUrl ?? null,
     description: snapshot.description,
     externalCodes: snapshot.externalCodes,
@@ -169,16 +162,6 @@ function isWarehouseHandoverMode(
   value: string | null | undefined,
 ): value is WarehouseHandoverMode {
   return value === 'warehouse_allocation' || value === 'warehouse_request';
-}
-
-function representsParty(party: Custodian, userId: string | null) {
-  return Boolean(
-    party.canRepresent ||
-    (userId &&
-      (party.accountUserId === userId ||
-        party.accountUserIds.includes(userId) ||
-        party.representativeUserId === userId)),
-  );
 }
 
 function latestHistoryEntry(
@@ -239,7 +222,8 @@ function getSignatureInfo(
         ? currentEntries.some((entry) => entry.action === 'sent') ||
           ['completed', 'rejected'].includes(document.status)
         : document.status === 'completed' &&
-          (document.mode !== 'standard' || document.recipientHasQrAccount);
+          (document.mode !== 'standard' || document.recipientHasQrAccount) &&
+          !isExternalAllocation(document);
   return {
     state: signedByStatus ? ('signed' as const) : ('pending' as const),
     entry: undefined,
@@ -257,7 +241,8 @@ export function HandoverEditorPage() {
   const requestedMode = searchParams.get('mode');
   const warehouseIdFromUrl = searchParams.get('warehouseId') ?? '';
   const recipientPartyIdFromUrl = searchParams.get('recipientPartyId') ?? '';
-  const { userId, hasPermission } = useUser();
+  const { user, hasPermission } = useUser();
+  const isAdmin = Boolean(user?.isAdmin);
   const { isPermissionsPending } = useWorkspace();
   const canManage = hasPermission(HANDOVER_PERMISSION_CODES.manage);
   const canView = hasPermission(HANDOVER_PERMISSION_CODES.view);
@@ -333,7 +318,7 @@ export function HandoverEditorPage() {
   );
   const [materialDrawerId, setMaterialDrawerId] = useState<string | null>(null);
   const [uploadedAttachments, setUploadedAttachments] = useState<
-    HandoverAttachment[]
+    Omit<HandoverAttachment, 'id' | 'url'>[]
   >([]);
   const approvalActionsTargetRef = useRef<HTMLDivElement>(null);
   const [recipientReviewTarget, setRecipientReviewTarget] =
@@ -403,12 +388,22 @@ export function HandoverEditorPage() {
     [warehousesQuery.data],
   );
   const requestWarehouse = receiptQuery.data?.warehouse;
+  const representedWarehouseIds = useMemo(
+    () =>
+      new Set(
+        (custodiansQuery.data ?? [])
+          .filter((party) => party.type === 'warehouse' && party.canRepresent)
+          .map((party) => party.id),
+      ),
+    [custodiansQuery.data],
+  );
   const allowedWarehouses = useMemo(() => {
     const visibleWarehouses = warehouses.filter(
       (warehouse) =>
         warehouse.isActive &&
         (mode === 'warehouse_request' ||
-          warehouse.accountUserIds.includes(userId ?? '')),
+          isAdmin ||
+          representedWarehouseIds.has(warehouse.id)),
     );
     if (
       mode === 'warehouse_request' &&
@@ -424,12 +419,12 @@ export function HandoverEditorPage() {
         address: '',
         accountUserIds: [],
         isActive: true,
-        createdAt: '',
-        updatedAt: '',
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
       });
     }
     return visibleWarehouses;
-  }, [mode, requestWarehouse, userId, warehouses]);
+  }, [isAdmin, mode, representedWarehouseIds, requestWarehouse, warehouses]);
   const warehouseSelectItems = useMemo<WarehouseSelectItem[]>(
     () =>
       allowedWarehouses.map(({ id: warehouseId, code, name, address }) => ({
@@ -440,6 +435,13 @@ export function HandoverEditorPage() {
       })),
     [allowedWarehouses],
   );
+  // ADMIN không đại diện kho thì chỉ lập được phiếu phân bổ cho đơn vị ngoài.
+  const warehouseSenderId = form.watch('senderPartyId');
+  const isExternalRecipientOnly = Boolean(
+    mode === 'warehouse_allocation' &&
+    warehouseSenderId &&
+    !representedWarehouseIds.has(warehouseSenderId),
+  );
   const warehouseRecipientParties = useMemo(
     () =>
       custodianList.filter(
@@ -447,11 +449,12 @@ export function HandoverEditorPage() {
           party.isActive &&
           (!recipientPartyIdFromUrl || party.id === recipientPartyIdFromUrl) &&
           (mode === 'warehouse_request'
-            ? representsParty(party, userId)
-            : party.accountUserId !== null ||
-              party.representativeUserId !== null),
+            ? party.canRepresent
+            : party.type === 'external' ||
+              (!isExternalRecipientOnly &&
+                party.representativeUserId !== null)),
       ),
-    [custodianList, mode, recipientPartyIdFromUrl, userId],
+    [custodianList, isExternalRecipientOnly, mode, recipientPartyIdFromUrl],
   );
   const setWarehouseSender = useCallback(
     (warehouseId: string, shouldDirty = true) => {
@@ -887,34 +890,26 @@ export function HandoverEditorPage() {
       try {
         let attachmentFileIds = values.attachmentFileIds;
         if (pendingAttachmentFiles.length > 0) {
-          if (!userId) {
-            throw new Error(
-              intl.formatMessage({
-                id: 'project.handover.errors.missingUploader',
-              }),
-            );
-          }
           setIsUploading(true);
           try {
-            const fileIds = await uploadFilesToFolder(
-              null,
-              userId,
-              pendingAttachmentFiles,
+            const uploaded = await Promise.all(
+              pendingAttachmentFiles.map(async (file) => {
+                const stored = await uploadEpsFile(
+                  file,
+                  'material-handover-attachment',
+                );
+                return {
+                  fileId: stored.id,
+                  fileName: stored.fileName,
+                  mimeType: file.type || 'application/octet-stream',
+                  sizeBytes: stored.size,
+                };
+              }),
             );
-            if (fileIds.length !== pendingAttachmentFiles.length) {
-              throw new Error(
-                intl.formatMessage({
-                  id: 'project.handover.errors.uploadIncomplete',
-                }),
-              );
-            }
-            const uploaded = pendingAttachmentFiles.map((file, index) => ({
-              fileId: fileIds[index],
-              fileName: file.name,
-              mimeType: file.type || 'application/octet-stream',
-              sizeBytes: file.size,
-            }));
-            attachmentFileIds = [...attachmentFileIds, ...fileIds];
+            attachmentFileIds = [
+              ...attachmentFileIds,
+              ...uploaded.map((attachment) => attachment.fileId),
+            ];
             form.setValue('attachmentFileIds', attachmentFileIds, {
               shouldDirty: true,
             });
@@ -932,6 +927,7 @@ export function HandoverEditorPage() {
           plannedDate: values.plannedDate,
           note: values.note,
           items: values.items,
+          attachmentFileIds,
           ...(isEdit ? { expectedVersion: document?.version } : {}),
         };
         const standardValues = {
@@ -1011,7 +1007,6 @@ export function HandoverEditorPage() {
       saveOpenHandoverEdit,
       saveHandover,
       saveWarehouseHandover,
-      userId,
     ],
   );
 

@@ -26,7 +26,6 @@ import {
   MATERIAL_LABEL_SELECTION_STATE_KEY,
   storeMaterialLabelSelection,
 } from '@/project/material-labels/utils/material-label-print-selection';
-import { MATERIAL_MODEL_IMAGES_BUCKET } from '@/project/material-models/api/material-models.api';
 import { MaterialSafetyInspectionSchedules } from '@/project/material-safety-inspections/components/material-safety-inspection-schedules';
 import { MaterialSafetyInspectionsPanel } from '@/project/material-safety-inspections/components/material-safety-inspections-panel';
 import { useIntl } from 'react-intl';
@@ -34,7 +33,6 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { formatDate } from '@/lib/date';
 import { getApiErrorMessage } from '@/lib/errors';
 import { navigateBackOrFallback } from '@/lib/navigation';
-import { createSignedStorageUrl } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -499,14 +497,11 @@ function MaterialGalleryCard({
   const intl = useIntl();
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [slides, setSlides] = useState<GallerySlide[]>([]);
   const sourceImages = useMemo(() => {
     if (!material) return publicImages ?? [];
     const modelImages = material.useModelImages
       ? material.modelImages.map((image) => ({
           ...image,
-          storageBucket: MATERIAL_MODEL_IMAGES_BUCKET,
-          url: image.url ?? image.externalUrl ?? '',
           isCover: material.images.some((ownImage) => ownImage.isCover)
             ? false
             : image.isCover,
@@ -515,45 +510,20 @@ function MaterialGalleryCard({
     return [...modelImages, ...material.images];
   }, [material, publicImages]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setActiveIndex(0);
-
-    if (sourceImages.length === 0) {
-      setSlides([]);
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    void Promise.all(
+  const slides = useMemo<GallerySlide[]>(
+    () =>
       [...sourceImages]
         .sort(
           (first, second) =>
             Number(second.isCover) - Number(first.isCover) ||
             first.sortOrder - second.sortOrder,
         )
-        .map(async (image) => {
-          const src =
-            image.externalUrl ||
-            image.url ||
-            (image.storagePath && image.storageBucket
-              ? await createSignedStorageUrl(
-                  image.storageBucket,
-                  image.storagePath,
-                  3600,
-                ).catch(() => '')
-              : '');
-          return src ? { src, alt: title, imageFit: 'contain' as const } : null;
-        }),
-    ).then((resolved) => {
-      if (!cancelled) setSlides(resolved.filter((slide) => slide !== null));
-    });
+        .filter((image) => image.url)
+        .map((image) => ({ src: image.url, alt: title, imageFit: 'contain' })),
+    [sourceImages, title],
+  );
 
-    return () => {
-      cancelled = true;
-    };
-  }, [material?.id, sourceImages, title]);
+  useEffect(() => setActiveIndex(0), [material?.id, sourceImages]);
 
   const activeImage = slides[activeIndex];
 

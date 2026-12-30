@@ -56,8 +56,8 @@ export function useSavedViews<TFilters extends object>({
       }
 
       return view
-        ? updateSavedView(userId, view, name, config)
-        : createSavedView(userId, resource, name, config);
+        ? updateSavedView(view, name, config)
+        : createSavedView(resource, name, config);
     },
     onSuccess: async (view) => {
       setActiveViewId(view.id);

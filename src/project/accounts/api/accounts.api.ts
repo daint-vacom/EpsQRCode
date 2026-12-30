@@ -1,130 +1,131 @@
 import {
+  EPS_MAX_PAGE_SIZE,
   epsApi,
   epsGraphql,
   loadAllEpsNodes,
+  loadEpsPage,
   patchEps,
 } from '@/features/eps/api/eps-api-client';
 import { getEpsSession } from '@/features/eps/api/eps-auth.api';
-import {
-  assertSupabaseConfigured,
-  supabaseApi,
-  supabaseFunctionApi,
-} from '@/lib/supabase';
 import type {
   Account,
   AccountFilterSummary,
   AccountFormValues,
-  AccountRole,
   AccountRoleOption,
-  AccountType,
   AccountWarehouseOption,
   ExternalOrganization,
   ExternalOrganizationFilterSummary,
   ExternalOrganizationFormValues,
-  FakeEpsEmployee,
   MyQrCodeAccount,
 } from '../model/account';
 
-interface AccountRow {
-  user_id: string;
-  username: string | null;
-  display_name: string;
-  account_type: AccountType | null;
-  eps_employee_id: string | null;
-  eps_employee_name: string | null;
-  eps_department_id: string | null;
-  eps_department_name: string | null;
-  eps_team_id: string | null;
-  eps_team_name: string | null;
-  external_organization_id: string | null;
-  external_organization_name: string | null;
+type AccountNode = {
+  employeeId: string;
+  userName: string;
+  employeeName: string;
+  departmentId: string | null;
+  departmentName: string | null;
+  teamId: string | null;
+  teamName: string | null;
   status: Account['status'];
-  role_ids: string[];
-  roles: AccountRole[];
-  warehouse_ids: string[];
-  warehouse_names: string[];
+  roles: (Account['roles'][number] & { id: string })[];
+  warehouses: { id: string; name: string }[];
+};
+
+const ACCOUNTS_QUERY = `
+  query QrCodeAccounts($filter: QrCodeAccountFilters, $first: Int, $skip: Int) {
+    qrCodeAccounts(filter: $filter, first: $first, skip: $skip) {
+      totalCount
+      nodes {
+        employeeId userName employeeName
+        departmentId departmentName teamId teamName status
+        roles { id name color }
+        warehouses { id name }
+      }
+    }
+  }
+`;
+
+export async function loadAccountPage(
+  search: string,
+  page: number,
+  pageSize: number,
+  signal?: AbortSignal,
+): Promise<{ items: Account[]; total: number }> {
+  const { items, total } = await loadEpsPage<AccountNode>(
+    ACCOUNTS_QUERY,
+    { filter: { search: search.trim() || null } },
+    { page, pageSize },
+    signal,
+  );
+  return {
+    total,
+    items: items.map((node) => ({
+      userId: node.employeeId,
+      username: node.userName,
+      displayName: node.employeeName,
+      epsDepartmentId: node.departmentId,
+      epsDepartmentName: node.departmentName,
+      epsTeamId: node.teamId,
+      epsTeamName: node.teamName,
+      status: node.status,
+      roleIds: node.roles.map((role) => role.id),
+      roles: node.roles,
+      warehouseIds: node.warehouses.map((warehouse) => warehouse.id),
+      warehouseNames: node.warehouses.map((warehouse) => warehouse.name),
+    })),
+  };
 }
 
-function request<T>(promise: Promise<unknown>) {
-  return promise as Promise<T>;
-}
-
-function rpc<T>(name: string, body: Record<string, unknown>) {
-  return request<T>(supabaseApi.post(`/rpc/${name}`, body));
-}
-
+/** Trang tài khoản lọc tại chỗ nên tải hết danh sách. */
 export async function loadAccounts(search = ''): Promise<Account[]> {
-  assertSupabaseConfigured();
-  const rows = await rpc<AccountRow[]>('list_qrcode_accounts', {
-    p_search: search.trim() || null,
-  });
-  return rows.map((row) => ({
-    userId: row.user_id,
-    username: row.username,
-    displayName: row.display_name,
-    accountType: row.account_type ?? 'unmapped',
-    epsEmployeeId: row.eps_employee_id,
-    epsEmployeeName: row.eps_employee_name,
-    epsDepartmentId: row.eps_department_id,
-    epsDepartmentName: row.eps_department_name,
-    epsTeamId: row.eps_team_id,
-    epsTeamName: row.eps_team_name,
-    externalOrganizationId: row.external_organization_id,
-    externalOrganizationName: row.external_organization_name,
-    status: row.status,
-    roleIds: row.role_ids ?? [],
-    roles: row.roles,
-    warehouseIds: row.warehouse_ids ?? [],
-    warehouseNames: row.warehouse_names ?? [],
-  }));
+  const accounts: Account[] = [];
+  for (let page = 1; ; page += 1) {
+    const { items, total } = await loadAccountPage(
+      search,
+      page,
+      EPS_MAX_PAGE_SIZE,
+    );
+    accounts.push(...items);
+    if (items.length === 0 || accounts.length >= total) return accounts;
+  }
 }
 
 export async function loadAccountFilterSummary(
   filters: { search?: string; organizationId?: string } = {},
   signal?: AbortSignal,
 ): Promise<AccountFilterSummary> {
-  assertSupabaseConfigured();
-  return request<AccountFilterSummary>(
-    supabaseApi.post(
-      '/rpc/get_qrcode_account_filter_summary',
-      {
-        p_filters: {
-          search: filters.search?.trim() || null,
-          organizationId: filters.organizationId || null,
-        },
+  const { qrCodeAccountFilterSummary } = await epsGraphql<{
+    qrCodeAccountFilterSummary: AccountFilterSummary;
+  }>(
+    `query ($filter: QrCodeAccountFilters) {
+      qrCodeAccountFilterSummary(filter: $filter) {
+        total active suspended deactivated
+      }
+    }`,
+    {
+      filter: {
+        search: filters.search?.trim() || null,
+        organizationId: filters.organizationId || null,
       },
-      { signal },
-    ),
+    },
+    signal,
   );
+  return qrCodeAccountFilterSummary;
 }
 
 /** BE kết thúc phiên ngay khi nhân viên hoặc tài khoản ngừng hoạt động. */
 export async function loadMyQrCodeAccount(): Promise<MyQrCodeAccount> {
   const me = await getEpsSession();
   return {
-    userId: me.employeeId,
     username: me.userName,
     displayName: me.employeeName,
-    accountType: 'eps',
     status: 'active',
     roles: me.roleDetails,
-    epsEmployeeId: me.employeeId,
     epsEmployeeCode: me.employeeCode,
-    epsEmployeeName: me.employeeName,
-    epsEmploymentStatus: 'active',
     epsDepartmentName: me.departmentName,
     epsTeamName: me.teamName,
-    externalOrganizationName: null,
   };
-}
-
-export async function loadFakeEpsDirectory(
-  search = '',
-): Promise<FakeEpsEmployee[]> {
-  assertSupabaseConfigured();
-  return rpc<FakeEpsEmployee[]>('list_fake_eps_directory', {
-    p_search: search.trim() || null,
-  });
 }
 
 const EXTERNAL_ORGANIZATIONS_QUERY = `
@@ -167,55 +168,26 @@ export async function loadExternalOrganizationFilterSummary(
 }
 
 export async function loadAccountRoleOptions(): Promise<AccountRoleOption[]> {
-  assertSupabaseConfigured();
-  return rpc<AccountRoleOption[]>('list_account_role_options', {});
+  const { accountRoleOptions } = await epsGraphql<{
+    accountRoleOptions: AccountRoleOption[];
+  }>('{ accountRoleOptions { id code name isSystem } }');
+  return accountRoleOptions;
 }
 
 export async function loadAccountWarehouseOptions(): Promise<
   AccountWarehouseOption[]
 > {
-  assertSupabaseConfigured();
-  return rpc<AccountWarehouseOption[]>('list_account_warehouse_options', {});
+  const { accountWarehouseOptions } = await epsGraphql<{
+    accountWarehouseOptions: AccountWarehouseOption[];
+  }>('{ accountWarehouseOptions { id code name address } }');
+  return accountWarehouseOptions;
 }
 
 export async function saveAccountAccess(
-  userId: string,
+  employeeId: string,
   values: AccountFormValues,
 ): Promise<void> {
-  assertSupabaseConfigured();
-  await rpc<void>('save_account_access', {
-    p_user_id: userId,
-    p_account_type: values.accountType,
-    p_eps_employee_id:
-      values.accountType === 'eps' ? values.epsEmployeeId : null,
-    p_external_organization_id:
-      values.accountType === 'external' ? values.externalOrganizationId : null,
-    p_display_name: values.displayName.trim() || null,
-    p_status: values.status,
-    p_role_ids: values.roleIds,
-    p_warehouse_ids: values.warehouseIds,
-  });
-}
-
-export async function createAccount(values: AccountFormValues): Promise<void> {
-  assertSupabaseConfigured();
-  await request<void>(
-    supabaseFunctionApi.post('/account-management', {
-      action: 'create',
-      accountType: values.accountType,
-      epsEmployeeId: values.accountType === 'eps' ? values.epsEmployeeId : null,
-      externalOrganizationId:
-        values.accountType === 'external'
-          ? values.externalOrganizationId
-          : null,
-      displayName: values.displayName,
-      username: values.username,
-      password: values.password,
-      status: values.status,
-      roleIds: values.roleIds,
-      warehouseIds: values.warehouseIds,
-    }),
-  );
+  await epsApi.put(`/accounts/${employeeId}/access`, values);
 }
 
 export async function saveExternalOrganization(

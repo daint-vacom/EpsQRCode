@@ -206,26 +206,7 @@ export function useMaterialHistoryQuery(id: string, enabled = true) {
 export function useSaveMaterialMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      id,
-      expectedVersion,
-      values,
-      images,
-      previousImages,
-      publicDisplaySettings,
-      publicSpecificationSettings,
-      inspectionConfigs,
-    }: SaveMaterialInput) =>
-      saveMaterial(
-        id,
-        expectedVersion,
-        values,
-        images,
-        previousImages,
-        publicDisplaySettings,
-        publicSpecificationSettings,
-        inspectionConfigs,
-      ),
+    mutationFn: (input: SaveMaterialInput) => saveMaterial(input),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: materialKeys.all }),

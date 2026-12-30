@@ -69,10 +69,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { SearchInput } from '@/components/ui/inputs/search-input';
 import { PageHeader } from '@/components/ui/page-header';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import {
-  useWarehouseStockReceiptCodesQuery,
-  useWarehouseStockSummaryQuery,
-} from '../hooks/use-warehouse-stock';
+import { useWarehouseStockSummaryQuery } from '../hooks/use-warehouse-stock';
 
 const PAGE_SIZE = 25;
 const EMPTY_PENDING_AVAILABILITY_IDS: ReadonlySet<string> = new Set();
@@ -221,19 +218,7 @@ export function WarehouseStockPage() {
     summaryFilters,
     queryEnabled,
   );
-  const rawItems = materialsQuery.data?.items ?? EMPTY_MATERIALS;
-  const receiptCodesQuery = useWarehouseStockReceiptCodesQuery(
-    rawItems.map((material) => material.id),
-    stockQueryEnabled && canViewReceipts && !showGroups,
-  );
-  const items = useMemo(
-    () =>
-      rawItems.map((material) => ({
-        ...material,
-        receiptCode: receiptCodesQuery.data?.[material.id] ?? null,
-      })),
-    [rawItems, receiptCodesQuery.data],
-  );
+  const items = materialsQuery.data?.items ?? EMPTY_MATERIALS;
   const total = materialsQuery.data?.total ?? 0;
   const groupNameById = useMemo(
     () =>
@@ -405,9 +390,7 @@ export function WarehouseStockPage() {
     setGroupPagination((pagination) => ({ ...pagination, pageIndex: 0 }));
     setGroupKey(undefined);
   };
-  const materialError = showGroups
-    ? null
-    : (materialsQuery.error ?? receiptCodesQuery.error);
+  const materialError = showGroups ? null : materialsQuery.error;
   const catalogError =
     groupsQuery.error ?? partiesQuery.error ?? stockSummaryQuery.error;
 
@@ -494,15 +477,13 @@ export function WarehouseStockPage() {
               ((stockQueryEnabled && materialsQuery.isPending) ||
                 groupsQuery.isPending ||
                 partiesQuery.isPending ||
-                stockSummaryQuery.isPending ||
-                receiptCodesQuery.isFetching))
+                stockSummaryQuery.isPending))
           }
           isFetching={
             materialsQuery.isFetching ||
             groupsQuery.isFetching ||
             partiesQuery.isFetching ||
-            stockSummaryQuery.isFetching ||
-            receiptCodesQuery.isFetching
+            stockSummaryQuery.isFetching
           }
           emptyMessage={emptyMessage}
           tableLayout={MATERIAL_TABLE_LAYOUT}
@@ -636,9 +617,6 @@ export function WarehouseStockPage() {
                       onRetry={() => {
                         if (stockQueryEnabled && !showGroups) {
                           void materialsQuery.refetch();
-                          if (canViewReceipts && rawItems.length > 0) {
-                            void receiptCodesQuery.refetch();
-                          }
                         }
                         void groupsQuery.refetch();
                         void partiesQuery.refetch();

@@ -1,20 +1,17 @@
 import { useMemo, useState } from 'react';
 import { FilterCountChips } from '@/project/shared/filter-count-chips';
-import { ProjectFilterModeSwitcher } from '@/project/shared/project-filter-mode.generated';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getCoreRowModel,
   getPaginationRowModel,
   useReactTable,
 } from '@tanstack/react-table';
-import { Plus } from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { toast } from 'sonner';
 import { PROJECT_FEATURE_ICONS } from '@/config/project-feature-icons';
 import { getApiErrorMessage } from '@/lib/errors';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
-import { Button } from '@/components/ui/button';
 import { Card, CardFooter, CardTable } from '@/components/ui/card';
 import { DataGrid } from '@/components/ui/data-grid';
 import { DataGridHeader } from '@/components/ui/data-grid-header';
@@ -29,13 +26,10 @@ import type { SelectOption } from '@/components/ui/option-select';
 import { PageHeader } from '@/components/ui/page-header';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import {
-  createAccount,
   loadAccountFilterSummary,
   loadAccountRoleOptions,
   loadAccounts,
   loadAccountWarehouseOptions,
-  loadExternalOrganizations,
-  loadFakeEpsDirectory,
   saveAccountAccess,
 } from '../api/accounts.api';
 import {
@@ -55,8 +49,6 @@ import {
 } from '../table/account.columns.generated';
 
 interface AccountFormOptions {
-  epsEmployees: Awaited<ReturnType<typeof loadFakeEpsDirectory>>;
-  externalOrganizations: Awaited<ReturnType<typeof loadExternalOrganizations>>;
   roles: Awaited<ReturnType<typeof loadAccountRoleOptions>>;
   warehouses: Awaited<ReturnType<typeof loadAccountWarehouseOptions>>;
 }
@@ -73,30 +65,10 @@ export function AccountsPage() {
   const canManage = hasPermission(ACCOUNT_PERMISSION_CODES.manage);
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({
-    type: NO_FILTER,
     status: NO_FILTER,
     organization: NO_FILTER,
   });
-  const filterModes = [
-    {
-      value: 'status' as const,
-      label: intl.formatMessage({
-        id: 'project.management.filters.status',
-      }),
-    },
-    {
-      value: 'type' as const,
-      label: intl.formatMessage({
-        id: 'project.management.filters.accountType',
-      }),
-    },
-  ];
-  const [selectedFilterMode, setFilterMode] =
-    useState<(typeof filterModes)[number]['value']>();
-  const filterMode = selectedFilterMode ?? filterModes[0].value;
-  const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
-  const createForm = useAccountForm({ defaultValues: accountDefaultValues });
   const editForm = useAccountForm({ defaultValues: accountDefaultValues });
 
   const accountsQuery = useQuery({
@@ -121,40 +93,22 @@ export function AccountsPage() {
   const optionsQuery = useQuery({
     queryKey: ['project', 'accounts', 'form-options'],
     queryFn: async (): Promise<AccountFormOptions> => {
-      const [epsEmployees, externalOrganizations, roles, warehouses] =
-        await Promise.all([
-          loadFakeEpsDirectory(),
-          loadExternalOrganizations(true),
-          loadAccountRoleOptions(),
-          loadAccountWarehouseOptions(),
-        ]);
-      return { epsEmployees, externalOrganizations, roles, warehouses };
+      const [roles, warehouses] = await Promise.all([
+        loadAccountRoleOptions(),
+        loadAccountWarehouseOptions(),
+      ]);
+      return { roles, warehouses };
     },
     enabled: Boolean(userId) && !isPermissionsPending && canManage,
     staleTime: 60_000,
   });
 
   const saveMutation = useMutation({
-    mutationFn: async (input: {
-      userId: string | null;
-      values: AccountFormValues;
-    }) => {
-      if (input.userId) return saveAccountAccess(input.userId, input.values);
-      return createAccount(input.values);
-    },
-    onSuccess: async (_result, input) => {
-      toast.success(
-        intl.formatMessage({
-          id: input.userId
-            ? 'accounts.toasts.updated'
-            : 'accounts.toasts.created',
-        }),
-      );
-      if (input.userId) setEditing(null);
-      else {
-        setCreateOpen(false);
-        createForm.reset(accountDefaultValues);
-      }
+    mutationFn: (input: { userId: string; values: AccountFormValues }) =>
+      saveAccountAccess(input.userId, input.values),
+    onSuccess: async () => {
+      toast.success(intl.formatMessage({ id: 'accounts.toasts.updated' }));
+      setEditing(null);
       await queryClient.invalidateQueries({
         queryKey: ['project', 'accounts'],
       });
@@ -169,30 +123,11 @@ export function AccountsPage() {
   });
 
   const accountOptions = optionsQuery.data;
-  const epsEmployeeIdOptions: SelectOption[] = (
-    accountOptions?.epsEmployees ?? []
-  ).map((employee) => {
-    return {
-      value: employee.id,
-      label: `${employee.display_name} · ${employee.employee_code} — ${employee.department_name}${employee.team_name ? ` / ${employee.team_name}` : ''}`,
-      disabled:
-        employee.employment_status !== 'active' ||
-        (employee.linked_user_id !== null &&
-          employee.linked_user_id !== editing?.userId),
-    };
-  });
-  const externalOrganizationIdOptions: SelectOption[] = (
-    accountOptions?.externalOrganizations ?? []
-  ).map((organization) => ({
-    value: organization.id,
-    label: `${organization.name} · ${organization.code}`,
-    disabled: !organization.isActive,
-  }));
   const roleIdsOptions: MultiSelectOption[] = (accountOptions?.roles ?? []).map(
     (role) => ({
       value: role.id,
       label: role.name,
-      disabled: role.is_system,
+      disabled: role.isSystem,
     }),
   );
   const warehouseIdsOptions: MultiSelectOption[] = (
@@ -205,10 +140,8 @@ export function AccountsPage() {
   const filterOptions = useMemo(() => {
     const organizations = new Map<string, string>();
     for (const account of accountsQuery.data ?? EMPTY_ACCOUNTS) {
-      const organizationId =
-        account.externalOrganizationId ?? account.epsDepartmentId;
-      const organizationName =
-        account.externalOrganizationName ?? account.epsDepartmentName;
+      const organizationId = account.epsDepartmentId;
+      const organizationName = account.epsDepartmentName;
       if (organizationId && organizationName)
         organizations.set(organizationId, organizationName);
     }
@@ -217,16 +150,6 @@ export function AccountsPage() {
         .sort((left, right) => left[1].localeCompare(right[1], 'vi'))
         .map(([value, label]) => ({ value, label }));
     return {
-      types: [
-        {
-          value: NO_FILTER,
-          label: intl.formatMessage({ id: 'accounts.filters.allTypes' }),
-        },
-        ...(['eps', 'external', 'unmapped'] as const).map((value) => ({
-          value,
-          label: intl.formatMessage({ id: `accounts.types.${value}` }),
-        })),
-      ],
       statuses: [
         {
           value: NO_FILTER,
@@ -251,17 +174,12 @@ export function AccountsPage() {
 
   const filteredAccounts = useMemo(
     () =>
-      (accountsQuery.data ?? EMPTY_ACCOUNTS).filter((account) => {
-        const organizationId =
-          account.externalOrganizationId ?? account.epsDepartmentId;
-        return (
-          (filters.type === NO_FILTER ||
-            account.accountType === filters.type) &&
+      (accountsQuery.data ?? EMPTY_ACCOUNTS).filter(
+        (account) =>
           (filters.status === NO_FILTER || account.status === filters.status) &&
           (filters.organization === NO_FILTER ||
-            organizationId === filters.organization)
-        );
-      }),
+            account.epsDepartmentId === filters.organization),
+      ),
     [accountsQuery.data, filters],
   );
   const hasActiveFilters = Object.values(filters).some(
@@ -283,7 +201,7 @@ export function AccountsPage() {
     state: { columnPinning: ACCOUNT_COLUMN_PINNING },
   });
 
-  const submit = (userId: string | null, values: AccountFormValues) => {
+  const submit = (userId: string, values: AccountFormValues) => {
     if (!canManage) return;
     saveMutation.mutate({ userId, values });
   };
@@ -292,20 +210,6 @@ export function AccountsPage() {
     <PageHeader
       title={intl.formatMessage({ id: 'accounts.page.title' })}
       icon={PROJECT_FEATURE_ICONS.accounts}
-      actions={
-        canManage ? (
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            disabled={optionsQuery.isPending || optionsQuery.isError}
-            onClick={() => setCreateOpen(true)}
-          >
-            <Plus />
-            {intl.formatMessage({ id: 'accounts.actions.create' })}
-          </Button>
-        ) : null
-      }
     />
   );
 
@@ -313,93 +217,35 @@ export function AccountsPage() {
     <div className="flex h-full min-h-0 flex-col gap-admin-page-section p-4 lg:p-5">
       {pageHeader}
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <ProjectFilterModeSwitcher
-          value={filterMode}
-          onValueChange={(value) => {
-            setFilterMode(
-              filterModes.find((option) => option.value === value)?.value,
-            );
-            setFilters((current) => ({
-              ...current,
-              status: NO_FILTER,
-              type: NO_FILTER,
-            }));
-            table.setPageIndex(0);
-          }}
-          options={filterModes}
-          className="shrink-0"
-          disabled={!canView || isPermissionsPending}
-        />
-        <span
-          className="hidden h-5 w-px bg-border sm:block"
-          aria-hidden="true"
-        />
-
         <FilterCountChips
           ariaLabel={intl.formatMessage({
-            id:
-              filterMode === 'type'
-                ? 'project.management.filters.accountType'
-                : 'project.management.filters.status',
+            id: 'project.management.filters.status',
           })}
-          value={
-            (filterMode === 'status' ? filters.status : filters.type) ===
-            NO_FILTER
-              ? ''
-              : filterMode === 'status'
-                ? filters.status
-                : filters.type
-          }
+          value={filters.status === NO_FILTER ? '' : filters.status}
           onValueChange={(value) => {
             setFilters((current) => ({
               ...current,
-              [filterMode]: value || NO_FILTER,
+              status: value || NO_FILTER,
             }));
             table.setPageIndex(0);
           }}
           disabled={!canView || isPermissionsPending}
-          options={
-            filterMode === 'status'
-              ? [
-                  {
-                    value: '',
-                    label: intl.formatMessage({
-                      id: 'project.management.filters.all',
-                    }),
-                    count: summary?.total,
-                  },
-                  ...(['active', 'suspended', 'deactivated'] as const).map(
-                    (value) => ({
-                      value,
-                      label: intl.formatMessage({
-                        id: `accounts.status.${value}`,
-                      }),
-                      count: summary?.[value],
-                    }),
-                  ),
-                ]
-              : [
-                  {
-                    value: '',
-                    label: intl.formatMessage({
-                      id: 'project.management.filters.all',
-                    }),
-                    count: summary?.total,
-                  },
-                  ...(['eps', 'external', 'unmapped'] as const).map(
-                    (value) => ({
-                      value,
-                      label: intl.formatMessage({
-                        id: `accounts.types.${value}`,
-                      }),
-                      count:
-                        value === 'unmapped'
-                          ? summary?.unmapped
-                          : summary?.[value],
-                    }),
-                  ),
-                ]
-          }
+          options={[
+            {
+              value: '',
+              label: intl.formatMessage({
+                id: 'project.management.filters.all',
+              }),
+              count: summary?.total,
+            },
+            ...(['active', 'suspended', 'deactivated'] as const).map(
+              (value) => ({
+                value,
+                label: intl.formatMessage({ id: `accounts.status.${value}` }),
+                count: summary?.[value],
+              }),
+            ),
+          ]}
         />
       </div>
       {canManage && optionsQuery.isError ? (
@@ -495,34 +341,22 @@ export function AccountsPage() {
       </DataGrid>
 
       {accountOptions ? (
-        <>
-          <AccountFormDialog
-            open={createOpen}
-            onOpenChange={setCreateOpen}
-            mode="create"
-            form={createForm}
-            onSubmit={(values) => submit(null, values)}
-            isSaving={saveMutation.isPending}
-            epsEmployeeIdOptions={epsEmployeeIdOptions}
-            externalOrganizationIdOptions={externalOrganizationIdOptions}
-            roleIdsOptions={roleIdsOptions}
-            warehouseIdsOptions={warehouseIdsOptions}
-            title={intl.formatMessage({ id: 'accounts.dialog.createTitle' })}
-          />
-          <AccountFormDialog
-            open={editing !== null}
-            onOpenChange={(open) => !open && setEditing(null)}
-            mode="edit"
-            form={editForm}
-            onSubmit={(values) => editing && submit(editing.userId, values)}
-            isSaving={saveMutation.isPending}
-            epsEmployeeIdOptions={epsEmployeeIdOptions}
-            externalOrganizationIdOptions={externalOrganizationIdOptions}
-            roleIdsOptions={roleIdsOptions}
-            warehouseIdsOptions={warehouseIdsOptions}
-            title={intl.formatMessage({ id: 'accounts.dialog.editTitle' })}
-          />
-        </>
+        <AccountFormDialog
+          open={editing !== null}
+          onOpenChange={(open) => !open && setEditing(null)}
+          mode="edit"
+          form={editForm}
+          onSubmit={(values) => editing && submit(editing.userId, values)}
+          isSaving={saveMutation.isPending}
+          roleIdsOptions={roleIdsOptions}
+          warehouseIdsOptions={warehouseIdsOptions}
+          title={[
+            intl.formatMessage({ id: 'accounts.dialog.editTitle' }),
+            editing?.displayName,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        />
       ) : null}
     </div>
   );

@@ -2,9 +2,15 @@ import type { MaterialCondition } from '@/project/materials/model/material';
 
 export type HandoverType = 'transfer' | 'loan' | 'return';
 export type HandoverStatus =
-  'draft' | 'pending' | 'completed' | 'rejected' | 'cancelled';
+  | 'draft'
+  | 'pending'
+  | 'completed'
+  | 'rejected'
+  | 'cancelled';
 export type HandoverMode =
-  'standard' | 'warehouse_allocation' | 'warehouse_request';
+  | 'standard'
+  | 'warehouse_allocation'
+  | 'warehouse_request';
 export type HandoverPartyKind = 'eps' | 'external' | 'warehouse' | 'other';
 
 export interface HandoverPartySnapshot {
@@ -64,7 +70,9 @@ export interface HandoverItem {
 }
 
 export interface HandoverAttachment {
+  id: string;
   fileId: string;
+  url: string;
   fileName: string;
   mimeType: string;
   sizeBytes: number;
@@ -105,6 +113,16 @@ export interface HandoverDocument {
   completedAt: Date | null;
 }
 
+/** Đơn vị ngoài không có tài khoản: ADMIN hoàn tất, bên nhận không ký. */
+export function isExternalAllocation(
+  document: Pick<HandoverDocument, 'mode' | 'recipientParty'>,
+) {
+  return (
+    document.mode === 'warehouse_allocation' &&
+    document.recipientParty.type === 'external'
+  );
+}
+
 export interface HandoverItemInput {
   materialId: string;
   groupId: string;
@@ -122,6 +140,7 @@ export interface WarehouseHandoverSaveInput {
     plannedDate: string;
     note: string;
     items: HandoverItemInput[];
+    attachmentFileIds: string[];
     expectedVersion?: number;
   };
 }
@@ -161,7 +180,6 @@ export interface HandoverActionInput {
   action: HandoverAction;
   expectedVersion: number;
   note?: string;
-  itemConditions?: HandoverItemInput[];
   itemResults?: Array<{
     materialId: string;
     groupId: string;
@@ -175,7 +193,7 @@ export interface HandoverActionInput {
 export interface HandoverHistoryEntry {
   id: string;
   handoverId: string;
-  actorUserId: string;
+  actorUserId: string | null;
   actorDisplayName: string | null;
   action:
     | 'created'

@@ -1,15 +1,13 @@
+import { getEpsSignedFileUrl } from '@/features/eps/api/eps-api-client';
 import {
   createCustomFileFolder,
   deleteFileManagerItem,
   listFileFolders,
   listFileManagerItems,
-  loadFileStorageReference,
-  uploadFilesToFolder,
+  uploadFileToFolder,
 } from '@/project/files/api/file-manager.api';
-import type {
-  FileFolder,
-  FileManagerItem,
-} from '@/project/files/model/file-manager';
+import type { FileManagerItem } from '@/project/files/model/file-manager';
+import type { ApiError } from '@/types/api.types';
 import { toAbsoluteUrl } from '@/lib/helpers';
 import {
   MAX_SPREADSHEET_FILE_BYTES,
@@ -17,7 +15,6 @@ import {
   SpreadsheetError,
   type SpreadsheetWorkbook,
 } from '@/lib/spreadsheets/xlsx';
-import { createSignedStorageUrl } from '@/lib/storage';
 
 export const SPREADSHEET_TEMPLATE_FOLDER_NAME = 'Biểu mẫu Excel';
 export const SPREADSHEET_TEMPLATE_MIME_TYPE =
@@ -107,87 +104,37 @@ function getBundledTemplateSummary(
   };
 }
 
-async function findTemplateFolder(): Promise<FileFolder | null> {
+async function findFolderId(parentId: string | null, name: string) {
   const folders = await listFileFolders();
-  return (
-    folders.find(
-      (folder) =>
-        folder.parentId === null &&
-        folder.folderType === 'custom' &&
-        folder.name === SPREADSHEET_TEMPLATE_FOLDER_NAME,
-    ) ?? null
-  );
+  return folders.find(
+    (folder) => folder.parentId === parentId && folder.name === name,
+  )?.id;
 }
 
-async function ensureTemplateFolder(userId: string) {
-  const existingFolder = await findTemplateFolder();
-  if (existingFolder) return existingFolder;
+async function ensureFolderId(parentId: string | null, name: string) {
+  const existingId = await findFolderId(parentId, name);
+  if (existingId) return existingId;
 
   try {
-    await createCustomFileFolder(
-      null,
-      SPREADSHEET_TEMPLATE_FOLDER_NAME,
-      userId,
-    );
+    return (await createCustomFileFolder(parentId, name)).id;
   } catch (error) {
-    const folderAfterCreate = await findTemplateFolder().catch(() => null);
-    if (folderAfterCreate) return folderAfterCreate;
+    // Người khác vừa tạo cùng thư mục thì dùng luôn.
+    const createdId = await findFolderId(parentId, name).catch(() => undefined);
+    if (createdId) return createdId;
     throw error;
   }
-
-  const createdFolder = await findTemplateFolder();
-  if (!createdFolder) {
-    throw new Error('Không tìm thấy thư mục lưu biểu mẫu Excel vừa tạo.');
-  }
-  return createdFolder;
-}
-
-async function ensureTemplateCategoryFolder(
-  key: SpreadsheetTemplateKey,
-  userId: string,
-) {
-  const parentFolder = await ensureTemplateFolder(userId);
-  const findCategoryFolder = async () => {
-    const folders = await listFileFolders();
-    return (
-      folders.find(
-        (folder) =>
-          folder.parentId === parentFolder.id &&
-          folder.folderType === 'custom' &&
-          isTemplateFolderName(key, folder.name),
-      ) ?? null
-    );
-  };
-
-  const existingFolder = await findCategoryFolder();
-  if (existingFolder) return existingFolder;
-
-  try {
-    await createCustomFileFolder(
-      parentFolder.id,
-      SPREADSHEET_TEMPLATE_DEFINITIONS[key].folderName,
-      userId,
-    );
-  } catch (error) {
-    const folderAfterCreate = await findCategoryFolder().catch(() => null);
-    if (folderAfterCreate) return folderAfterCreate;
-    throw error;
-  }
-
-  const createdFolder = await findCategoryFolder();
-  if (!createdFolder) {
-    throw new Error('Không tìm thấy thư mục lưu biểu mẫu Excel vừa tạo.');
-  }
-  return createdFolder;
 }
 
 async function listSharedTemplateItems(
   key: SpreadsheetTemplateKey,
 ): Promise<FileManagerItem[]> {
-  const rootFolder = await findTemplateFolder();
-  if (!rootFolder) return [];
+  const rootFolderId = await findFolderId(
+    null,
+    SPREADSHEET_TEMPLATE_FOLDER_NAME,
+  );
+  if (!rootFolderId) return [];
 
-  const rootItems = await listFileManagerItems(rootFolder.id);
+  const rootItems = await listFileManagerItems(rootFolderId);
   const categoryFolder = rootItems.find(
     (item) => item.kind === 'folder' && isTemplateFolderName(key, item.name),
   );
@@ -212,28 +159,6 @@ async function listSharedTemplateItems(
   );
 }
 
-function isPermissionError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const candidate = error as {
-    status?: number;
-    code?: string;
-    message?: string;
-    response?: { status?: number; data?: { code?: string; message?: string } };
-  };
-  const status = candidate.status ?? candidate.response?.status;
-  const code = candidate.code ?? candidate.response?.data?.code;
-  const message = String(
-    candidate.message ?? candidate.response?.data?.message ?? '',
-  ).toLowerCase();
-  return (
-    status === 401 ||
-    status === 403 ||
-    code === '42501' ||
-    message.includes('permission denied') ||
-    message.includes('row-level security')
-  );
-}
-
 export async function listSpreadsheetTemplates(
   key: SpreadsheetTemplateKey,
 ): Promise<SpreadsheetTemplateSummary[]> {
@@ -241,7 +166,9 @@ export async function listSpreadsheetTemplates(
   try {
     sharedItems = await listSharedTemplateItems(key);
   } catch (error) {
-    if (!isPermissionError(error)) throw error;
+    // Không có quyền kho tệp thì vẫn dùng được biểu mẫu mặc định.
+    const { status } = error as ApiError;
+    if (status !== 401 && status !== 403) throw error;
   }
   const sharedTemplates = sharedItems.map((item) => ({
     id: item.id,
@@ -287,19 +214,13 @@ async function loadSpreadsheetTemplateFile(
   }
   if (template.isBundled) return loadBundledTemplateFile(key);
 
-  const reference = await loadFileStorageReference(template.id);
-  const signedUrl = await createSignedStorageUrl(
-    reference.storageBucket,
-    reference.storagePath,
-  );
-  const response = await fetch(signedUrl);
+  const response = await fetch(await getEpsSignedFileUrl(template.id));
   if (!response.ok) {
     throw new Error('Không tải được biểu mẫu Excel dùng chung.');
   }
 
   return {
     ...template,
-    fileName: reference.fileName,
     blob: await response.blob(),
   };
 }
@@ -342,9 +263,8 @@ export async function downloadSpreadsheetTemplateFile(
 export async function saveSpreadsheetTemplate(input: {
   key: SpreadsheetTemplateKey;
   file: File;
-  userId: string;
 }): Promise<void> {
-  const { key, file, userId } = input;
+  const { key, file } = input;
   if (!file.name.toLowerCase().endsWith('.xlsx')) {
     throw new SpreadsheetError('common.spreadsheets.errors.fileType');
   }
@@ -369,24 +289,20 @@ export async function saveSpreadsheetTemplate(input: {
     });
   }
 
-  const categoryFolder = await ensureTemplateCategoryFolder(key, userId);
-  const [newFileId] = await uploadFilesToFolder(categoryFolder.id, userId, [
-    normalizedFile,
-  ]);
-  if (!newFileId) {
-    throw new Error('Không nhận được mã của biểu mẫu Excel vừa tải lên.');
-  }
+  const rootFolderId = await ensureFolderId(
+    null,
+    SPREADSHEET_TEMPLATE_FOLDER_NAME,
+  );
+  const categoryFolderId = await ensureFolderId(
+    rootFolderId,
+    SPREADSHEET_TEMPLATE_DEFINITIONS[key].folderName,
+  );
+  const newFileId = await uploadFileToFolder(categoryFolderId, normalizedFile);
 
-  const [uploadedItems, rootFolder] = await Promise.all([
-    listFileManagerItems(categoryFolder.id),
-    findTemplateFolder(),
+  const [uploadedItems, rootItems] = await Promise.all([
+    listFileManagerItems(categoryFolderId),
+    listFileManagerItems(rootFolderId),
   ]);
-  const newItem = uploadedItems.find((item) => item.id === newFileId);
-  if (!newItem || newItem.kind !== 'file') {
-    throw new Error('Không xác nhận được biểu mẫu Excel vừa tải lên.');
-  }
-
-  const rootItems = rootFolder ? await listFileManagerItems(rootFolder.id) : [];
   const staleItems = [...uploadedItems, ...rootItems].filter(
     (item) =>
       item.kind === 'file' &&

@@ -1,9 +1,14 @@
-import { resolveListMaterialImages } from '@/project/materials/api/materials.api';
+import { epsApi, epsGraphql } from '@/features/eps/api/eps-api-client';
+import {
+  fromEpsMaterial,
+  MATERIAL_FRAGMENT,
+  toEpsMaterialFilter,
+  type EpsMaterial,
+} from '@/project/materials/api/materials.api';
 import type {
   Material,
   MaterialListFilters,
 } from '@/project/materials/model/material';
-import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
 
 export type HandoverQrScanMode = 'sender_add' | 'receiver_verify';
 export type HandoverQrScanSessionStatus = 'active' | 'closed' | 'expired';
@@ -72,104 +77,121 @@ export interface HandoverQrScanPollResult {
   events: HandoverQrScanEvent[];
 }
 
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
-}
+type ScanFilters = Omit<MaterialListFilters, 'search' | 'page' | 'pageSize'>;
 
-async function resolveScanMaterialResult(
-  raw: HandoverScanMaterialResult,
+async function lookupScanMaterial(
+  target: { materialId?: string; code?: string },
+  filters: ScanFilters,
+  allowReservedByHandoverId?: string,
 ): Promise<HandoverScanMaterialResult> {
-  if (!raw.material) return raw;
-  const [resolved] = await resolveListMaterialImages([raw.material]);
+  const { handoverScanMaterial } = await epsGraphql<{
+    handoverScanMaterial: Omit<HandoverScanMaterialResult, 'material'> & {
+      material: EpsMaterial | null;
+    };
+  }>(
+    `query HandoverScanMaterial(
+      $materialId: UUID
+      $code: String
+      $filter: MaterialListFilters
+    ) {
+      handoverScanMaterial(
+        materialId: $materialId
+        code: $code
+        filter: $filter
+      ) {
+        accepted message
+        material { ...MaterialFields }
+      }
+    }
+    ${MATERIAL_FRAGMENT}`,
+    {
+      ...target,
+      filter: {
+        ...toEpsMaterialFilter(filters),
+        allowReservedByHandoverId: allowReservedByHandoverId || null,
+      },
+    },
+  );
+  const { material } = handoverScanMaterial;
   return {
-    ...raw,
-    material: resolved ?? raw.material,
+    ...handoverScanMaterial,
+    material: material && fromEpsMaterial(material),
   };
 }
 
-export async function lookupHandoverScanMaterial(
+export function lookupHandoverScanMaterial(
   materialId: string,
-  filters: Omit<MaterialListFilters, 'search' | 'page' | 'pageSize'> = {},
+  filters: ScanFilters = {},
   allowReservedByHandoverId?: string,
 ): Promise<HandoverScanMaterialResult> {
-  assertSupabaseConfigured();
-  const result = await request<HandoverScanMaterialResult>(
-    supabaseApi.post('/rpc/get_handover_scan_material', {
-      p_material_id: materialId,
-      p_filters: filters,
-      p_allow_reserved_by_handover_id: allowReservedByHandoverId ?? null,
-    }),
-  );
-  return resolveScanMaterialResult(result);
+  return lookupScanMaterial({ materialId }, filters, allowReservedByHandoverId);
 }
 
-export async function lookupHandoverScanMaterialByCode(
+export function lookupHandoverScanMaterialByCode(
   code: string,
-  filters: Omit<MaterialListFilters, 'search' | 'page' | 'pageSize'> = {},
+  filters: ScanFilters = {},
   allowReservedByHandoverId?: string,
 ): Promise<HandoverScanMaterialResult> {
-  assertSupabaseConfigured();
-  const result = await request<HandoverScanMaterialResult>(
-    supabaseApi.post('/rpc/lookup_handover_scan_material_by_code', {
-      p_code: code,
-      p_filters: filters,
-      p_allow_reserved_by_handover_id: allowReservedByHandoverId ?? null,
-    }),
-  );
-  return resolveScanMaterialResult(result);
+  return lookupScanMaterial({ code }, filters, allowReservedByHandoverId);
 }
 
-export async function createHandoverQrScanSession(input: {
+export function createHandoverQrScanSession(input: {
   handoverId?: string | null;
   mode: HandoverQrScanMode;
   context?: HandoverQrScanSessionDetail['context'];
 }): Promise<HandoverQrScanSession> {
-  assertSupabaseConfigured();
-  return request<HandoverQrScanSession>(
-    supabaseApi.post('/rpc/create_handover_qr_scan_session', {
-      p_handover_id: input.handoverId ?? null,
-      p_mode: input.mode,
-      p_context: input.context ?? {},
-    }),
-  );
+  const context = input.context ?? {};
+  return epsApi.post<HandoverQrScanSession>('/handover-qr-sessions', {
+    handoverId: input.handoverId || null,
+    mode: input.mode,
+    context: {
+      materialFilters:
+        context.materialFilters && toEpsMaterialFilter(context.materialFilters),
+      allowReservedByHandoverId: context.allowReservedByHandoverId || null,
+      existingMaterialIds: context.existingMaterialIds ?? [],
+    },
+  });
 }
 
 export async function syncHandoverQrScanMaterials(
   sessionId: string,
   materialIds: readonly string[],
 ): Promise<boolean> {
-  assertSupabaseConfigured();
-  return request<boolean>(
-    supabaseApi.post('/rpc/sync_handover_qr_scan_materials', {
-      p_session_id: sessionId,
-      p_material_ids: [...new Set(materialIds)],
-    }),
-  );
+  await epsApi.put(`/handover-qr-sessions/${sessionId}/materials`, {
+    materialIds: [...new Set(materialIds)],
+  });
+  return true;
 }
+
+const SCAN_EVENT_FIELDS =
+  'seq materialId materialCode materialName status accepted message createdAt';
 
 export async function loadHandoverQrScanSessionByToken(
   token: string,
 ): Promise<HandoverQrScanSessionDetail> {
-  assertSupabaseConfigured();
-  return request<HandoverQrScanSessionDetail>(
-    supabaseApi.post('/rpc/get_handover_qr_scan_session_by_token', {
-      p_token: token,
-    }),
+  const { handoverQrScanSession } = await epsGraphql<{
+    handoverQrScanSession: Omit<HandoverQrScanSessionDetail, 'token'>;
+  }>(
+    `query HandoverQrScanSession($token: String!) {
+      handoverQrScanSession(token: $token) {
+        sessionId mode handoverId handoverCode status expiresAt
+        context { handoverCode existingMaterialIds }
+        recentEvents { ${SCAN_EVENT_FIELDS} }
+      }
+    }`,
+    { token },
   );
+  return { ...handoverQrScanSession, token };
 }
 
-export async function submitHandoverQrScanEvent(input: {
+export function submitHandoverQrScanEvent(input: {
   token: string;
   materialId?: string;
   materialCode?: string;
 }): Promise<HandoverQrScanSubmitResult> {
-  assertSupabaseConfigured();
-  return request<HandoverQrScanSubmitResult>(
-    supabaseApi.post('/rpc/submit_handover_qr_scan_event', {
-      p_token: input.token,
-      p_material_id: input.materialId ?? null,
-      p_material_code: input.materialCode ?? null,
-    }),
+  return epsApi.post<HandoverQrScanSubmitResult>(
+    '/handover-qr-sessions/scans',
+    input,
   );
 }
 
@@ -178,46 +200,35 @@ export async function pollHandoverQrScanEvents(
   afterSeq: number,
   signal?: AbortSignal,
 ): Promise<HandoverQrScanPollResult> {
-  assertSupabaseConfigured();
-  const result = await request<HandoverQrScanPollResult>(
-    supabaseApi.post(
-      '/rpc/poll_handover_qr_scan_events',
-      {
-        p_session_id: sessionId,
-        p_after_seq: afterSeq,
-      },
-      { signal },
-    ),
-  );
-  const acceptedMaterials = result.events
-    .map((event) => event.material)
-    .filter((material): material is Material => Boolean(material));
-  if (!acceptedMaterials.length) return result;
-
-  const resolvedMaterials = await resolveListMaterialImages(acceptedMaterials);
-  const resolvedById = new Map(
-    resolvedMaterials.map((material) => [material.id, material]),
+  const { handoverQrScanEvents } = await epsGraphql<{
+    handoverQrScanEvents: Omit<HandoverQrScanPollResult, 'events'> & {
+      events: (Omit<HandoverQrScanEvent, 'material'> & {
+        material: EpsMaterial | null;
+      })[];
+    };
+  }>(
+    `query HandoverQrScanEvents($sessionId: UUID!, $afterSeq: Int) {
+      handoverQrScanEvents(sessionId: $sessionId, afterSeq: $afterSeq) {
+        sessionId status expiresAt
+        events { ${SCAN_EVENT_FIELDS} material { ...MaterialFields } }
+      }
+    }
+    ${MATERIAL_FRAGMENT}`,
+    { sessionId, afterSeq },
+    signal,
   );
   return {
-    ...result,
-    events: result.events.map((event) =>
-      event.material
-        ? {
-            ...event,
-            material: resolvedById.get(event.material.id) ?? event.material,
-          }
-        : event,
-    ),
+    ...handoverQrScanEvents,
+    events: handoverQrScanEvents.events.map((event) => ({
+      ...event,
+      material: event.material && fromEpsMaterial(event.material),
+    })),
   };
 }
 
 export async function closeHandoverQrScanSession(
   sessionId: string,
 ): Promise<boolean> {
-  assertSupabaseConfigured();
-  return request<boolean>(
-    supabaseApi.post('/rpc/close_handover_qr_scan_session', {
-      p_session_id: sessionId,
-    }),
-  );
+  await epsApi.post(`/handover-qr-sessions/${sessionId}/close`);
+  return true;
 }

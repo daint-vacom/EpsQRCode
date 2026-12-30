@@ -21,13 +21,9 @@ import {
   type MaterialModel,
   type MaterialModelFilterSummary,
   type MaterialModelFormValues,
-  type MaterialModelImage,
   type MaterialModelImageDraft,
   type MaterialPublicDisplaySettings,
 } from '../model/material-model';
-
-/** Bucket Supabase của ảnh mẫu, còn dùng ở các luồng vật tư chưa chuyển sang BE. */
-export const MATERIAL_MODEL_IMAGES_BUCKET = 'material-model-images';
 
 export interface BulkMaterialModelCreateResult {
   rowNumber: number;
@@ -39,14 +35,9 @@ export interface BulkMaterialModelCreateResult {
 
 type EpsMaterialModel = Omit<
   EpsRecord<MaterialModel>,
-  | 'assetType'
-  | 'images'
-  | 'imageUrl'
-  | 'externalCodes'
-  | 'safetyInspectionChecklist'
+  'assetType' | 'imageUrl' | 'externalCodes' | 'safetyInspectionChecklist'
 > & {
   assetType: string | null;
-  images: Array<Omit<MaterialModelImage, 'storagePath'>>;
   safetyInspectionChecklist: EpsChecklistGroup[];
 };
 
@@ -97,7 +88,6 @@ export async function loadMaterialModels(
   return nodes.map((model) => ({
     ...model,
     assetType: normalizeMaterialAssetType(model.assetType),
-    images: model.images.map((image) => ({ ...image, storagePath: null })),
     imageUrl: model.images.find((image) => image.isCover)?.url ?? null,
     externalCodes: model.linkedCodes.map((code) => code.value),
     safetyInspectionChecklist: fromEpsChecklist(
@@ -159,26 +149,35 @@ function toEpsMaterialModel(values: MaterialModelFormValues) {
   };
 }
 
+/** Tải ảnh mới lên rồi trả danh sách ảnh theo thứ tự hiển thị. */
+export async function toEpsImages(
+  images: readonly MaterialModelImageDraft[],
+  purpose: 'material-model-image' | 'material-image',
+) {
+  const payload = [];
+  for (const image of images) {
+    if (image.isModelImage) continue;
+    const fileId = image.file
+      ? (await uploadEpsFile(image.file, purpose)).id
+      : (image.fileId ?? null);
+    payload.push({
+      fileId,
+      externalUrl: fileId ? null : (image.externalUrl ?? null),
+      isCover: image.isCover,
+    });
+  }
+  return payload;
+}
+
 async function toEpsMaterialModelWithRelations(
   values: MaterialModelFormValues,
   images: MaterialModelImageDraft[],
   publicDisplaySettings: MaterialPublicDisplaySettings,
   inspectionConfigs: SaveSafetyInspectionTypeConfigInput[],
 ) {
-  const imagePayload = [];
-  for (const image of images) {
-    const fileId = image.file
-      ? (await uploadEpsFile(image.file, 'material-model-image')).id
-      : (image.fileId ?? null);
-    imagePayload.push({
-      fileId,
-      externalUrl: fileId ? null : (image.externalUrl ?? null),
-      isCover: image.isCover,
-    });
-  }
   return {
     ...toEpsMaterialModel(values),
-    images: imagePayload,
+    images: await toEpsImages(images, 'material-model-image'),
     publicDisplaySettings,
     inspectionConfigs: inspectionConfigs.map(toEpsInspectionConfig),
   };

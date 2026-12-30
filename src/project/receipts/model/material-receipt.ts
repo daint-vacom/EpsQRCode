@@ -12,7 +12,10 @@ import { z } from 'zod';
 import { formatMessage } from '@/lib/validation/messages';
 
 export type MaterialReceiptStatus =
-  'draft' | 'handover' | 'completed' | 'cancelled';
+  | 'draft'
+  | 'handover'
+  | 'completed'
+  | 'cancelled';
 
 export interface MaterialReceiptWarehouseSnapshot {
   id: string;
@@ -88,7 +91,7 @@ export interface MaterialReceipt {
   note: string;
   receivedOn: string;
   version: number;
-  createdBy: string;
+  createdBy: string | null;
   confirmedBy: string | null;
   completedBy: string | null;
   createdAt: Date;
@@ -290,7 +293,7 @@ export interface MaterialReceiptFilterSummary {
 
 export interface MaterialReceiptHistoryEntry {
   id: string;
-  actorUserId: string;
+  actorUserId: string | null;
   actorDisplayName: string | null;
   action:
     | 'created'

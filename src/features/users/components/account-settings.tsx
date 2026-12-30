@@ -26,10 +26,6 @@ export function AccountSettings() {
     enabled: Boolean(userId),
   });
   const profile = accountQuery.data;
-  const profileName =
-    profile?.accountType === 'eps'
-      ? profile.epsEmployeeName
-      : profile?.displayName;
 
   return (
     <div className="space-y-4">
@@ -62,29 +58,13 @@ export function AccountSettings() {
                 label={intl.formatMessage({
                   id: 'accounts.settings.profile.name',
                 })}
-                value={
-                  profileName ||
-                  intl.formatMessage({
-                    id: 'accounts.settings.profile.unmapped',
-                  })
-                }
+                value={profile.displayName}
               />
               <ReadOnlyField
                 label={intl.formatMessage({
                   id: 'accounts.settings.profile.username',
                 })}
-                value={profile.username ?? ''}
-              />
-              <ReadOnlyField
-                label={intl.formatMessage({ id: 'accounts.fields.type' })}
-                value={intl.formatMessage({
-                  id:
-                    profile.accountType === 'eps'
-                      ? 'accounts.types.eps'
-                      : profile.accountType === 'external'
-                        ? 'accounts.types.external'
-                        : 'accounts.types.unmapped',
-                })}
+                value={profile.username}
               />
               <ReadOnlyField
                 label={intl.formatMessage({ id: 'accounts.fields.status' })}
@@ -92,53 +72,24 @@ export function AccountSettings() {
                   id: `accounts.status.${profile.status}`,
                 })}
               />
-              {profile.accountType === 'eps' ? (
-                <>
-                  <ReadOnlyField
-                    label={intl.formatMessage({
-                      id: 'accounts.settings.profile.epsCode',
-                    })}
-                    value={profile.epsEmployeeCode ?? ''}
-                  />
-                  <ReadOnlyField
-                    label={intl.formatMessage({
-                      id: 'accounts.settings.profile.epsStatus',
-                    })}
-                    value={
-                      profile.epsEmploymentStatus
-                        ? intl.formatMessage({
-                            id: `accounts.settings.profile.epsStatus.${profile.epsEmploymentStatus}`,
-                          })
-                        : ''
-                    }
-                  />
-                  <ReadOnlyField
-                    label={intl.formatMessage({
-                      id: 'accounts.settings.profile.department',
-                    })}
-                    value={profile.epsDepartmentName ?? ''}
-                  />
-                  <ReadOnlyField
-                    label={intl.formatMessage({
-                      id: 'accounts.settings.profile.team',
-                    })}
-                    value={profile.epsTeamName ?? ''}
-                  />
-                </>
-              ) : profile.accountType === 'external' ? (
-                <ReadOnlyField
-                  label={intl.formatMessage({
-                    id: 'accounts.fields.externalOrganization',
-                  })}
-                  value={profile.externalOrganizationName ?? ''}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {intl.formatMessage({
-                    id: 'accounts.settings.profile.mappingNotice',
-                  })}
-                </p>
-              )}
+              <ReadOnlyField
+                label={intl.formatMessage({
+                  id: 'accounts.settings.profile.epsCode',
+                })}
+                value={profile.epsEmployeeCode}
+              />
+              <ReadOnlyField
+                label={intl.formatMessage({
+                  id: 'accounts.settings.profile.department',
+                })}
+                value={profile.epsDepartmentName ?? ''}
+              />
+              <ReadOnlyField
+                label={intl.formatMessage({
+                  id: 'accounts.settings.profile.team',
+                })}
+                value={profile.epsTeamName ?? ''}
+              />
             </div>
           ) : null}
         </CardContent>
