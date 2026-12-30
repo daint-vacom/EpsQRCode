@@ -135,4 +135,34 @@ describe('materials API', () => {
     expect(epsApi.post).toHaveBeenCalledTimes(2);
     expect(results[500].rowNumber).toBe(501);
   });
+
+  it('giữ lại kết quả lô đã commit khi lô sau bị lỗi', async () => {
+    epsApi.post.mockImplementationOnce(async (_url, body) =>
+      body.items.map((_item: unknown, index: number) => ({
+        rowNumber: index + 1,
+        code: `TB-${index + 1}`,
+        success: true,
+        id: `id-${index + 1}`,
+        error: null,
+      })),
+    );
+    epsApi.post.mockRejectedValueOnce(new Error('Lỗi mạng ở lô 2'));
+
+    const results = await createMaterialsBulk(Array(502).fill(values));
+
+    expect(results).toHaveLength(502);
+    expect(results[0]).toMatchObject({
+      rowNumber: 1,
+      success: true,
+      id: 'id-1',
+    });
+    expect(results[499]).toMatchObject({ rowNumber: 500, success: true });
+    expect(results[500]).toMatchObject({
+      rowNumber: 501,
+      success: false,
+      id: null,
+      error: 'Lỗi mạng ở lô 2',
+    });
+    expect(results[501]).toMatchObject({ rowNumber: 502, success: false });
+  });
 });

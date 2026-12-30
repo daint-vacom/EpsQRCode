@@ -56,6 +56,7 @@ export async function loadMaterialGroups(
   );
   return nodes.map((group) => ({
     ...group,
+    description: group.description ?? '',
     safetyInspectionChecklist: fromEpsChecklist(
       group.safetyInspectionChecklist,
     ),

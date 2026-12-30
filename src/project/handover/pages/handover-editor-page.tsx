@@ -470,8 +470,26 @@ export function HandoverEditorPage() {
       form.setValue('senderRepresentativeName', '', { shouldDirty });
       form.setValue('senderRepresentativeUserId', null, { shouldDirty });
       form.setValue('senderPartyScopePartyId', '', { shouldDirty });
+      // ADMIN chuyển sang kho không đại diện chỉ được lập phiếu cho đơn vị ngoài.
+      if (
+        mode === 'warehouse_allocation' &&
+        warehouseId &&
+        !representedWarehouseIds.has(warehouseId) &&
+        form.getValues('recipientPartyId') &&
+        form.getValues('recipientPartyKind') !== 'external'
+      ) {
+        form.setValue('recipientPartyId', '', { shouldDirty });
+        form.setValue('recipientPartyKind', 'external', { shouldDirty });
+        form.setValue('recipientPartyCode', '', { shouldDirty });
+        form.setValue('recipientPartyName', '', { shouldDirty });
+        form.setValue('recipientPartyPhone', '', { shouldDirty });
+        form.setValue('recipientPartyEmail', '', { shouldDirty });
+        form.setValue('recipientRepresentativeName', '', { shouldDirty });
+        form.setValue('recipientRepresentativeUserId', null, { shouldDirty });
+        form.setValue('recipientPartyScopePartyId', '', { shouldDirty });
+      }
     },
-    [allowedWarehouses, form],
+    [allowedWarehouses, form, mode, representedWarehouseIds],
   );
   const selectedSenderPartyId = form.watch('senderPartyId');
   const selectedSenderPartyName = form.watch('senderPartyName');

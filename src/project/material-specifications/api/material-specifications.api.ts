@@ -95,6 +95,7 @@ export async function loadMaterialSpecifications(
   return nodes.map((specification) => ({
     ...specification,
     unit: specification.unit ?? '',
+    description: specification.description ?? '',
     options: specification.options.map((option) => ({
       ...option,
       name: option.name ?? undefined,

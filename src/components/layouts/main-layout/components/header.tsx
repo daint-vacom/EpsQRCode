@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { ROUTES } from '@/constants/routes';
+import { clearEpsSessionCache } from '@/features/eps/api/eps-api-client';
 import { logoutFromEps } from '@/features/eps/api/eps-auth.api';
 import { loadMyQrCodeAccount } from '@/project/accounts/api/accounts.api';
 import type { MyQrCodeAccount } from '@/project/accounts/model/account';
@@ -255,6 +256,7 @@ export function Header() {
     try {
       await logoutFromEps();
     } finally {
+      clearEpsSessionCache();
       logout();
       navigate('/login', { replace: true });
     }

@@ -87,6 +87,9 @@ export async function loadMaterialModels(
   );
   return nodes.map((model) => ({
     ...model,
+    description: model.description ?? '',
+    manufacturer: model.manufacturer ?? '',
+    unit: model.unit ?? '',
     assetType: normalizeMaterialAssetType(model.assetType),
     imageUrl: model.images.find((image) => image.isCover)?.url ?? null,
     externalCodes: model.linkedCodes.map((code) => code.value),

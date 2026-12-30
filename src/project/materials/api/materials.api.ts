@@ -19,6 +19,7 @@ import {
   fromEpsChecklist,
   type EpsChecklistGroup,
 } from '@/project/material-safety-inspections/model/safety-inspection-checklist';
+import { getApiErrorMessage } from '@/lib/errors';
 import { normalizeLinkedCodes } from '../model/linked-code';
 import type {
   Material,
@@ -356,18 +357,34 @@ export async function createMaterialsBulk(
 ): Promise<BulkMaterialCreateResult[]> {
   const results: BulkMaterialCreateResult[] = [];
   for (let start = 0; start < values.length; start += BULK_CREATE_LIMIT) {
-    const batch = await epsApi.post<BulkMaterialCreateResult[]>(
-      '/materials/bulk',
-      {
-        items: values
-          .slice(start, start + BULK_CREATE_LIMIT)
-          .map(toEpsNewMaterial),
-      },
-      { timeout: 0 },
-    );
-    results.push(
-      ...batch.map((row) => ({ ...row, rowNumber: row.rowNumber + start })),
-    );
+    const slice = values.slice(start, start + BULK_CREATE_LIMIT);
+    try {
+      const batch = await epsApi.post<BulkMaterialCreateResult[]>(
+        '/materials/bulk',
+        {
+          items: slice.map(toEpsNewMaterial),
+        },
+        { timeout: 0 },
+      );
+      results.push(
+        ...batch.map((row) => ({ ...row, rowNumber: row.rowNumber + start })),
+      );
+    } catch (error) {
+      // Nếu lô đầu tiên lỗi hoàn toàn thì throw bình thường. Nếu các lô trước đã
+      // commit, giữ lại kết quả đã tạo và đánh dấu phần còn lại lỗi để tránh import trùng.
+      if (results.length === 0) throw error;
+      const message = getApiErrorMessage(error);
+      for (let index = start; index < values.length; index++) {
+        results.push({
+          rowNumber: index + 1,
+          code: values[index].code.trim(),
+          success: false,
+          id: null,
+          error: message,
+        });
+      }
+      break;
+    }
   }
   return results;
 }

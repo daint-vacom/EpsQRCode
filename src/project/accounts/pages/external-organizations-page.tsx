@@ -25,6 +25,7 @@ import { SearchInput } from '@/components/ui/inputs/search-input';
 import { PageHeader } from '@/components/ui/page-header';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import {
+  ExternalOrganizationPartialSaveError,
   loadExternalOrganizationFilterSummary,
   loadExternalOrganizations,
   saveExternalOrganization,
@@ -113,7 +114,24 @@ export function ExternalOrganizationsPage() {
         queryKey: ['project', 'accounts'],
       });
     },
-    onError: (error) => toast.error(getApiErrorMessage(error)),
+    onError: async (error) => {
+      if (error instanceof ExternalOrganizationPartialSaveError) {
+        setCreateOpen(false);
+        createForm.reset(emptyFormValues);
+        toast.warning(error.message);
+        await queryClient.invalidateQueries({
+          queryKey: ['project', 'external-organizations'],
+        });
+        await queryClient.invalidateQueries({
+          queryKey: ['project', 'accounts', 'form-options'],
+        });
+        await queryClient.invalidateQueries({
+          queryKey: ['project', 'accounts'],
+        });
+        return;
+      }
+      toast.error(getApiErrorMessage(error));
+    },
   });
   const normalizedSearch = search.trim().toLocaleLowerCase('vi');
   const organizations = useMemo(() => {

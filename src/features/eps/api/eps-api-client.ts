@@ -3,6 +3,7 @@ import type { AxiosRequestConfig } from 'axios';
 import type { ApiError } from '@/types/api.types';
 import { env } from '@/config/env';
 import { createApiClient } from '@/lib/axios';
+import { queryClient } from '@/lib/query-client';
 
 interface UnwrappedEpsApiClient {
   get<T>(url: string, config?: AxiosRequestConfig): Promise<T>;
@@ -46,7 +47,20 @@ export const epsSessionApi = createApiClient(baseConfig, {
 let pendingRefresh: Promise<void> | null = null;
 
 function wasRefreshedSince(sentAt: number): boolean {
-  return Number(localStorage.getItem(REFRESHED_AT_KEY) ?? 0) >= sentAt;
+  try {
+    return Number(localStorage.getItem(REFRESHED_AT_KEY) ?? 0) >= sentAt;
+  } catch {
+    return false;
+  }
+}
+
+export function clearEpsSessionCache(): void {
+  queryClient.clear();
+  try {
+    localStorage.removeItem(REFRESHED_AT_KEY);
+  } catch {
+    // Bỏ qua khi storage bị chặn.
+  }
 }
 
 /**
@@ -59,7 +73,11 @@ export function refreshEpsSession(sentAt: number): Promise<void> {
   const refresh = async () => {
     if (wasRefreshedSince(sentAt)) return;
     await epsSessionApi.post('/auth/refresh');
-    localStorage.setItem(REFRESHED_AT_KEY, String(Date.now()));
+    try {
+      localStorage.setItem(REFRESHED_AT_KEY, String(Date.now()));
+    } catch {
+      // Bỏ qua khi storage bị chặn.
+    }
   };
 
   // navigator.locks chỉ có trên HTTPS hoặc localhost.
@@ -75,6 +93,7 @@ export function refreshEpsSession(sentAt: number): Promise<void> {
 }
 
 function handleUnauthorized(): void {
+  clearEpsSessionCache();
   useAuthStore.getState().logout();
 }
 

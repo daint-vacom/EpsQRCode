@@ -6,7 +6,9 @@ import {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { queryClient } from '@/lib/query-client';
 import {
+  clearEpsSessionCache,
   epsApi,
   epsGraphql,
   epsSessionApi,
@@ -213,5 +215,17 @@ describe('EPS session client', () => {
     expect(useAuthStore.getState().hasPermission('materials:list:view')).toBe(
       true,
     );
+  });
+
+  it('xóa query cache và mốc refresh khi logout hoặc 401', () => {
+    queryClient.setQueryData(['project', 'accounts', 'list'], ['u1']);
+    localStorage.setItem('eps-session-refreshed-at', '123456');
+
+    clearEpsSessionCache();
+
+    expect(queryClient.getQueryData(['project', 'accounts', 'list'])).toBe(
+      undefined,
+    );
+    expect(localStorage.getItem('eps-session-refreshed-at')).toBeNull();
   });
 });

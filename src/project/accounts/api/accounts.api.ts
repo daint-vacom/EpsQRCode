@@ -190,6 +190,20 @@ export async function saveAccountAccess(
   await epsApi.put(`/accounts/${employeeId}/access`, values);
 }
 
+export class ExternalOrganizationPartialSaveError extends Error {
+  readonly organizationId: string;
+  readonly causeError: unknown;
+
+  constructor(organizationId: string, causeError: unknown) {
+    super(
+      'Đơn vị ngoài đã được tạo ở trạng thái hoạt động nhưng chưa chuyển sang ngừng hoạt động. Vui lòng mở bản ghi vừa tạo để cập nhật lại.',
+    );
+    this.name = 'ExternalOrganizationPartialSaveError';
+    this.organizationId = organizationId;
+    this.causeError = causeError;
+  }
+}
+
 export async function saveExternalOrganization(
   id: string | null,
   { isActive, ...values }: ExternalOrganizationFormValues,
@@ -205,6 +219,12 @@ export async function saveExternalOrganization(
   );
   // BE luôn tạo đơn vị đang hoạt động.
   if (!isActive) {
-    await patchEps(`/external-organizations/${organization.id}`, { isActive });
+    try {
+      await patchEps(`/external-organizations/${organization.id}`, {
+        isActive,
+      });
+    } catch (error) {
+      throw new ExternalOrganizationPartialSaveError(organization.id, error);
+    }
   }
 }
