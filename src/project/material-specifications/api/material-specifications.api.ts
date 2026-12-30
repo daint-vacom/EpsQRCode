@@ -1,15 +1,44 @@
-import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
+import {
+  epsApi,
+  epsGraphql,
+  getEpsUpdatedAt,
+  loadAllEpsNodes,
+  patchEps,
+  type EpsRecord,
+} from '@/features/eps/api/eps-api-client';
 import type {
   MaterialSpecification,
   MaterialSpecificationFilterSummary,
   MaterialSpecificationFormValues,
-  MaterialSpecificationRow,
 } from '../model/material-specification';
-import { mapMaterialSpecificationRow } from '../model/material-specification';
 
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
-}
+type EpsMaterialSpecification = Omit<
+  EpsRecord<MaterialSpecification>,
+  'unit' | 'options'
+> & {
+  unit: string | null;
+  options: Array<{ id: string; label: string; name: string | null }>;
+};
+
+const MATERIAL_SPECIFICATIONS_QUERY = `
+  query MaterialSpecifications($first: Int, $after: String) {
+    materialSpecifications(first: $first, after: $after) {
+      nodes {
+        id
+        code
+        name
+        dataType
+        unit
+        description
+        options { id label name }
+        defaultValue
+        createdAt
+        updatedAt
+      }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
 
 function toPayload(values: MaterialSpecificationFormValues) {
   const isMeasurement = ['number', 'length', 'weight'].includes(
@@ -47,70 +76,70 @@ function toPayload(values: MaterialSpecificationFormValues) {
   }
   return {
     name: values.name.trim(),
-    data_type: values.dataType,
+    dataType: values.dataType,
     unit: values.dataType === 'number' ? values.unit.trim() || null : null,
     description: values.description.trim() || null,
     options: values.options,
-    default_value: normalizedDefaultValue,
+    defaultValue: normalizedDefaultValue,
   };
 }
 
 export async function loadMaterialSpecifications(
   signal?: AbortSignal,
 ): Promise<MaterialSpecification[]> {
-  assertSupabaseConfigured();
-  const rows = await request<MaterialSpecificationRow[]>(
-    supabaseApi.post('/rpc/list_material_specifications', {}, { signal }),
+  const nodes = await loadAllEpsNodes<EpsMaterialSpecification>(
+    MATERIAL_SPECIFICATIONS_QUERY,
+    {},
+    signal,
   );
-  return rows.map(mapMaterialSpecificationRow);
+  return nodes.map((specification) => ({
+    ...specification,
+    unit: specification.unit ?? '',
+    options: specification.options.map((option) => ({
+      ...option,
+      name: option.name ?? undefined,
+    })),
+    updatedAt: getEpsUpdatedAt(specification),
+  }));
 }
 
 export async function loadMaterialSpecificationFilterSummary(
   search = '',
   signal?: AbortSignal,
 ): Promise<MaterialSpecificationFilterSummary> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/get_material_specification_filter_summary',
-      { p_search: search.trim() || null },
-      { signal },
-    ),
+  const { materialSpecificationFilterSummary } = await epsGraphql<{
+    materialSpecificationFilterSummary: MaterialSpecificationFilterSummary;
+  }>(
+    `query ($search: String) {
+      materialSpecificationFilterSummary(search: $search) {
+        total text number boolean date color length weight
+      }
+    }`,
+    { search: search.trim() || null },
+    signal,
   );
+  return materialSpecificationFilterSummary;
 }
 
 export async function createMaterialSpecification(
   values: MaterialSpecificationFormValues,
 ): Promise<void> {
-  assertSupabaseConfigured();
-  const payload: ReturnType<typeof toPayload> & { code?: string } =
-    toPayload(values);
-  if (values.codeMode === 'manual') payload.code = values.code.trim();
-  await request(supabaseApi.post('/material_specifications', payload));
+  await epsApi.post('/material-specifications', {
+    code: values.codeMode === 'manual' ? values.code.trim() : null,
+    ...toPayload(values),
+  });
 }
 
 export async function updateMaterialSpecification(
   id: string,
   values: MaterialSpecificationFormValues,
 ): Promise<void> {
-  assertSupabaseConfigured();
-  await request(
-    supabaseApi.patch(
-      '/material_specifications',
-      { code: values.code.trim(), ...toPayload(values) },
-      {
-        params: { id: `eq.${id}` },
-        headers: { Prefer: 'return=minimal' },
-      },
-    ),
-  );
+  await patchEps(`/material-specifications/${id}`, {
+    code: values.code.trim(),
+    ...toPayload(values),
+  });
 }
 
 export async function deleteMaterialSpecification(id: string): Promise<void> {
-  assertSupabaseConfigured();
-  await request(
-    supabaseApi.delete('/material_specifications', {
-      params: { id: `eq.${id}` },
-    }),
-  );
+  await epsApi.delete(`/material-specifications/${id}`);
 }

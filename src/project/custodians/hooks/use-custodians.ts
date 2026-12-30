@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  loadCustodianAccountOptions,
   loadCustodians,
   loadEpsOrganizations,
   loadHandoverCounterpartyOptions,
@@ -11,7 +10,6 @@ export const custodianKeys = {
   all: ['project', 'custodians'] as const,
   list: (includeInactive = false) =>
     [...custodianKeys.all, 'list', includeInactive] as const,
-  accountOptions: () => [...custodianKeys.all, 'account-options'] as const,
   counterpartyOptions: (partyId: string) =>
     [...custodianKeys.all, 'counterparty-options', partyId] as const,
   handoverCustomParties: () =>
@@ -41,15 +39,6 @@ export function useEpsOrganizationsQuery(enabled = true) {
   return useQuery({
     queryKey: custodianKeys.epsOrganizations(),
     queryFn: ({ signal }) => loadEpsOrganizations(signal),
-    enabled,
-    retry: 0,
-  });
-}
-
-export function useCustodianAccountOptionsQuery(enabled = true) {
-  return useQuery({
-    queryKey: custodianKeys.accountOptions(),
-    queryFn: ({ signal }) => loadCustodianAccountOptions(signal),
     enabled,
     retry: 0,
   });

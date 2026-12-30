@@ -57,7 +57,6 @@ export const accountMessagesVi: Record<string, string> = {
   'accounts.external.columns.code': 'Mã đơn vị',
   'accounts.external.columns.name': 'Tên đơn vị',
   'accounts.external.columns.status': 'Trạng thái',
-  'accounts.external.columns.representatives': 'Tài khoản đại diện',
   'accounts.external.fields.code': 'Mã đơn vị',
   'accounts.external.fields.name': 'Tên đơn vị',
   'accounts.external.fields.status': 'Đang hoạt động',
@@ -65,8 +64,6 @@ export const accountMessagesVi: Record<string, string> = {
   'accounts.external.status.inactive': 'Ngừng sử dụng',
   'accounts.external.toasts.created': 'Đã thêm đơn vị ngoài.',
   'accounts.external.toasts.updated': 'Đã cập nhật đơn vị ngoài.',
-  'accounts.external.toasts.representativesUpdated':
-    'Đã cập nhật tài khoản đại diện.',
   'accounts.settings.profile.title': 'Hồ sơ tài khoản QRCode',
   'accounts.settings.profile.error': 'Không tải được hồ sơ tài khoản',
   'accounts.settings.profile.missing':
@@ -82,18 +79,6 @@ export const accountMessagesVi: Record<string, string> = {
   'accounts.settings.profile.team': 'Tổ / nhóm EPS',
   'accounts.settings.profile.mappingNotice':
     'Tài khoản chưa được ánh xạ với danh tính EPS hoặc đơn vị ngoài.',
-  'accounts.settings.security.title': 'Bảo mật tài khoản',
-  'accounts.settings.security.email': 'Email đăng nhập',
-  'accounts.settings.security.password': 'Đổi mật khẩu',
-  'accounts.settings.security.currentPassword': 'Mật khẩu hiện tại',
-  'accounts.settings.security.newPassword': 'Mật khẩu mới',
-  'accounts.settings.security.confirmPassword': 'Xác nhận mật khẩu mới',
-  'accounts.settings.security.confirmHint':
-    'Bạn sẽ cần nhập mật khẩu hiện tại để xác nhận thay đổi.',
-  'accounts.settings.security.saving': 'Đang đổi',
-  'accounts.settings.security.updatePassword': 'Đổi mật khẩu',
-  'accounts.password.toasts.updated': 'Đã đổi mật khẩu.',
-  'accounts.password.toasts.error': 'Không thể đổi mật khẩu.',
 };
 
 export const accountMessagesEn: Record<string, string> = {
@@ -156,7 +141,6 @@ export const accountMessagesEn: Record<string, string> = {
   'accounts.external.columns.code': 'Organization code',
   'accounts.external.columns.name': 'Organization name',
   'accounts.external.columns.status': 'Status',
-  'accounts.external.columns.representatives': 'Representative accounts',
   'accounts.external.fields.code': 'Organization code',
   'accounts.external.fields.name': 'Organization name',
   'accounts.external.fields.status': 'Active',
@@ -164,8 +148,6 @@ export const accountMessagesEn: Record<string, string> = {
   'accounts.external.status.inactive': 'Inactive',
   'accounts.external.toasts.created': 'External organization added.',
   'accounts.external.toasts.updated': 'External organization updated.',
-  'accounts.external.toasts.representativesUpdated':
-    'Representative accounts updated.',
   'accounts.settings.profile.title': 'QRCode account profile',
   'accounts.settings.profile.error': 'Unable to load account profile',
   'accounts.settings.profile.missing':
@@ -181,16 +163,4 @@ export const accountMessagesEn: Record<string, string> = {
   'accounts.settings.profile.team': 'EPS team',
   'accounts.settings.profile.mappingNotice':
     'This account is not mapped to an EPS identity or external organization.',
-  'accounts.settings.security.title': 'Account security',
-  'accounts.settings.security.email': 'Sign-in email',
-  'accounts.settings.security.password': 'Change password',
-  'accounts.settings.security.currentPassword': 'Current password',
-  'accounts.settings.security.newPassword': 'New password',
-  'accounts.settings.security.confirmPassword': 'Confirm new password',
-  'accounts.settings.security.confirmHint':
-    'Enter your current password to confirm this change.',
-  'accounts.settings.security.saving': 'Changing',
-  'accounts.settings.security.updatePassword': 'Change password',
-  'accounts.password.toasts.updated': 'Password changed.',
-  'accounts.password.toasts.error': 'Unable to change password.',
 };

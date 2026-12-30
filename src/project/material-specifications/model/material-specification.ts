@@ -182,19 +182,6 @@ export interface MaterialSpecificationFilterSummary {
   weight: number;
 }
 
-export interface MaterialSpecificationRow {
-  id: string;
-  code: string;
-  name: string;
-  data_type: MaterialSpecificationDataType;
-  unit: string | null;
-  description: string | null;
-  options: MaterialSpecificationOption[];
-  default_value: MaterialSpecificationValue | null;
-  created_at: Date;
-  updated_at: Date;
-}
-
 export const MATERIAL_SPECIFICATION_DATA_TYPES: Record<
   MaterialSpecificationDataType,
   string
@@ -219,23 +206,6 @@ export const materialSpecificationDefaultValues: MaterialSpecificationFormValues
     options: [],
     defaultValue: null,
   };
-
-export function mapMaterialSpecificationRow(
-  row: MaterialSpecificationRow,
-): MaterialSpecification {
-  return {
-    id: row.id,
-    code: row.code,
-    name: row.name,
-    dataType: row.data_type,
-    unit: row.unit ?? '',
-    description: row.description ?? '',
-    options: row.options ?? [],
-    defaultValue: row.default_value,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
 
 export function mapMaterialSpecificationToFormValues(
   specification: MaterialSpecification,

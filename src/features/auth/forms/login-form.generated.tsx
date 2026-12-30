@@ -34,7 +34,7 @@ import { ShortcutTooltip } from '@/components/ui/shortcut-tooltip';
 import { loginFormSchema, type LoginFormValues } from './login-form.schema';
 
 export const loginDefaultValues: LoginFormValues = {
-  email: '',
+  userName: '',
   password: '',
 };
 
@@ -75,15 +75,15 @@ export function LoginForm({
         <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-12">
           <FormField
             control={form.control}
-            name="email"
+            name="userName"
             render={({ field }) => (
               <FormItem className="md:col-span-12">
                 <FormLabel>
-                  {intl.formatMessage({ id: 'auth.login.email' })}
+                  {intl.formatMessage({ id: 'auth.login.userName' })}
                   <span className="text-destructive"> *</span>
                 </FormLabel>
                 <FormControl>
-                  <Input type="email" variant="md" {...field} />
+                  <Input variant="md" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

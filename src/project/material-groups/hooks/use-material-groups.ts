@@ -78,10 +78,9 @@ export function useCreateMaterialGroupMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: {
-      id: string;
       values: MaterialGroupFormValues;
       inspectionConfigs: SaveSafetyInspectionTypeConfigInput[];
-    }) => createMaterialGroup(input.id, input.values, input.inspectionConfigs),
+    }) => createMaterialGroup(input.values, input.inspectionConfigs),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: materialGroupKeys.all }),
@@ -183,8 +182,8 @@ export function useUpdateMaterialGroupAvailabilityMutation() {
             group.id === updatedRow.id
               ? {
                   ...group,
-                  isActive: updatedRow.is_active,
-                  updatedAt: updatedRow.updated_at,
+                  isActive: updatedRow.isActive,
+                  updatedAt: updatedRow.updatedAt,
                 }
               : group,
           ),

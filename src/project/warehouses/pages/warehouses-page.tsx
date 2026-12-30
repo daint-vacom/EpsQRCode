@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { useCustodianAccountOptionsQuery } from '@/project/custodians/hooks/use-custodians';
 import { FilterCountChips } from '@/project/shared/filter-count-chips';
 import {
   getCoreRowModel,
@@ -32,6 +31,7 @@ import {
 } from '../forms/warehouse-form.generated';
 import {
   useSaveWarehouseMutation,
+  useWarehouseAccountOptionsQuery,
   useWarehouseFilterSummaryQuery,
   useWarehousesQuery,
 } from '../hooks/use-warehouses';
@@ -46,12 +46,12 @@ const EMPTY_WAREHOUSES: Warehouse[] = [];
 
 export function WarehousesPage() {
   const intl = useIntl();
-  const { hasPermission } = useUser();
+  const { hasPermission, user } = useUser();
   const { isPermissionsPending } = useWorkspace();
   const canView = hasPermission(WAREHOUSE_PERMISSION_CODES.view);
   const canManage = hasPermission(WAREHOUSE_PERMISSION_CODES.manage);
   const query = useWarehousesQuery(true, isPermissionsPending || canView);
-  const accountOptionsQuery = useCustodianAccountOptionsQuery(
+  const accountOptionsQuery = useWarehouseAccountOptionsQuery(
     isPermissionsPending || canManage,
   );
   const saveMutation = useSaveWarehouseMutation();
@@ -139,7 +139,8 @@ export function WarehousesPage() {
         title={intl.formatMessage({ id: 'warehouses.page.title' })}
         icon={PROJECT_FEATURE_ICONS.warehouses}
         actions={
-          canManage ? (
+          // BE chỉ cho ADMIN tạo kho: phạm vi quyền chỉ gồm các kho đã có.
+          user?.isAdmin ? (
             <Button
               type="button"
               variant="primary"

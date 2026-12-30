@@ -186,7 +186,7 @@ export function AccountsPage() {
   ).map((organization) => ({
     value: organization.id,
     label: `${organization.name} · ${organization.code}`,
-    disabled: !organization.is_active,
+    disabled: !organization.isActive,
   }));
   const roleIdsOptions: MultiSelectOption[] = (accountOptions?.roles ?? []).map(
     (role) => ({

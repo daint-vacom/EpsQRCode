@@ -1,4 +1,3 @@
-import { useAuthStore } from '@/stores/auth.store';
 import { useIntl } from 'react-intl';
 import { useUser } from '@/providers/user-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -8,10 +7,8 @@ import { MaterialDetailPage } from './material-detail-page';
 
 export function MaterialPublicAccessPage() {
   const intl = useIntl();
-  const token = useAuthStore((state) => state.token);
-  const { hasPermission } = useUser();
+  const { hasPermission, isAuthenticated } = useUser();
   const { isPermissionsPending } = useWorkspace();
-  const isAuthenticated = Boolean(token);
   const canViewFullDetails = hasPermission(MATERIAL_PERMISSION_CODES.view);
 
   if (isAuthenticated && isPermissionsPending) {

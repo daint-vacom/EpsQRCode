@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { ROUTES } from '@/constants/routes';
-import { signOutFromSupabase } from '@/features/auth/api/auth.api';
+import { logoutFromEps } from '@/features/eps/api/eps-auth.api';
 import { loadMyQrCodeAccount } from '@/project/accounts/api/accounts.api';
 import type { MyQrCodeAccount } from '@/project/accounts/model/account';
 import { GlobalSearch } from '@/project/search/components/global-search';
@@ -216,7 +216,6 @@ export function Header() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const authUser = useAuthStore((state) => state.user);
-  const token = useAuthStore((state) => state.token);
   const logout = useAuthStore((state) => state.logout);
   const { theme, setTheme } = useTheme();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -229,7 +228,7 @@ export function Header() {
     (notification) => notification.unread,
   ).length;
   const accountName = authUser?.name || 'Tài khoản';
-  const accountEmail = authUser?.email ?? '';
+  const accountUserName = authUser?.userName ?? '';
   const accountQuery = useQuery({
     queryKey: ['project', 'my-qrcode-account', authUser?.id ?? null],
     queryFn: () => loadMyQrCodeAccount(),
@@ -266,7 +265,7 @@ export function Header() {
 
   const handleLogout = async () => {
     try {
-      if (token) await signOutFromSupabase();
+      await logoutFromEps();
     } finally {
       logout();
       navigate('/login', { replace: true });
@@ -538,7 +537,7 @@ export function Header() {
           >
             <AccountMenuHeader
               name={accountName}
-              email={accountEmail}
+              email={accountUserName}
               roles={isProjectShell ? (accountQuery.data?.roles ?? []) : []}
             />
 

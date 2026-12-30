@@ -83,7 +83,7 @@ interface TemplateFormState {
   widthMm: number;
   heightMm: number;
   tapeWidthMm: number | null;
-  lbxStoragePath: string | null;
+  lbxFileId: string | null;
   lbxFileName: string | null;
   lbxFileHash: string | null;
   lbxFileSize: number | null;
@@ -103,7 +103,7 @@ function createInitialFormState(): TemplateFormState {
     widthMm: 79,
     heightMm: 24,
     tapeWidthMm: 24,
-    lbxStoragePath: null,
+    lbxFileId: null,
     lbxFileName: null,
     lbxFileHash: null,
     lbxFileSize: null,
@@ -182,7 +182,7 @@ export function MaterialLabelTemplateEditorPage() {
       widthMm: existingTemplate.widthMm,
       heightMm: existingTemplate.heightMm,
       tapeWidthMm: existingTemplate.tapeWidthMm ?? existingTemplate.heightMm,
-      lbxStoragePath: existingTemplate.lbxStoragePath,
+      lbxFileId: existingTemplate.lbxFileId,
       lbxFileName: existingTemplate.lbxFileName,
       lbxFileHash: existingTemplate.lbxFileHash,
       lbxFileSize: existingTemplate.lbxFileSize,
@@ -294,10 +294,8 @@ export function MaterialLabelTemplateEditorPage() {
         URL.revokeObjectURL(url);
         return;
       }
-      if (!form.lbxStoragePath) return;
-      const signedUrl = await createMaterialLabelLbxSignedUrl(
-        form.lbxStoragePath,
-      );
+      if (!form.lbxFileId) return;
+      const signedUrl = await createMaterialLabelLbxSignedUrl(form.lbxFileId);
       const anchor = document.createElement('a');
       anchor.href = signedUrl;
       anchor.download = form.lbxFileName ?? 'template.lbx';
@@ -307,7 +305,7 @@ export function MaterialLabelTemplateEditorPage() {
     } catch (error) {
       toast.error(getApiErrorMessage(error));
     }
-  }, [form.lbxFileName, form.lbxStoragePath, pendingFile]);
+  }, [form.lbxFileName, form.lbxFileId, pendingFile]);
 
   const handleUpdateMapping = useCallback(
     (objectName: string, binding: MaterialLabelBindingTarget) => {
@@ -352,7 +350,7 @@ export function MaterialLabelTemplateEditorPage() {
   ]);
 
   const requestBpacPreview = useCallback(async () => {
-    if (!form.lbxStoragePath || !form.lbxFileHash || !form.lbxFileName) {
+    if (!form.lbxFileId || !form.lbxFileHash || !form.lbxFileName) {
       toast.error(
         intl.formatMessage({
           id: 'project.materialLabels.editor.bpacPreviewUnavailable',
@@ -363,9 +361,7 @@ export function MaterialLabelTemplateEditorPage() {
     setIsLoadingBpacPreview(true);
     try {
       await fetchPrintAgentHealth();
-      const signedUrl = await createMaterialLabelLbxSignedUrl(
-        form.lbxStoragePath,
-      );
+      const signedUrl = await createMaterialLabelLbxSignedUrl(form.lbxFileId);
       const { textFields, barcodeFields } = resolvePrintPayloadFields(
         form.lbxSchema.mappings,
         activePreviewMaterial,
@@ -398,7 +394,7 @@ export function MaterialLabelTemplateEditorPage() {
     form.lbxFileHash,
     form.lbxFileName,
     form.lbxSchema.mappings,
-    form.lbxStoragePath,
+    form.lbxFileId,
     intl,
     previewNote,
     templateId,
@@ -422,7 +418,7 @@ export function MaterialLabelTemplateEditorPage() {
       );
       return;
     }
-    if (!pendingFile && !form.lbxStoragePath) {
+    if (!pendingFile && !form.lbxFileId) {
       toast.error(
         intl.formatMessage({ id: 'project.materialLabels.editor.lbxRequired' }),
       );
@@ -442,7 +438,7 @@ export function MaterialLabelTemplateEditorPage() {
 
     setIsUploading(true);
     try {
-      let lbxStoragePath = form.lbxStoragePath;
+      let lbxFileId = form.lbxFileId;
       let lbxFileName = form.lbxFileName;
       let lbxFileHash = form.lbxFileHash;
       let lbxFileSize = form.lbxFileSize;
@@ -452,7 +448,7 @@ export function MaterialLabelTemplateEditorPage() {
           pendingFile,
           form.lbxFileHash,
         );
-        lbxStoragePath = uploaded.storagePath;
+        lbxFileId = uploaded.fileId;
         lbxFileName = uploaded.fileName;
         lbxFileHash = uploaded.fileHash;
         lbxFileSize = uploaded.fileSize;
@@ -465,7 +461,7 @@ export function MaterialLabelTemplateEditorPage() {
         widthMm: form.widthMm,
         heightMm: form.heightMm,
         tapeWidthMm: form.tapeWidthMm ?? form.heightMm,
-        lbxStoragePath,
+        lbxFileId,
         lbxFileName,
         lbxFileHash,
         lbxFileSize,
@@ -707,7 +703,7 @@ export function MaterialLabelTemplateEditorPage() {
                               id: 'project.materialLabels.editor.lbxReplace',
                             })}
                           </Button>
-                          {pendingFile || form.lbxStoragePath ? (
+                          {pendingFile || form.lbxFileId ? (
                             <Button
                               type="button"
                               variant="ghost"
@@ -975,7 +971,7 @@ export function MaterialLabelTemplateEditorPage() {
                     loadingText={intl.formatMessage({
                       id: 'project.materialLabels.states.rendering',
                     })}
-                    disabled={!form.lbxStoragePath || Boolean(pendingFile)}
+                    disabled={!form.lbxFileId || Boolean(pendingFile)}
                     onClick={() => void requestBpacPreview()}
                   >
                     <Printer className="size-3.5" />
@@ -1110,7 +1106,9 @@ export function MaterialLabelTemplateEditorPage() {
                             MATERIAL_LABEL_BINDING_OPTIONS.filter((option) =>
                               option.compatibleKinds.includes(
                                 mapping.objectKind as
-                                  'text' | 'qrcode' | 'barcode',
+                                  | 'text'
+                                  | 'qrcode'
+                                  | 'barcode',
                               ),
                             );
                           return (

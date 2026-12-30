@@ -5,17 +5,17 @@ import {
   useMemo,
   type ReactNode,
 } from 'react';
-import { getEffectivePermissionCodes } from '@/project/api/permission-access.api';
 import {
-  loadProjectContext,
-  type ProjectContext,
-} from '@/project/api/project-context.api';
+  getEpsSession,
+  toAuthUser,
+  type EpsRoleBadge,
+} from '@/features/eps/api/eps-auth.api';
 import { useAuthStore } from '@/stores/auth.store';
 import { useQuery } from '@tanstack/react-query';
 import { useUser } from './user-provider';
 
 export interface WorkspaceContextValue {
-  accountRoles: ProjectContext['accountRoles'];
+  accountRoles: EpsRoleBadge[];
   isPending: boolean;
   isPermissionsPending: boolean;
   isError: boolean;
@@ -24,69 +24,34 @@ export interface WorkspaceContextValue {
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
+const EMPTY_ROLES: EpsRoleBadge[] = [];
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const { userId, token } = useUser();
-  const setPermissions = useAuthStore((state) => state.setPermissions);
-  const accountQuery = useQuery({
-    queryKey: ['project', 'account-context', userId],
-    queryFn: () => {
-      if (!userId || !token) {
-        throw new Error('Chưa xác định tài khoản Supabase đăng nhập.');
-      }
-      return loadProjectContext(userId);
-    },
-    enabled: Boolean(userId && token),
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  });
-  const permissionQuery = useQuery({
-    queryKey: ['project', 'effective-permissions', userId],
-    queryFn: () => {
-      if (!userId || !token) {
-        throw new Error('Chưa xác định tài khoản Supabase đăng nhập.');
-      }
-      return getEffectivePermissionCodes(userId);
-    },
-    enabled: Boolean(userId && token),
+  const { userId } = useUser();
+  const setUser = useAuthStore((state) => state.setUser);
+  const { data, error, isError, isPending, refetch } = useQuery({
+    queryKey: ['project', 'session', userId],
+    queryFn: ({ signal }) => getEpsSession(signal),
+    enabled: Boolean(userId),
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
 
+  // Quyền và vai trò có thể đổi sau lần đăng nhập đã lưu trong store.
   useEffect(() => {
-    if (permissionQuery.data) {
-      setPermissions(permissionQuery.data);
-    }
-  }, [permissionQuery.data, setPermissions]);
+    if (data) setUser(toAuthUser(data));
+  }, [data, setUser]);
 
   const value = useMemo<WorkspaceContextValue>(
     () => ({
-      accountRoles: accountQuery.data?.accountRoles ?? [],
-      isPending: Boolean(userId && token) && accountQuery.isPending,
-      isPermissionsPending:
-        Boolean(userId && token) && permissionQuery.isPending,
-      isError: accountQuery.isError || permissionQuery.isError,
-      error:
-        (accountQuery.error instanceof Error ? accountQuery.error : null) ??
-        (permissionQuery.error instanceof Error ? permissionQuery.error : null),
-      refetch: async () => {
-        await Promise.all([accountQuery.refetch(), permissionQuery.refetch()]);
-      },
+      accountRoles: data?.roleDetails ?? EMPTY_ROLES,
+      isPending: Boolean(userId) && isPending,
+      isPermissionsPending: Boolean(userId) && isPending,
+      isError,
+      error,
+      refetch,
     }),
-    [
-      accountQuery.data,
-      accountQuery.error,
-      accountQuery.isError,
-      accountQuery.isPending,
-      accountQuery.refetch,
-      permissionQuery.data,
-      permissionQuery.error,
-      permissionQuery.isError,
-      permissionQuery.isPending,
-      permissionQuery.refetch,
-      token,
-      userId,
-    ],
+    [data, error, isError, isPending, refetch, userId],
   );
 
   return (

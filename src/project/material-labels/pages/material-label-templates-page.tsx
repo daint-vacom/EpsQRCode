@@ -135,7 +135,7 @@ export function MaterialLabelTemplatesPage() {
         widthMm: deactivatingTemplate.widthMm,
         heightMm: deactivatingTemplate.heightMm,
         tapeWidthMm: deactivatingTemplate.tapeWidthMm,
-        lbxStoragePath: deactivatingTemplate.lbxStoragePath,
+        lbxFileId: deactivatingTemplate.lbxFileId,
         lbxFileName: deactivatingTemplate.lbxFileName,
         lbxFileHash: deactivatingTemplate.lbxFileHash,
         lbxFileSize: deactivatingTemplate.lbxFileSize,

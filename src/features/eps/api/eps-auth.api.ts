@@ -1,3 +1,4 @@
+import type { RoleColor } from '@/project/model/role-color';
 import type { AuthUser } from '@/stores/auth.store';
 import { epsApi, epsSessionApi } from './eps-api-client';
 
@@ -10,7 +11,7 @@ export interface EpsRoleBadge {
   id: string;
   code: string;
   name: string;
-  color: string;
+  color: RoleColor;
 }
 
 /** `MeResDto` của BE, trả về từ login và `GET /auth/me`. */
@@ -33,8 +34,7 @@ export function toAuthUser(me: EpsMe): AuthUser {
   return {
     id: me.employeeId,
     name: me.employeeName,
-    // BE không trả email.
-    email: '',
+    userName: me.userName,
     permissions: me.permissions,
     isAdmin: me.isAdmin,
   };

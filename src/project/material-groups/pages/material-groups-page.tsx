@@ -209,7 +209,7 @@ export function MaterialGroupsPage() {
   };
 
   const handleCreate = (values: MaterialGroupFormValues) => {
-    if (!canManage || !createGroupId) return;
+    if (!canManage) return;
     if (values.codeMode === 'manual' && !values.code.trim()) {
       createForm.setError('code', {
         type: 'manual',
@@ -221,7 +221,6 @@ export function MaterialGroupsPage() {
     }
     createMutation.mutate(
       {
-        id: createGroupId,
         values,
         inspectionConfigs: createInspectionConfigs,
       },

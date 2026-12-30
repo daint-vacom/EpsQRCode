@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const loginFormSchema = z.object({
-  email: z.string().trim().email('Vui lòng nhập email hợp lệ.'),
+  userName: z.string().trim().min(1, 'Vui lòng nhập tên đăng nhập.'),
   password: z.string().min(1, 'Vui lòng nhập mật khẩu.'),
 });
 

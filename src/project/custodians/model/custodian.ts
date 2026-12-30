@@ -25,18 +25,15 @@ export interface Custodian {
   accountUserIds: string[];
   representativeUserId: string | null;
   representativeDisplayName: string | null;
-  representativeUserIds?: string[];
-  representativeAccounts?: RepresentativeAccount[];
-  representativeOptions?: RepresentativeAccount[];
-  canManageRepresentatives?: boolean;
   representativeName?: string | null;
   phone?: string | null;
   email?: string | null;
   isHandoverCustom?: boolean;
   handoverScopePartyId?: string | null;
   isActive: boolean;
-  createdAt: Date;
-  updatedAt: Date;
+  /** Đơn vị EPS không có thời điểm tạo và sửa. */
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 /** EPS employee catalog entry used by owner and handover selectors. */
@@ -45,8 +42,8 @@ export interface EpsEmployeeCatalogEntry {
   sourceId: string;
   code: string;
   name: string;
-  departmentId: string;
-  departmentName: string;
+  departmentId: string | null;
+  departmentName: string | null;
   teamId: string | null;
   teamName: string | null;
 }

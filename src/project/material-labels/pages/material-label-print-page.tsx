@@ -517,7 +517,7 @@ export function MaterialLabelPrintPage() {
           preferencesQuery.isPending)));
 
   const isTemplateMissingLbx = Boolean(
-    selectedTemplate && !selectedTemplate.lbxStoragePath,
+    selectedTemplate && !selectedTemplate.lbxFileId,
   );
   const canExecutePrint =
     Boolean(selectedTemplate) &&
@@ -542,10 +542,9 @@ export function MaterialLabelPrintPage() {
       setIsPrintingBatch(true);
       try {
         let downloadUrl: string | null = null;
-        if (selectedTemplate.lbxStoragePath) {
+        if (selectedTemplate.lbxFileId) {
           downloadUrl = await createMaterialLabelLbxSignedUrl(
-            selectedTemplate.lbxStoragePath,
-            600,
+            selectedTemplate.lbxFileId,
           );
         }
 

@@ -130,6 +130,69 @@ export async function epsGraphql<T>(
   return response.data;
 }
 
+interface EpsConnection<T> {
+  nodes: T[] | null;
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+}
+
+const EPS_MAX_PAGE_SIZE = 200;
+
+/**
+ * Tải hết một danh mục. Query phải có đúng một field gốc dạng connection và nhận
+ * `$first`, `$after`.
+ *
+ * BE chặn query có cost trên 10000 (`HC0047`). Mỗi field có `@cost(weight: "10")`
+ * trong SDL tốn 10 cho mỗi dòng, tức 2000 cho một trang.
+ */
+export async function loadAllEpsNodes<T>(
+  query: string,
+  variables: Record<string, unknown> = {},
+  signal?: AbortSignal,
+): Promise<T[]> {
+  const nodes: T[] = [];
+  let after: string | null = null;
+
+  do {
+    const data: Record<string, EpsConnection<T>> = await epsGraphql(
+      query,
+      { ...variables, first: EPS_MAX_PAGE_SIZE, after },
+      signal,
+    );
+    const [connection] = Object.values(data);
+    nodes.push(...(connection.nodes ?? []));
+    after = connection.pageInfo.hasNextPage
+      ? connection.pageInfo.endCursor
+      : null;
+  } while (after);
+
+  return nodes;
+}
+
+/** Danh mục BE trả `updatedAt = null` khi bản ghi chưa từng sửa. */
+export type EpsRecord<T extends { updatedAt: Date }> = Omit<T, 'updatedAt'> & {
+  updatedAt: Date | null;
+};
+
+export function getEpsUpdatedAt(record: {
+  createdAt: Date;
+  updatedAt: Date | null;
+}): Date {
+  return record.updatedAt ?? record.createdAt;
+}
+
+export interface EpsFile {
+  id: string;
+  fileName: string;
+  size: number;
+}
+
+export function uploadEpsFile(file: File, purpose: string): Promise<EpsFile> {
+  const body = new FormData();
+  body.append('purpose', purpose);
+  body.append('file', file);
+  return epsApi.post<EpsFile>('/files', body);
+}
+
 function toGraphqlApiError(response: GraphqlResponse<unknown>): ApiError {
   const error = response.errors?.[0];
   const code = error?.extensions?.code;

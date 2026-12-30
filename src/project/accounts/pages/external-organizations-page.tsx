@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { replaceCustodianRepresentatives } from '@/project/custodians/api/custodians.api';
 import { FilterCountChips } from '@/project/shared/filter-count-chips';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -116,31 +115,12 @@ export function ExternalOrganizationsPage() {
     },
     onError: (error) => toast.error(getApiErrorMessage(error)),
   });
-  const representativeMutation = useMutation({
-    mutationFn: (input: { id: string; userIds: string[] }) =>
-      replaceCustodianRepresentatives(input.id, input.userIds),
-    onSuccess: async () => {
-      toast.success(
-        intl.formatMessage({
-          id: 'accounts.external.toasts.representativesUpdated',
-        }),
-      );
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ['project', 'external-organizations'],
-        }),
-        queryClient.invalidateQueries({ queryKey: ['project', 'custodians'] }),
-      ]);
-    },
-    onError: (error) => toast.error(getApiErrorMessage(error)),
-  });
-
   const normalizedSearch = search.trim().toLocaleLowerCase('vi');
   const organizations = useMemo(() => {
     const records = query.data ?? EMPTY_ORGANIZATIONS;
     return records.filter(
       (record) =>
-        (!activeFilter || record.is_active === (activeFilter === 'active')) &&
+        (!activeFilter || record.isActive === (activeFilter === 'active')) &&
         (!normalizedSearch ||
           [record.code, record.name].some((value) =>
             value.toLocaleLowerCase('vi').includes(normalizedSearch),
@@ -153,15 +133,12 @@ export function ExternalOrganizationsPage() {
     editForm.reset({
       code: organization.code,
       name: organization.name,
-      isActive: organization.is_active,
+      isActive: organization.isActive,
     });
   };
   const columns = useExternalOrganizationColumns({
     canManage,
-    isSavingRepresentatives: representativeMutation.isPending,
     onEdit: openEdit,
-    onSaveRepresentatives: (organization, userIds) =>
-      representativeMutation.mutateAsync({ id: organization.id, userIds }),
   });
   const table = useReactTable({
     data: organizations,

@@ -18,7 +18,6 @@ import type {
   MaterialGroupModelCounts,
   MaterialModel,
   MaterialModelFormValues,
-  MaterialModelImage,
   MaterialModelImageDraft,
   MaterialPublicDisplaySettings,
 } from '../model/material-model';
@@ -121,14 +120,12 @@ export function useUpdateMaterialModelMutation() {
       id,
       values,
       images,
-      previousImages,
       publicDisplaySettings,
       inspectionConfigs,
     }: {
       id: string;
       values: MaterialModelFormValues;
       images: MaterialModelImageDraft[];
-      previousImages: MaterialModelImage[];
       publicDisplaySettings: MaterialPublicDisplaySettings;
       inspectionConfigs: SaveSafetyInspectionTypeConfigInput[];
     }) =>
@@ -136,7 +133,6 @@ export function useUpdateMaterialModelMutation() {
         id,
         values,
         images,
-        previousImages,
         publicDisplaySettings,
         inspectionConfigs,
       ),
@@ -200,8 +196,8 @@ export function useUpdateMaterialModelAvailabilityMutation() {
             model.id === updatedRow.id
               ? {
                   ...model,
-                  isActive: updatedRow.is_active,
-                  updatedAt: updatedRow.updated_at,
+                  isActive: updatedRow.isActive,
+                  updatedAt: updatedRow.updatedAt,
                 }
               : model,
           ),

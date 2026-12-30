@@ -1,104 +1,257 @@
+import {
+  epsApi,
+  epsGraphql,
+  getEpsUpdatedAt,
+  loadAllEpsNodes,
+} from '@/features/eps/api/eps-api-client';
 import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
 import type {
   Custodian,
+  EpsEmployeeCatalogEntry,
   EpsEmployeeListFilters,
   EpsEmployeeListResult,
   EpsOrganization,
   HandoverCounterpartyOption,
   HandoverCustomParty,
+  RepresentativeAccount,
 } from '../model/custodian';
 
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
+interface EpsParty {
+  id: string;
+  code: string;
+  name: string;
+  isActive: boolean;
+  canRepresent: boolean;
+  canManageMaterial: boolean;
+  canManageHandover: boolean;
+}
+
+interface EpsCatalogParty extends EpsParty {
+  createdAt: Date;
+  updatedAt: Date | null;
+}
+
+interface EpsOrganizationParty extends EpsParty {
+  sourceId: string;
+  type: EpsOrganization['type'];
+  parentId: string | null;
+  representativeAccounts: RepresentativeAccount[];
+}
+
+type EpsOrganizationNode = Omit<
+  EpsOrganization,
+  'representativeUserIds' | 'representativeOptions'
+> & { representativeOptions: RepresentativeAccount[] | null };
+
+const PARTY_FIELDS =
+  'id code name isActive canRepresent canManageMaterial canManageHandover';
+
+const ORGANIZATION_PARTIES_QUERY = `
+  query EpsOrganizationParties(
+    $first: Int
+    $after: String
+    $where: EpsOrganizationDtoFilterInput
+  ) {
+    epsOrganizations(first: $first, after: $after, where: $where) {
+      nodes {
+        ${PARTY_FIELDS}
+        sourceId
+        type
+        parentId
+        representativeAccounts { id username displayName }
+      }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
+const EXTERNAL_PARTIES_QUERY = `
+  query ExternalOrganizationParties(
+    $first: Int
+    $after: String
+    $where: ExternalOrganizationFilterInput
+  ) {
+    externalOrganizations(first: $first, after: $after, where: $where) {
+      nodes { ${PARTY_FIELDS} createdAt updatedAt }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
+const WAREHOUSE_PARTIES_QUERY = `
+  query WarehouseParties(
+    $first: Int
+    $after: String
+    $where: WarehouseFilterInput
+  ) {
+    warehouses(first: $first, after: $after, where: $where) {
+      nodes { ${PARTY_FIELDS} createdAt updatedAt }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
+const EPS_ORGANIZATIONS_QUERY = `
+  query EpsOrganizations($first: Int, $after: String) {
+    epsOrganizations(first: $first, after: $after) {
+      nodes {
+        id
+        sourceId
+        type
+        code
+        name
+        parentName
+        canManageRepresentatives
+        representativeAccounts { id username displayName }
+        representativeOptions { id username displayName }
+      }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
+function toCatalogCustodian(
+  party: EpsCatalogParty,
+  type: 'external' | 'warehouse',
+): Custodian {
+  return {
+    ...party,
+    type,
+    parentId: null,
+    sourceType: null,
+    sourceId: null,
+    // Người phụ trách kho nằm trong `canRepresent`.
+    accountUserId: null,
+    accountUserIds: [],
+    representativeUserId: null,
+    representativeDisplayName: null,
+    updatedAt: getEpsUpdatedAt(party),
+  };
 }
 
 export async function loadCustodians(
   includeInactive = false,
   signal?: AbortSignal,
 ): Promise<Custodian[]> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/list_custodians',
-      { p_include_inactive: includeInactive },
-      { signal },
+  const variables = {
+    where: includeInactive ? null : { isActive: { eq: true } },
+  };
+  const [organizations, externalOrganizations, warehouses] = await Promise.all([
+    loadAllEpsNodes<EpsOrganizationParty>(
+      ORGANIZATION_PARTIES_QUERY,
+      variables,
+      signal,
     ),
-  );
+    loadAllEpsNodes<EpsCatalogParty>(EXTERNAL_PARTIES_QUERY, variables, signal),
+    loadAllEpsNodes<EpsCatalogParty>(
+      WAREHOUSE_PARTIES_QUERY,
+      variables,
+      signal,
+    ),
+  ]);
+
+  return [
+    ...organizations.map((organization): Custodian => {
+      const [representative] = organization.representativeAccounts;
+      return {
+        ...organization,
+        sourceType:
+          organization.type === 'department' ? 'eps_department' : 'eps_team',
+        accountUserId: null,
+        accountUserIds: [],
+        representativeUserId: representative?.id ?? null,
+        representativeDisplayName: representative?.displayName ?? null,
+        representativeName: representative?.displayName ?? null,
+      };
+    }),
+    ...externalOrganizations.map((party) =>
+      toCatalogCustodian(party, 'external'),
+    ),
+    ...warehouses.map((party) => toCatalogCustodian(party, 'warehouse')),
+  ];
 }
 
 export async function loadEpsOwnerEmployees(
   filters: EpsEmployeeListFilters,
   signal?: AbortSignal,
 ): Promise<EpsEmployeeListResult> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/list_material_party_employees',
-      {
-        p_search: filters.search ?? '',
-        p_department_id: filters.departmentId ?? null,
-        p_team_id: filters.teamId ?? null,
-        p_page: filters.page ?? 1,
-        p_page_size: filters.pageSize ?? 30,
-        p_access_mode: filters.accessMode ?? 'manage',
-      },
-      { signal },
-    ),
+  const page = filters.page ?? 1;
+  const pageSize = filters.pageSize ?? 30;
+  const { epsEmployees } = await epsGraphql<{
+    epsEmployees: {
+      nodes: EpsEmployeeCatalogEntry[] | null;
+      totalCount: number;
+    };
+  }>(
+    `query EpsEmployees(
+      $search: String
+      $departmentId: UUID
+      $teamId: UUID
+      $accessMode: String
+      $first: Int
+      $skip: Int
+    ) {
+      epsEmployees(
+        search: $search
+        departmentId: $departmentId
+        teamId: $teamId
+        accessMode: $accessMode
+        first: $first
+        skip: $skip
+      ) {
+        nodes {
+          id sourceId code name departmentId departmentName teamId teamName
+        }
+        totalCount
+      }
+    }`,
+    {
+      search: filters.search || null,
+      departmentId: filters.departmentId || null,
+      teamId: filters.teamId || null,
+      accessMode: filters.accessMode ?? 'manage',
+      first: pageSize,
+      skip: (page - 1) * pageSize,
+    },
+    signal,
   );
-}
-export interface CustodianAccountOption {
-  id: string;
-  username: string | null;
-  displayName: string;
-}
-
-export async function loadCustodianAccountOptions(
-  signal?: AbortSignal,
-): Promise<CustodianAccountOption[]> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post('/rpc/list_custodian_account_options', {}, { signal }),
-  );
+  return {
+    items: epsEmployees.nodes ?? [],
+    total: epsEmployees.totalCount,
+    page,
+    pageSize,
+  };
 }
 
 export async function loadEpsOrganizations(
   signal?: AbortSignal,
 ): Promise<EpsOrganization[]> {
-  const parties = await loadCustodians(true, signal);
-  const partiesById = new Map(parties.map((party) => [party.id, party]));
-  return parties
-    .filter(
-      (party) =>
-        party.sourceType === 'eps_department' ||
-        party.sourceType === 'eps_team',
-    )
-    .map((party) => ({
-      id: party.id,
-      sourceId: party.sourceId ?? '',
-      type: party.type === 'team' ? 'team' : 'department',
-      code: party.code,
-      name: party.name,
-      parentName: party.parentId
-        ? (partiesById.get(party.parentId)?.name ?? null)
-        : null,
-      canManageRepresentatives: party.canManageRepresentatives ?? false,
-      representativeUserIds: party.representativeUserIds ?? [],
-      representativeAccounts: party.representativeAccounts ?? [],
-      representativeOptions: party.representativeOptions ?? [],
-    }));
+  const nodes = await loadAllEpsNodes<EpsOrganizationNode>(
+    EPS_ORGANIZATIONS_QUERY,
+    {},
+    signal,
+  );
+  return nodes.map((organization) => ({
+    ...organization,
+    representativeUserIds: organization.representativeAccounts.map(
+      (account) => account.id,
+    ),
+    // `null` khi người dùng không được quản lý đại diện của đơn vị.
+    representativeOptions: organization.representativeOptions ?? [],
+  }));
 }
 
 export async function replaceCustodianRepresentatives(
-  custodianId: string,
+  organizationId: string,
   userIds: string[],
 ): Promise<void> {
-  assertSupabaseConfigured();
-  await request(
-    supabaseApi.post('/rpc/replace_material_custodian_representatives', {
-      p_custodian_id: custodianId,
-      p_user_ids: userIds,
-    }),
-  );
+  await epsApi.put(`/eps-organizations/${organizationId}/representatives`, {
+    userIds,
+  });
+}
+
+async function request<T>(promise: Promise<unknown>): Promise<T> {
+  return (await promise) as T;
 }
 
 export async function loadHandoverCounterpartyOptions(

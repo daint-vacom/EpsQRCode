@@ -1,3 +1,4 @@
+import { epsGraphql } from '@/features/eps/api/eps-api-client';
 import { MATERIAL_MODEL_IMAGES_BUCKET } from '@/project/material-models/api/material-models.api';
 import {
   DEFAULT_MATERIAL_PUBLIC_DISPLAY_SETTINGS,
@@ -184,10 +185,10 @@ export async function loadMaterialFilterSummary(
 export async function loadMaterialGroupMaterialCounts(
   signal?: AbortSignal,
 ): Promise<MaterialGroupMaterialCounts> {
-  assertSupabaseConfigured();
-  return request<MaterialGroupMaterialCounts>(
-    supabaseApi.post('/rpc/get_material_group_material_counts', {}, { signal }),
-  );
+  const { materialGroupMaterialCounts } = await epsGraphql<{
+    materialGroupMaterialCounts: MaterialGroupMaterialCounts;
+  }>('{ materialGroupMaterialCounts { counts total } }', undefined, signal);
+  return materialGroupMaterialCounts;
 }
 
 export async function loadMaterialQrTrackingFilterSummary(

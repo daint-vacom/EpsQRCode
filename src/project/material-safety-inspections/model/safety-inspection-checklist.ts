@@ -25,6 +25,28 @@ export type SafetyInspectionChecklistGroup = z.infer<
   typeof safetyInspectionChecklistGroupSchema
 >;
 
+/** Checklist như BE trả về: `detail` trống là `null`, còn form dùng `undefined`. */
+export type EpsChecklistGroup = Omit<
+  SafetyInspectionChecklistGroup,
+  'criteria'
+> & {
+  criteria: Array<
+    Omit<SafetyInspectionCriterion, 'detail'> & { detail: string | null }
+  >;
+};
+
+export function fromEpsChecklist(
+  checklist: readonly EpsChecklistGroup[],
+): SafetyInspectionChecklistGroup[] {
+  return checklist.map((group) => ({
+    ...group,
+    criteria: group.criteria.map((criterion) => ({
+      ...criterion,
+      detail: criterion.detail ?? undefined,
+    })),
+  }));
+}
+
 export function mergeSafetyInspectionChecklists(
   ...checklists: Array<
     readonly SafetyInspectionChecklistGroup[] | null | undefined

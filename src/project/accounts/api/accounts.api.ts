@@ -1,4 +1,10 @@
-import { loadCustodians } from '@/project/custodians/api/custodians.api';
+import {
+  epsApi,
+  epsGraphql,
+  loadAllEpsNodes,
+  patchEps,
+} from '@/features/eps/api/eps-api-client';
+import { getEpsSession } from '@/features/eps/api/eps-auth.api';
 import {
   assertSupabaseConfigured,
   supabaseApi,
@@ -92,9 +98,24 @@ export async function loadAccountFilterSummary(
   );
 }
 
-export async function loadMyQrCodeAccount(): Promise<MyQrCodeAccount | null> {
-  assertSupabaseConfigured();
-  return rpc<MyQrCodeAccount | null>('get_my_qrcode_account', {});
+/** BE kết thúc phiên ngay khi nhân viên hoặc tài khoản ngừng hoạt động. */
+export async function loadMyQrCodeAccount(): Promise<MyQrCodeAccount> {
+  const me = await getEpsSession();
+  return {
+    userId: me.employeeId,
+    username: me.userName,
+    displayName: me.employeeName,
+    accountType: 'eps',
+    status: 'active',
+    roles: me.roleDetails,
+    epsEmployeeId: me.employeeId,
+    epsEmployeeCode: me.employeeCode,
+    epsEmployeeName: me.employeeName,
+    epsEmploymentStatus: 'active',
+    epsDepartmentName: me.departmentName,
+    epsTeamName: me.teamName,
+    externalOrganizationName: null,
+  };
 }
 
 export async function loadFakeEpsDirectory(
@@ -106,37 +127,43 @@ export async function loadFakeEpsDirectory(
   });
 }
 
-export async function loadExternalOrganizations(
+const EXTERNAL_ORGANIZATIONS_QUERY = `
+  query ExternalOrganizations(
+    $first: Int
+    $after: String
+    $where: ExternalOrganizationFilterInput
+  ) {
+    externalOrganizations(first: $first, after: $after, where: $where) {
+      nodes { id code name isActive }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
+export function loadExternalOrganizations(
   includeInactive = false,
 ): Promise<ExternalOrganization[]> {
-  assertSupabaseConfigured();
-  const parties = await loadCustodians(includeInactive);
-  return parties
-    .filter((party) => party.type === 'external')
-    .map((party) => ({
-      id: party.id,
-      code: party.code,
-      name: party.name,
-      is_active: party.isActive,
-      created_at: party.createdAt,
-      representative_user_ids: party.representativeUserIds ?? [],
-      representative_accounts: party.representativeAccounts ?? [],
-      representative_options: party.representativeOptions ?? [],
-    }));
+  return loadAllEpsNodes<ExternalOrganization>(EXTERNAL_ORGANIZATIONS_QUERY, {
+    where: includeInactive ? null : { isActive: { eq: true } },
+  });
 }
 
 export async function loadExternalOrganizationFilterSummary(
   search = '',
   signal?: AbortSignal,
 ): Promise<ExternalOrganizationFilterSummary> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/get_external_organization_filter_summary',
-      { p_search: search.trim() || null },
-      { signal },
-    ),
+  const { externalOrganizationFilterSummary } = await epsGraphql<{
+    externalOrganizationFilterSummary: ExternalOrganizationFilterSummary;
+  }>(
+    `query ($search: String) {
+      externalOrganizationFilterSummary(search: $search) {
+        total active inactive
+      }
+    }`,
+    { search: search.trim() || null },
+    signal,
   );
+  return externalOrganizationFilterSummary;
 }
 
 export async function loadAccountRoleOptions(): Promise<AccountRoleOption[]> {
@@ -193,13 +220,19 @@ export async function createAccount(values: AccountFormValues): Promise<void> {
 
 export async function saveExternalOrganization(
   id: string | null,
-  values: ExternalOrganizationFormValues,
+  { isActive, ...values }: ExternalOrganizationFormValues,
 ): Promise<void> {
-  assertSupabaseConfigured();
-  await rpc<string>('save_external_organization', {
-    p_id: id,
-    p_code: values.code,
-    p_name: values.name,
-    p_is_active: values.isActive,
-  });
+  if (id) {
+    await patchEps(`/external-organizations/${id}`, { ...values, isActive });
+    return;
+  }
+
+  const organization = await epsApi.post<{ id: string }>(
+    '/external-organizations',
+    values,
+  );
+  // BE luôn tạo đơn vị đang hoạt động.
+  if (!isActive) {
+    await patchEps(`/external-organizations/${organization.id}`, { isActive });
+  }
 }

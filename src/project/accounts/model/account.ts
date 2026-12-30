@@ -1,4 +1,3 @@
-import type { RepresentativeAccount } from '@/project/custodians/model/custodian';
 import type { RoleColor } from '@/project/model/role-color';
 import { z } from 'zod';
 
@@ -64,11 +63,7 @@ export interface ExternalOrganization {
   id: string;
   code: string;
   name: string;
-  is_active: boolean;
-  created_at: Date;
-  representative_user_ids: string[];
-  representative_accounts: RepresentativeAccount[];
-  representative_options: RepresentativeAccount[];
+  isActive: boolean;
 }
 
 export interface AccountFilterSummary {

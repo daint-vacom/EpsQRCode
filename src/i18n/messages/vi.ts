@@ -372,7 +372,7 @@ export const vi: Record<string, string> = {
   'auth.login.documentTitle': 'Đăng nhập | Quản Lý Thiết Bị QR Code',
   'auth.login.welcome': 'Chào mừng trở lại',
   'auth.login.subtitle': 'Đăng nhập để tiếp tục vào không gian làm việc.',
-  'auth.login.email': 'Email',
+  'auth.login.userName': 'Tên đăng nhập',
   'auth.login.password': 'Mật khẩu',
   'auth.login.loading': 'Đang đăng nhập',
   'auth.login.submit': 'Đăng nhập',

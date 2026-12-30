@@ -1,27 +1,25 @@
-import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
-import type {
-  MaterialCapitalSource,
-  MaterialCapitalSourceRow,
-} from '../model/material-capital-source';
-import { mapMaterialCapitalSourceRow } from '../model/material-capital-source';
+import { loadAllEpsNodes } from '@/features/eps/api/eps-api-client';
+import type { MaterialCapitalSource } from '../model/material-capital-source';
 
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
-}
+const CAPITAL_SOURCES_QUERY = `
+  query MaterialCapitalSources($first: Int, $after: String) {
+    materialCapitalSources(
+      first: $first
+      after: $after
+      where: { isActive: { eq: true } }
+    ) {
+      nodes { id code name sortOrder isActive }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
 
-export async function loadMaterialCapitalSources(
+export function loadMaterialCapitalSources(
   signal?: AbortSignal,
 ): Promise<MaterialCapitalSource[]> {
-  assertSupabaseConfigured();
-  const rows = await request<MaterialCapitalSourceRow[]>(
-    supabaseApi.get('/material_capital_sources', {
-      params: {
-        select: 'id,code,name,sort_order,is_active',
-        is_active: 'eq.true',
-        order: 'sort_order.asc,name.asc,id.asc',
-      },
-      signal,
-    }),
+  return loadAllEpsNodes<MaterialCapitalSource>(
+    CAPITAL_SOURCES_QUERY,
+    {},
+    signal,
   );
-  return rows.map(mapMaterialCapitalSourceRow);
 }

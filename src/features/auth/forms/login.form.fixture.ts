@@ -11,12 +11,11 @@ const spec = {
   fields: [
     {
       kind: 'text',
-      name: 'email',
-      label: 'Email',
-      labelMessageId: 'auth.login.email',
+      name: 'userName',
+      label: 'Tên đăng nhập',
+      labelMessageId: 'auth.login.userName',
       width: 'full',
       required: true,
-      inputType: 'email',
     },
     {
       kind: 'text',

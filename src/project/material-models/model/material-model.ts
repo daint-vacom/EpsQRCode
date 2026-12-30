@@ -9,7 +9,6 @@ import {
 } from '@/project/materials/model/linked-code';
 import {
   MATERIAL_ASSET_TYPES,
-  normalizeMaterialAssetType,
   type MaterialAssetType,
 } from '@/project/materials/model/material-asset-type';
 import { z } from 'zod';
@@ -140,6 +139,8 @@ export interface MaterialModelFilterSummary {
 
 export interface MaterialModelImage {
   id: string;
+  /** Tệp trên BE. Trống khi ảnh là liên kết ngoài hoặc còn lấy từ Supabase. */
+  fileId?: string | null;
   storagePath: string | null;
   externalUrl: string | null;
   url: string;
@@ -149,6 +150,7 @@ export interface MaterialModelImage {
 
 export interface MaterialModelImageDraft {
   id?: string;
+  fileId?: string | null;
   storagePath?: string | null;
   externalUrl?: string | null;
   url: string;
@@ -156,68 +158,6 @@ export interface MaterialModelImageDraft {
   isCover: boolean;
   file?: File;
   previewUrl?: string;
-}
-
-export interface MaterialModelRow {
-  id: string;
-  code: string;
-  name: string;
-  group_id: string | null;
-  asset_type: string | null;
-  description: string | null;
-  manufacturer: string | null;
-  unit: string | null;
-  unit_price_default: number | null;
-  external_codes: string[];
-  linked_codes: LinkedCode[];
-  requires_inspection: boolean;
-  has_active_safety_inspection: boolean;
-  inspection_interval_value: number;
-  inspection_interval_unit: MaterialModelInspectionIntervalUnit;
-  skip_initial_inspection: boolean;
-  use_group_safety_inspection_checklist: boolean;
-  specifications: MaterialModelSpecification[];
-  effective_specifications?: MaterialModelSpecification[];
-  public_display_settings: MaterialPublicDisplaySettings;
-  is_active: boolean;
-  created_at: Date;
-  updated_at: Date;
-}
-
-export function mapMaterialModelRow(
-  row: MaterialModelRow,
-  images: MaterialModelImage[] = [],
-): MaterialModel {
-  const cover = images.find((image) => image.isCover);
-  return {
-    id: row.id,
-    code: row.code,
-    name: row.name,
-    groupId: row.group_id,
-    assetType: normalizeMaterialAssetType(row.asset_type),
-    manufacturer: row.manufacturer ?? '',
-    unit: row.unit ?? '',
-    unitPriceDefault: row.unit_price_default,
-    images,
-    imageUrl: cover?.url ?? null,
-    description: row.description ?? '',
-    externalCodes: row.external_codes ?? [],
-    linkedCodes: row.linked_codes ?? [],
-    requiresInspection: row.requires_inspection,
-    hasActiveSafetyInspection: row.has_active_safety_inspection,
-    inspectionIntervalValue: row.inspection_interval_value,
-    inspectionIntervalUnit: row.inspection_interval_unit,
-    skipInitialInspection: row.skip_initial_inspection,
-    useGroupSafetyInspectionChecklist:
-      row.use_group_safety_inspection_checklist,
-    specifications: row.specifications,
-    effectiveSpecifications: row.effective_specifications ?? row.specifications,
-    safetyInspectionChecklist: [],
-    publicDisplaySettings: row.public_display_settings,
-    isActive: row.is_active,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
 }
 
 export interface MaterialGroupSpecificationOverride {

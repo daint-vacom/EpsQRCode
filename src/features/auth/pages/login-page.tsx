@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { loginToEps, toAuthUser } from '@/features/eps/api/eps-auth.api';
 import { useAuthStore } from '@/stores/auth.store';
 import { LogIn, ShieldCheck } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
@@ -7,7 +8,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getApiErrorMessage } from '@/lib/errors';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { signInWithPassword } from '../api/auth.api';
 import { LoginForm, useLoginForm } from '../forms/login-form.generated';
 import type { LoginFormValues } from '../forms/login-form.schema';
 
@@ -15,7 +15,7 @@ export function LoginPage() {
   const intl = useIntl();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const setAuth = useAuthStore((state) => state.setAuth);
+  const setUser = useAuthStore((state) => state.setUser);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useLoginForm();
@@ -25,25 +25,7 @@ export function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      const session = await signInWithPassword(values.email, values.password);
-      const email = session.user.email ?? values.email;
-      const metadata = session.user.user_metadata ?? {};
-      const name =
-        (typeof metadata.display_name === 'string' && metadata.display_name) ||
-        (typeof metadata.full_name === 'string' && metadata.full_name) ||
-        email.split('@')[0];
-
-      setAuth({
-        user: {
-          id: session.user.id,
-          name,
-          email,
-          permissions: [],
-        },
-        token: session.access_token,
-        refreshToken: session.refresh_token,
-      });
-
+      setUser(toAuthUser(await loginToEps(values)));
       navigate(searchParams.get('redirect') || '/', { replace: true });
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error));

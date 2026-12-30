@@ -1,101 +1,47 @@
-import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
+import {
+  epsApi,
+  loadAllEpsNodes,
+  patchEps,
+} from '@/features/eps/api/eps-api-client';
 import type {
   SafetyInspectionTypeCatalogInput,
   SafetyInspectionTypeCatalogItem,
 } from '../model/safety-inspection-type-catalog';
 
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
-}
+const INSPECTION_TYPES_QUERY = `
+  query SafetyInspectionTypes($first: Int, $after: String) {
+    safetyInspectionTypes(
+      first: $first
+      after: $after
+      order: [{ name: ASC }, { id: ASC }]
+    ) {
+      nodes { id code name archivedAt isSystem }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
 
-export async function loadSafetyInspectionTypeCatalog(
+export function loadSafetyInspectionTypeCatalog(
   signal?: AbortSignal,
 ): Promise<SafetyInspectionTypeCatalogItem[]> {
-  assertSupabaseConfigured();
-  return request<Array<Record<string, unknown>>>(
-    supabaseApi.get('/material_safety_inspection_types', {
-      params: {
-        select: 'id,code,name,archived_at,is_system',
-        catalog_type_id: 'is.null',
-        order: 'name.asc,id.asc',
-      },
-      signal,
-    }),
-  ).then((rows) =>
-    rows.map((row) => ({
-      id: String(row.id),
-      code: String(row.code ?? ''),
-      name: String(row.name),
-      archivedAt: (row.archived_at as Date | null) ?? null,
-      isSystem: row.is_system === true,
-    })),
+  return loadAllEpsNodes<SafetyInspectionTypeCatalogItem>(
+    INSPECTION_TYPES_QUERY,
+    {},
+    signal,
   );
 }
 
-export async function saveSafetyInspectionTypeCatalogItem(
+export function saveSafetyInspectionTypeCatalogItem(
   input: SafetyInspectionTypeCatalogInput,
 ): Promise<SafetyInspectionTypeCatalogItem> {
-  assertSupabaseConfigured();
-  const payload = {
-    code: input.code.trim(),
-    name: input.name.trim(),
-  };
-  const rows = await request<Array<Record<string, unknown>>>(
-    input.id
-      ? supabaseApi.patch('/material_safety_inspection_types', payload, {
-          params: {
-            id: `eq.${input.id}`,
-            catalog_type_id: 'is.null',
-            is_system: 'eq.false',
-            select: 'id,code,name,archived_at,is_system',
-          },
-          headers: { Prefer: 'return=representation' },
-        })
-      : supabaseApi.post('/material_safety_inspection_types', payload, {
-          params: {
-            catalog_type_id: 'is.null',
-            select: 'id,code,name,archived_at,is_system',
-          },
-          headers: { Prefer: 'return=representation' },
-        }),
-  );
-  const row = rows[0];
-  if (!row) {
-    throw new Error(
-      input.id
-        ? 'Không tìm thấy loại kiểm định để cập nhật.'
-        : 'Không thể tạo loại kiểm định.',
-    );
-  }
-  return {
-    id: String(row.id),
-    code: String(row.code ?? ''),
-    name: String(row.name),
-    archivedAt: (row.archived_at as Date | null) ?? null,
-    isSystem: row.is_system === true,
-  };
+  const values = { code: input.code.trim(), name: input.name.trim() };
+  return input.id
+    ? patchEps(`/safety-inspection-types/${input.id}`, values)
+    : epsApi.post('/safety-inspection-types', values);
 }
 
 export async function archiveSafetyInspectionTypeCatalogItem(
   id: string,
 ): Promise<void> {
-  assertSupabaseConfigured();
-  const rows = await request<Array<Record<string, unknown>>>(
-    supabaseApi.patch(
-      '/material_safety_inspection_types',
-      { archived_at: new Date() },
-      {
-        params: {
-          id: `eq.${id}`,
-          catalog_type_id: 'is.null',
-          is_system: 'eq.false',
-          select: 'id',
-        },
-        headers: { Prefer: 'return=representation' },
-      },
-    ),
-  );
-  if (!rows[0]) {
-    throw new Error('Không tìm thấy loại kiểm định để xóa.');
-  }
+  await epsApi.delete(`/safety-inspection-types/${id}`);
 }

@@ -67,7 +67,7 @@ function makeTemplate(
     widthMm: 79,
     heightMm: 24,
     tapeWidthMm: 24,
-    lbxStoragePath: 'templates/sample.lbx',
+    lbxFileId: 'templates/sample.lbx',
     lbxFileName: 'sample.lbx',
     lbxFileHash: 'hash-1',
     lbxFileSize: 1024,

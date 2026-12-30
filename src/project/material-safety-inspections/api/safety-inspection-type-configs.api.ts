@@ -1,49 +1,108 @@
-import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
+import { epsApi, epsGraphql } from '@/features/eps/api/eps-api-client';
+import {
+  fromEpsChecklist,
+  type EpsChecklistGroup,
+} from '../model/safety-inspection-checklist';
 import type {
   SafetyInspectionConfigScope,
+  SafetyInspectionTypeConfigDirect,
   SafetyInspectionTypeConfigView,
   SaveSafetyInspectionTypeConfigInput,
 } from '../model/safety-inspection-type-config';
 
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
-}
+type EpsConfigDirect = Omit<SafetyInspectionTypeConfigDirect, 'checklist'> & {
+  checklist: EpsChecklistGroup[] | null;
+};
+
+type EpsConfigView = Omit<
+  SafetyInspectionTypeConfigView,
+  'catalogTypeId' | 'checklist' | 'directConfig'
+> & {
+  catalogTypeId: string | null;
+  checklist: EpsChecklistGroup[];
+  directConfig: EpsConfigDirect | null;
+};
+
+const TYPE_CONFIGS_QUERY = `
+  query SafetyInspectionTypeConfigs($scopeKind: String!, $scopeId: UUID!) {
+    safetyInspectionTypeConfigs(scopeKind: $scopeKind, scopeId: $scopeId) {
+      typeId
+      catalogTypeId
+      typeName
+      checklist { id name criteria { id content detail } }
+      intervalValue
+      intervalUnit
+      enabled
+      startsOn
+      sourceKind
+      sourceId
+      hasParent
+      directConfig {
+        catalogTypeId
+        nameOverride
+        checklist { id name criteria { id content detail } }
+        intervalValue
+        intervalUnit
+        enabled
+        startsOn
+      }
+    }
+  }
+`;
 
 export async function loadSafetyInspectionTypeConfigs(
   scopeKind: SafetyInspectionConfigScope,
   scopeId: string,
   signal?: AbortSignal,
 ): Promise<SafetyInspectionTypeConfigView[]> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/list_material_safety_inspection_type_configs_for_scope',
-      { p_scope_kind: scopeKind, p_scope_id: scopeId },
-      { signal },
-    ),
-  );
+  const { safetyInspectionTypeConfigs } = await epsGraphql<{
+    safetyInspectionTypeConfigs: EpsConfigView[];
+  }>(TYPE_CONFIGS_QUERY, { scopeKind, scopeId }, signal);
+
+  return safetyInspectionTypeConfigs.map((config) => ({
+    ...config,
+    catalogTypeId: config.catalogTypeId ?? '',
+    checklist: fromEpsChecklist(config.checklist),
+    directConfig: config.directConfig && {
+      ...config.directConfig,
+      checklist:
+        config.directConfig.checklist &&
+        fromEpsChecklist(config.directConfig.checklist),
+    },
+  }));
+}
+
+/** Cấu hình kiểm định gửi kèm nhóm, mẫu, thiết bị, hoặc gửi riêng một loại. */
+export function toEpsInspectionConfig({
+  typeId,
+  removed,
+  catalogTypeId,
+  typeName,
+  checklist,
+  intervalValue,
+  intervalUnit,
+  enabled,
+  startsOn,
+}: SaveSafetyInspectionTypeConfigInput) {
+  return {
+    typeId,
+    catalogTypeId,
+    typeName,
+    checklist,
+    checklistMode: removed ? 'remove' : 'replace',
+    intervalValue,
+    intervalUnit,
+    enabled,
+    startsOn,
+  };
 }
 
 export async function saveSafetyInspectionTypeConfig(
   input: SaveSafetyInspectionTypeConfigInput,
 ): Promise<string> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/save_material_safety_inspection_type_config_with_catalog',
-      {
-        p_scope_kind: input.scopeKind,
-        p_scope_id: input.scopeId,
-        p_type_id: input.typeId,
-        p_catalog_type_id: input.catalogTypeId,
-        p_type_name: input.typeName,
-        p_checklist: input.checklist,
-        p_checklist_mode: input.removed ? 'remove' : 'replace',
-        p_interval_value: input.intervalValue,
-        p_interval_unit: input.intervalUnit,
-        p_enabled: input.enabled,
-        p_starts_on: input.startsOn,
-      },
-    ),
+  await epsApi.put(
+    `/safety-inspection-configs/${input.scopeKind}/${input.scopeId}/${input.typeId}`,
+    toEpsInspectionConfig(input),
   );
+  return input.typeId;
 }

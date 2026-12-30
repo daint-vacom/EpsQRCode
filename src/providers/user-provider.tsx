@@ -4,8 +4,6 @@ import { useAuthStore, type AuthUser } from '@/stores/auth.store';
 export interface UserContextValue {
   user: AuthUser | null;
   userId: string | null;
-  token: string | null;
-  refreshToken: string | null;
   isAuthenticated: boolean;
   hasPermission: (permission: string) => boolean;
   logout: () => void;
@@ -15,8 +13,6 @@ const UserContext = createContext<UserContextValue | null>(null);
 
 export function UserProvider({ children }: { children: ReactNode }) {
   const user = useAuthStore((state) => state.user);
-  const token = useAuthStore((state) => state.token);
-  const refreshToken = useAuthStore((state) => state.refreshToken);
   const hasPermission = useAuthStore((state) => state.hasPermission);
   const logout = useAuthStore((state) => state.logout);
 
@@ -24,13 +20,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       userId: user?.id ?? null,
-      token,
-      refreshToken,
-      isAuthenticated: Boolean(user && token),
+      isAuthenticated: Boolean(user),
       hasPermission,
       logout,
     }),
-    [hasPermission, logout, refreshToken, token, user],
+    [hasPermission, logout, user],
   );
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;

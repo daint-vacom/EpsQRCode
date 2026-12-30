@@ -77,7 +77,7 @@ export interface MaterialLabelTemplate {
   widthMm: number;
   heightMm: number;
   tapeWidthMm: number | null;
-  lbxStoragePath: string | null;
+  lbxFileId: string | null;
   lbxFileName: string | null;
   lbxFileHash: string | null;
   lbxFileSize: number | null;
@@ -99,7 +99,7 @@ export interface MaterialLabelTemplateInput {
   widthMm: number;
   heightMm: number;
   tapeWidthMm: number | null;
-  lbxStoragePath: string | null;
+  lbxFileId: string | null;
   lbxFileName: string | null;
   lbxFileHash: string | null;
   lbxFileSize: number | null;
@@ -143,4 +143,7 @@ export interface MaterialLabelTemplateFilterSummary {
 export type LabelCutMode = 'half-cut-chain' | 'auto-cut' | 'chain-only';
 
 export type PrintBatchItemStatus =
-  'pending' | 'printing' | 'printed' | 'failed';
+  | 'pending'
+  | 'printing'
+  | 'printed'
+  | 'failed';

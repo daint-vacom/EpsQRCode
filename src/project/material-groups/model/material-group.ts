@@ -24,12 +24,6 @@ export const materialGroupFormSchema = z.object({
 
 export type MaterialGroupFormValues = z.infer<typeof materialGroupFormSchema>;
 
-export interface MaterialGroupLabelTemplateLink {
-  groupId: string;
-  templateId: string;
-  isDefault: boolean;
-}
-
 export interface MaterialGroup {
   id: string;
   code: string;
@@ -49,32 +43,4 @@ export interface MaterialGroupFilterSummary {
   total: number;
   active: number;
   inactive: number;
-}
-
-export interface MaterialGroupRow {
-  id: string;
-  code: string;
-  name: string;
-  parent_id: string | null;
-  description: string | null;
-  specifications: MaterialModelSpecification[];
-  safety_inspection_checklist?: SafetyInspectionChecklistGroup[] | null;
-  is_active: boolean;
-  created_at: Date;
-  updated_at: Date;
-}
-
-export function mapMaterialGroupRow(row: MaterialGroupRow): MaterialGroup {
-  return {
-    id: row.id,
-    code: row.code,
-    name: row.name,
-    parentId: row.parent_id,
-    description: row.description ?? '',
-    specifications: row.specifications,
-    safetyInspectionChecklist: row.safety_inspection_checklist ?? [],
-    isActive: row.is_active,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
 }

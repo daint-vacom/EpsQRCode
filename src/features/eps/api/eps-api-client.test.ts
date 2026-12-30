@@ -10,10 +10,19 @@ import {
   epsApi,
   epsGraphql,
   epsSessionApi,
+  loadAllEpsNodes,
   patchEps,
   toJsonPatch,
 } from './eps-api-client';
 import { loginToEps } from './eps-auth.api';
+
+const user = {
+  id: 'employee-1',
+  name: 'A',
+  userName: 'a',
+  permissions: [],
+  isAdmin: false,
+};
 
 type Reply = { status: number; data?: unknown };
 
@@ -72,9 +81,7 @@ describe('EPS session client', () => {
     for (const client of [epsApi, epsSessionApi]) {
       (client as unknown as AxiosInstance).defaults.adapter = adapter;
     }
-    useAuthStore.getState().setAuth({
-      user: { id: 'employee-1', name: 'A', email: '', permissions: [] },
-    });
+    useAuthStore.getState().setUser(user);
   });
 
   it('chỉ refresh một lần cho các request REST và GraphQL song song', async () => {
@@ -160,6 +167,30 @@ describe('EPS session client', () => {
     expect(useAuthStore.getState().user).not.toBeNull();
   });
 
+  it('duyệt cursor tới hết danh mục', async () => {
+    replies.mockImplementation((config) => {
+      const { variables } = JSON.parse(config.data as string);
+      const isLast = variables.after === 'c1';
+      return {
+        status: 200,
+        data: {
+          data: {
+            groups: {
+              nodes: [isLast ? 2 : 1],
+              pageInfo: {
+                hasNextPage: !isLast,
+                endCursor: isLast ? 'c2' : 'c1',
+              },
+            },
+          },
+        },
+      };
+    });
+
+    await expect(loadAllEpsNodes('query { groups }')).resolves.toEqual([1, 2]);
+    expect(replies).toHaveBeenCalledTimes(2);
+  });
+
   it('gửi JSON Patch đúng Content-Type, version đứng đầu', async () => {
     replies.mockReturnValue({ status: 200, data: {} });
 
@@ -178,15 +209,7 @@ describe('EPS session client', () => {
   });
 
   it('ADMIN qua mọi kiểm tra quyền dù permissions rỗng', () => {
-    useAuthStore.getState().setAuth({
-      user: {
-        id: 'employee-1',
-        name: 'A',
-        email: '',
-        permissions: [],
-        isAdmin: true,
-      },
-    });
+    useAuthStore.getState().setUser({ ...user, isAdmin: true });
     expect(useAuthStore.getState().hasPermission('materials:list:view')).toBe(
       true,
     );

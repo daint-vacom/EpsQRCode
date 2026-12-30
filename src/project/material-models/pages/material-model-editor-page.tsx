@@ -231,7 +231,6 @@ export function MaterialModelEditorPage() {
           id,
           values: nextValues,
           images: galleryImages,
-          previousImages: editingModel?.images ?? [],
           publicDisplaySettings,
           inspectionConfigs,
         },

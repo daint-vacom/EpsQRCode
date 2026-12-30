@@ -16,7 +16,7 @@ const template: MaterialLabelTemplate = {
   widthMm: 79,
   heightMm: 24,
   tapeWidthMm: 24,
-  lbxStoragePath: 'templates/sample.lbx',
+  lbxFileId: 'templates/sample.lbx',
   lbxFileName: 'BROTHER-E560-24mm.lbx',
   lbxFileHash: 'abc123',
   lbxFileSize: 4096,

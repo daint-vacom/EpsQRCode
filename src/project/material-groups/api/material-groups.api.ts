@@ -1,55 +1,65 @@
-import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
-import { assertSupabaseConfigured, supabaseApi } from '@/lib/supabase';
-import type {
-  MaterialGroup,
-  MaterialGroupFilterSummary,
-  MaterialGroupFormValues,
-  MaterialGroupLabelTemplateLink,
-  MaterialGroupRow,
-} from '../model/material-group';
 import {
-  mapMaterialGroupRow,
+  epsApi,
+  epsGraphql,
+  getEpsUpdatedAt,
+  loadAllEpsNodes,
+  patchEps,
+  type EpsRecord,
+} from '@/features/eps/api/eps-api-client';
+import { toEpsInspectionConfig } from '@/project/material-safety-inspections/api/safety-inspection-type-configs.api';
+import {
+  fromEpsChecklist,
+  type EpsChecklistGroup,
+} from '@/project/material-safety-inspections/model/safety-inspection-checklist';
+import type { SaveSafetyInspectionTypeConfigInput } from '@/project/material-safety-inspections/model/safety-inspection-type-config';
+import {
   ROOT_MATERIAL_GROUP_PARENT,
+  type MaterialGroup,
+  type MaterialGroupFilterSummary,
+  type MaterialGroupFormValues,
 } from '../model/material-group';
 
-function queryParams(params: Record<string, string>) {
-  return { params };
-}
+type EpsMaterialGroup = Omit<
+  EpsRecord<MaterialGroup>,
+  'safetyInspectionChecklist'
+> & { safetyInspectionChecklist: EpsChecklistGroup[] };
 
-async function request<T>(promise: Promise<unknown>): Promise<T> {
-  return (await promise) as T;
-}
+const MATERIAL_GROUPS_QUERY = `
+  query MaterialGroups($first: Int, $after: String) {
+    materialGroups(first: $first, after: $after) {
+      nodes {
+        id
+        code
+        name
+        parentId
+        description
+        specifications { id dataType name isList isPublic values valueLabels }
+        safetyInspectionChecklist { id name criteria { id content detail } }
+        recommendedLabelTemplateIds
+        defaultLabelTemplateId
+        isActive
+        createdAt
+        updatedAt
+      }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
 
 export async function loadMaterialGroups(
   signal?: AbortSignal,
 ): Promise<MaterialGroup[]> {
-  assertSupabaseConfigured();
-  const [rows, labelLinks] = await Promise.all([
-    request<MaterialGroupRow[]>(
-      supabaseApi.post('/rpc/list_material_groups', {}, { signal }),
+  const nodes = await loadAllEpsNodes<EpsMaterialGroup>(
+    MATERIAL_GROUPS_QUERY,
+    {},
+    signal,
+  );
+  return nodes.map((group) => ({
+    ...group,
+    safetyInspectionChecklist: fromEpsChecklist(
+      group.safetyInspectionChecklist,
     ),
-    request<MaterialGroupLabelTemplateLink[]>(
-      supabaseApi.post(
-        '/rpc/list_material_group_label_templates',
-        {},
-        { signal },
-      ),
-    ).catch(() => [] as MaterialGroupLabelTemplateLink[]),
-  ]);
-  const recommendedByGroup = new Map<string, string[]>();
-  const defaultByGroup = new Map<string, string>();
-  for (const link of labelLinks) {
-    const existing = recommendedByGroup.get(link.groupId) ?? [];
-    existing.push(link.templateId);
-    recommendedByGroup.set(link.groupId, existing);
-    if (link.isDefault) {
-      defaultByGroup.set(link.groupId, link.templateId);
-    }
-  }
-  return rows.map((row) => ({
-    ...mapMaterialGroupRow(row),
-    recommendedLabelTemplateIds: recommendedByGroup.get(row.id) ?? [],
-    defaultLabelTemplateId: defaultByGroup.get(row.id) ?? null,
+    updatedAt: getEpsUpdatedAt(group),
   }));
 }
 
@@ -57,14 +67,16 @@ export async function loadMaterialGroupFilterSummary(
   search = '',
   signal?: AbortSignal,
 ): Promise<MaterialGroupFilterSummary> {
-  assertSupabaseConfigured();
-  return request(
-    supabaseApi.post(
-      '/rpc/get_material_group_filter_summary',
-      { p_search: search.trim() || null },
-      { signal },
-    ),
+  const { materialGroupFilterSummary } = await epsGraphql<{
+    materialGroupFilterSummary: MaterialGroupFilterSummary;
+  }>(
+    `query ($search: String) {
+      materialGroupFilterSummary(search: $search) { total active inactive }
+    }`,
+    { search: search.trim() || null },
+    signal,
   );
+  return materialGroupFilterSummary;
 }
 
 export async function loadAvailableMaterialGroups(
@@ -84,17 +96,31 @@ export async function loadMaterialGroupById(
   return group;
 }
 
+function toEpsMaterialGroup(
+  values: MaterialGroupFormValues,
+  inspectionConfigs: SaveSafetyInspectionTypeConfigInput[],
+) {
+  return {
+    name: values.name.trim(),
+    parentId:
+      values.parentId === ROOT_MATERIAL_GROUP_PARENT ? null : values.parentId,
+    description: values.description.trim() || null,
+    specifications: values.specifications,
+    safetyInspectionChecklist: values.safetyInspectionChecklist,
+    inspectionConfigs: inspectionConfigs.map(toEpsInspectionConfig),
+    recommendedLabelTemplateIds: values.recommendedLabelTemplateIds ?? [],
+    defaultLabelTemplateId: values.defaultLabelTemplateId ?? null,
+  };
+}
+
 export async function createMaterialGroup(
-  id: string,
   values: MaterialGroupFormValues,
   inspectionConfigs: SaveSafetyInspectionTypeConfigInput[],
 ): Promise<void> {
-  await saveMaterialGroupWithSafetyInspectionConfigs(
-    'create',
-    id,
-    values,
-    inspectionConfigs,
-  );
+  await epsApi.post('/material-groups', {
+    code: values.codeMode === 'auto' ? null : values.code.trim(),
+    ...toEpsMaterialGroup(values, inspectionConfigs),
+  });
 }
 
 export async function updateMaterialGroup(
@@ -102,111 +128,34 @@ export async function updateMaterialGroup(
   values: MaterialGroupFormValues,
   inspectionConfigs: SaveSafetyInspectionTypeConfigInput[],
 ): Promise<void> {
-  await saveMaterialGroupWithSafetyInspectionConfigs(
-    'update',
-    id,
-    values,
-    inspectionConfigs,
-  );
-}
-
-async function saveMaterialGroupWithSafetyInspectionConfigs(
-  operation: 'create' | 'update',
-  id: string,
-  values: MaterialGroupFormValues,
-  inspectionConfigs: SaveSafetyInspectionTypeConfigInput[],
-): Promise<void> {
-  assertSupabaseConfigured();
-  await request(
-    supabaseApi.post(
-      '/rpc/save_material_group_with_safety_inspection_configs',
-      {
-        p_operation: operation,
-        p_group_id: id,
-        p_code:
-          operation === 'create' && values.codeMode === 'auto'
-            ? null
-            : values.code.trim(),
-        p_name: values.name.trim(),
-        p_parent_id:
-          values.parentId === ROOT_MATERIAL_GROUP_PARENT
-            ? null
-            : values.parentId,
-        p_description: values.description.trim() || null,
-        p_specifications: values.specifications,
-        p_safety_inspection_checklist: values.safetyInspectionChecklist,
-        p_inspection_configs: inspectionConfigs.map(
-          ({
-            typeId,
-            removed,
-            catalogTypeId,
-            typeName,
-            checklist,
-            intervalValue,
-            intervalUnit,
-            enabled,
-            startsOn,
-          }) => ({
-            typeId,
-            catalogTypeId,
-            typeName,
-            checklist,
-            checklistMode: removed ? 'remove' : 'replace',
-            intervalValue,
-            intervalUnit,
-            enabled,
-            startsOn,
-          }),
-        ),
-        p_recommended_label_template_ids:
-          values.recommendedLabelTemplateIds ?? [],
-        p_default_label_template_id: values.defaultLabelTemplateId ?? null,
-      },
-    ),
-  );
+  await patchEps(`/material-groups/${id}`, {
+    code: values.code.trim(),
+    ...toEpsMaterialGroup(values, inspectionConfigs),
+  });
 }
 
 export async function moveMaterialGroup(
   id: string,
   parentId: string | null,
 ): Promise<void> {
-  assertSupabaseConfigured();
-  await request(
-    supabaseApi.patch(
-      '/material_groups',
-      { parent_id: parentId },
-      {
-        ...queryParams({ id: `eq.${id}` }),
-        headers: { Prefer: 'return=minimal' },
-      },
-    ),
-  );
+  await patchEps(`/material-groups/${id}`, { parentId });
 }
 
 export async function updateMaterialGroupAvailability(
   id: string,
   isActive: boolean,
-): Promise<Pick<MaterialGroupRow, 'id' | 'is_active' | 'updated_at'>> {
-  assertSupabaseConfigured();
-  const rows = await request<
-    Pick<MaterialGroupRow, 'id' | 'is_active' | 'updated_at'>[]
-  >(
-    supabaseApi.patch(
-      '/material_groups',
-      { is_active: isActive },
-      {
-        ...queryParams({ id: `eq.${id}`, select: 'id,is_active,updated_at' }),
-        headers: { Prefer: 'return=representation' },
-      },
-    ),
+): Promise<Pick<MaterialGroup, 'id' | 'isActive' | 'updatedAt'>> {
+  const group = await patchEps<EpsRecord<MaterialGroup>>(
+    `/material-groups/${id}`,
+    { isActive },
   );
-  if (!rows[0]) throw new Error('Không tìm thấy nhóm thiết bị để cập nhật.');
-  return rows[0];
+  return {
+    id: group.id,
+    isActive: group.isActive,
+    updatedAt: getEpsUpdatedAt(group),
+  };
 }
 
 export async function deleteMaterialGroup(id: string): Promise<void> {
-  assertSupabaseConfigured();
-  await request(
-    supabaseApi.delete('/material_groups', queryParams({ id: `eq.${id}` })),
-  );
+  await epsApi.delete(`/material-groups/${id}`);
 }
