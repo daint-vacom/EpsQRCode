@@ -42,11 +42,11 @@ Workflow Pages cũ đã được thay thế vì Pages không phù hợp với fr
 
 Trong GitHub, tạo environment `production` và cấu hình các biến sau:
 
-- `DEPLOY_PORT` — cổng host được reverse proxy/domain trỏ tới, bắt buộc.
+- `DEPLOY_PORT` — cổng host cho health check, chỉ mở trên `127.0.0.1`, bắt buộc.
 - `VITE_API_URL` — URL API production, bắt buộc nếu không dùng reverse proxy `/api/v1`.
 - `VITE_USE_MOCK=0` — tắt mock data khi deploy thật.
-- `DOCKER_NETWORK` — mặc định `bridge`; đặt `miniapp-network` nếu API/container dùng network riêng.
-- `CONTAINER_NAME`, `IMAGE_NAME` — tùy chọn, mặc định lần lượt là `web-template-container` và `web-template-image`.
+- `DOCKER_NETWORK` — mặc định `miniapp-network`, network mà Caddy dùng để gọi `epsqr-fe-container:80`.
+- `CONTAINER_NAME`, `IMAGE_NAME` — tùy chọn, mặc định lần lượt là `epsqr-fe-container` và `epsqr-fe-image`.
 
 Nếu dùng Supabase, đặt `VITE_SUPABASE_URL` và các biến hiển thị tương ứng; đặt `VITE_SUPABASE_ANON_KEY`
 ở Environment secret. Self-hosted runner cần có Docker, Node.js và quyền chạy Docker.
