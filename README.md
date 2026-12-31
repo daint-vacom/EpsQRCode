@@ -41,7 +41,7 @@ Workflow [`deploy-server.yml`](.github/workflows/deploy-server.yml) deploy tự 
 Workflow Pages cũ đã được thay thế vì Pages không phù hợp với frontend cần gọi API theo domain server.
 
 Workflow không cần environment hay biến nào trên GitHub. FE và BE chung domain nên bản build gọi thẳng
-`/api/v1` và `/graphql`. Container `epsqr-fe-container` không mở cổng ra host; Caddy gọi nó qua network
+`/api/v1` (GraphQL ở `/api/v1/graphql`). Container `epsqr-fe-container` không mở cổng ra host; Caddy gọi nó qua network
 `miniapp-network`. Self-hosted runner cần có Docker, Node.js và quyền chạy Docker.
 
 Pre-commit (husky) chạy `lint-staged` trên file staged.

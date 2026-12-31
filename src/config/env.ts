@@ -29,8 +29,8 @@ const apiUrl = normalizeApiUrl(import.meta.env.VITE_API_URL);
 
 export const env = {
   apiUrl,
-  /** GraphQL nằm ngoài tiền tố `/api/v1` của REST. */
-  graphqlUrl: `${apiUrl.replace(/\/api\/v1$/, '')}/graphql`,
+  /** GraphQL nằm cùng tiền tố với REST. */
+  graphqlUrl: `${apiUrl}/graphql`,
   apiTimeoutMs: toPositiveInt(import.meta.env.VITE_API_TIMEOUT_MS, 30_000),
   useMock: toBool(import.meta.env.VITE_USE_MOCK, true),
   printAgentDownloadUrl:
