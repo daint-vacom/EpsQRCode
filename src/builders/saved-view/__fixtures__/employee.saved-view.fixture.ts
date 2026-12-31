@@ -2,7 +2,8 @@ import type { SavedViewSpec } from '@/builders/saved-view';
 
 const spec: SavedViewSpec = {
   entity: 'Employee',
-  specPath: 'src/project/employees/model/employee-saved-view.spec.ts',
+  specPath:
+    'src/builders/saved-view/__fixtures__/employee.saved-view.fixture.ts',
   modelImport: {
     specifier: './employee',
     values: ['EMPLOYEE_STATUSES', 'EMPLOYEE_LIST_INITIAL_FILTERS'],

@@ -46,11 +46,7 @@ jobs:
           VITE_BASE_URL: /EpsQRCode/
           VITE_API_URL: ${{ vars.VITE_API_URL }}
           VITE_API_TIMEOUT_MS: ${{ vars.VITE_API_TIMEOUT_MS || '30000' }}
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_SUPABASE_SCHEMA: ${{ vars.VITE_SUPABASE_SCHEMA || 'public' }}
           VITE_USE_MOCK: ${{ vars.VITE_USE_MOCK || '0' }}
-          VITE_APP_NAME: ${{ vars.VITE_APP_NAME || 'EpsQRCode' }}
 
       - name: Add SPA route fallback
         run: cp dist/index.html dist/404.html

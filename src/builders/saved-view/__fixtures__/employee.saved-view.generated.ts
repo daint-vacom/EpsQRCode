@@ -1,5 +1,5 @@
 /**
- * Scaffolded by saved-view-builder from `src/project/employees/model/employee-saved-view.spec.ts`. Run npm run gen:saved-view — do NOT hand-write this file.
+ * Scaffolded by saved-view-builder from `src/builders/saved-view/__fixtures__/employee.saved-view.fixture.ts`. Run npm run gen:saved-view — do NOT hand-write this file.
  * This adapter owns persistence normalization for one list resource; page state and query behavior stay in the feature hook.
  */
 import type {

@@ -1,5 +1,8 @@
 # Supabase trong dự án
 
+> **Không còn dùng.** Frontend đã chuyển hẳn sang EpsQRApi và không còn gọi Supabase. Thư mục này chỉ giữ
+> SQL cũ để BE đối chiếu; phần hướng dẫn bên dưới là tài liệu lịch sử.
+
 Supabase chỉ là nơi lưu dữ liệu tạm cho phát triển và thử nghiệm trước khi có
 backend EpsQRCode. Mỗi môi trường cần dùng một Supabase project riêng; không
 dùng project, dữ liệu hay khóa production của khách hàng trong môi trường phát

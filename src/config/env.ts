@@ -21,18 +21,9 @@ function normalizeApiUrl(value: string | undefined): string {
   return normalized.replace(/\/+$/, '') || '/';
 }
 
-function normalizeOptionalUrl(value: string | undefined): string {
-  return value?.trim().replace(/\/+$/, '') ?? '';
-}
-
 function getOptionalString(value: string | undefined): string {
   return value?.trim() ?? '';
 }
-
-const supabaseUrl = normalizeOptionalUrl(import.meta.env.VITE_SUPABASE_URL);
-const supabaseAnonKey = getOptionalString(
-  import.meta.env.VITE_SUPABASE_ANON_KEY,
-);
 
 const apiUrl = normalizeApiUrl(import.meta.env.VITE_API_URL);
 
@@ -41,15 +32,7 @@ export const env = {
   /** GraphQL nằm ngoài tiền tố `/api/v1` của REST. */
   graphqlUrl: `${apiUrl.replace(/\/api\/v1$/, '')}/graphql`,
   apiTimeoutMs: toPositiveInt(import.meta.env.VITE_API_TIMEOUT_MS, 30_000),
-  supabaseUrl,
-  supabaseRestUrl: supabaseUrl ? `${supabaseUrl}/rest/v1` : '',
-  supabaseAuthUrl: supabaseUrl ? `${supabaseUrl}/auth/v1` : '',
-  supabaseAnonKey,
-  supabaseSchema:
-    getOptionalString(import.meta.env.VITE_SUPABASE_SCHEMA) || 'public',
-  supabaseEnabled: Boolean(supabaseUrl && supabaseAnonKey),
   useMock: toBool(import.meta.env.VITE_USE_MOCK, true),
-  appName: import.meta.env.VITE_APP_NAME ?? 'Admin Template',
   printAgentDownloadUrl:
     getOptionalString(import.meta.env.VITE_PRINT_AGENT_DOWNLOAD_URL) ||
     '/downloads/Setup_EpsQRCodePrinterPlugin.exe',

@@ -40,16 +40,9 @@ Workflow [`deploy-server.yml`](.github/workflows/deploy-server.yml) deploy tự 
 `main`, chạy trên GitHub Actions self-hosted runner của server và phục vụ frontend bằng Docker + Nginx.
 Workflow Pages cũ đã được thay thế vì Pages không phù hợp với frontend cần gọi API theo domain server.
 
-Trong GitHub, tạo environment `production` và cấu hình các biến sau:
-
-- `DEPLOY_PORT` — cổng host cho health check, chỉ mở trên `127.0.0.1`, bắt buộc.
-- `VITE_API_URL` — URL API production, bắt buộc nếu không dùng reverse proxy `/api/v1`.
-- `VITE_USE_MOCK=0` — tắt mock data khi deploy thật.
-- `DOCKER_NETWORK` — mặc định `miniapp-network`, network mà Caddy dùng để gọi `epsqr-fe-container:80`.
-- `CONTAINER_NAME`, `IMAGE_NAME` — tùy chọn, mặc định lần lượt là `epsqr-fe-container` và `epsqr-fe-image`.
-
-Nếu dùng Supabase, đặt `VITE_SUPABASE_URL` và các biến hiển thị tương ứng; đặt `VITE_SUPABASE_ANON_KEY`
-ở Environment secret. Self-hosted runner cần có Docker, Node.js và quyền chạy Docker.
+Workflow không cần environment hay biến nào trên GitHub. FE và BE chung domain nên bản build gọi thẳng
+`/api/v1` và `/graphql`. Container `epsqr-fe-container` không mở cổng ra host; Caddy gọi nó qua network
+`miniapp-network`. Self-hosted runner cần có Docker, Node.js và quyền chạy Docker.
 
 Pre-commit (husky) chạy `lint-staged` trên file staged.
 

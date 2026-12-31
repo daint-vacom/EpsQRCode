@@ -250,10 +250,6 @@ async function handleResponseError(
   return Promise.reject(normalized);
 }
 
-export function getConfiguredApiToken(): string | null {
-  return getToken();
-}
-
 export function createApiClient(
   config: AxiosRequestConfig = {},
   options: ApiClientOptions = {},
